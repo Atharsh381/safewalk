@@ -242,7 +242,7 @@
     if (!/\/api\//.test(u.pathname) || u.origin !== location.origin) return fetch0(input, opts);
     let res;
     try {
-      if (path === "/api/config") res = [200, { google_maps_key: window.PEDSAFE_GOOGLE_KEY || "", center: CENTER, helplines: HELPLINES, report_categories: {}, static: true }];
+      if (path === "/api/config") res = [200, { center: CENTER, helplines: HELPLINES, report_categories: {}, static: true }];
       else if (path === "/api/search") res = await search(u.searchParams);
       else if (path === "/api/reverse") res = await reverse(u.searchParams);
       else if (path === "/api/route") res = await route(JSON.parse(opts.body));

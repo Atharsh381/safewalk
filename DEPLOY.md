@@ -35,10 +35,9 @@ icon for **SOS** and **Share live location** shortcuts.
 5. Play Store: Google Play Console developer account (one-time US$25), upload the `.aab`, use
    `https://<your-app>.onrender.com/privacy` as the privacy policy URL, declare location use.
 
-## 5. Optional: Google Maps basemap
-Google Cloud → enable **Maps JavaScript API** → create API key → restrict to *Websites*
-`https://<your-app>.onrender.com/*` → Render → Environment → `GOOGLE_MAPS_API_KEY=AIza...` → redeploy.
-Without it the app uses OpenStreetMap; "Open in Google Maps" navigation works either way.
+## 5. Map
+The map is MapLibre GL JS (bundled) with free OpenFreeMap vector tiles from OpenStreetMap: no API key,
+no account, no request limits. "Open in Google Maps" navigation still works as a plain link (no key).
 
 ## 6. Keep community reports
 Render free disks are wiped on redeploy. For permanent reports attach a disk (Starter plan) mounted at

@@ -1,9 +1,9 @@
 /* PedSafe service worker: lets the app install on phones and open instantly / offline.
    App files: cache-first. API calls: always network (safety data must be fresh), never cached here.
    SOS calls (tel:) and the helplines work without internet anyway. */
-const CACHE = "pedsafe-v2";
+const CACHE = "pedsafe-v3";
 const SHELL = ["./", "static/styles.css", "static/app.js", "static/map.js", "static/icon.svg",
-  "static/icon-192.png", "static/vendor/leaflet/leaflet.js", "static/vendor/leaflet/leaflet.css"];
+  "static/icon-192.png", "static/vendor/maplibre/maplibre-gl.js", "static/vendor/maplibre/maplibre-gl.css", "static/vendor/leaflet/leaflet.js", "static/vendor/leaflet/leaflet.css"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

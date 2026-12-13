@@ -9,7 +9,7 @@ calls in the browser (identical scoring; see app_live/tests/test_static_parity.p
 and live-share links need the server, so the static build replaces them with a one-tap
 "send my location" message.
 
-Optional: GOOGLE_MAPS_API_KEY env var (repository secret in the Pages workflow) to use Google Maps.
+The map is MapLibre + OpenFreeMap vector tiles: no API key needed.
 """
 import json
 import os
@@ -25,9 +25,7 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(SRC, OUT / "static", ignore=shutil.ignore_patterns("share.html", "privacy.html", "sw.js", "index.html"))
-    key = os.environ.get("GOOGLE_MAPS_API_KEY", "")
-    key = key if key.startswith("AIza") else ""
-    inject = ('<script>window.PEDSAFE_STATIC=true;window.PEDSAFE_GOOGLE_KEY=' + json.dumps(key) + ';</script>\n'
+    inject = ('<script>window.PEDSAFE_STATIC=true;</script>\n'
               '<script src="static/static_api.js"></script>\n<script src="static/map.js"></script>')
     html = (SRC / "index.html").read_text().replace('<script src="static/map.js"></script>', inject)
     assert "static_api.js" in html
@@ -45,7 +43,7 @@ def main() -> None:
                   {"src": "static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
         "shortcuts": [{"name": "SOS", "url": "./?sos=1"}]}, indent=1))
     n = sum(1 for _ in OUT.rglob("*") if _.is_file())
-    print(f"built {OUT} ({n} files){' with Google Maps key' if key else ''}")
+    print(f"built {OUT} ({n} files)")
 
 
 if __name__ == "__main__":

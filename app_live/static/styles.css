@@ -9,6 +9,8 @@ button{cursor:pointer;border:0;background:none}
 .hidden{display:none!important}
 #map{position:fixed;inset:0;z-index:0}
 .pm-ic{background:none;border:0}
+.maplibregl-popup-content{font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;padding:12px 14px;border-radius:12px}
+.maplibregl-ctrl-attrib{font-size:10.5px}
 .leaflet-popup-content{font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;margin:12px 14px}
 .leaflet-control-attribution{font-size:10.5px}
 #crosshair{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;filter:drop-shadow(0 0 2px #fff)}

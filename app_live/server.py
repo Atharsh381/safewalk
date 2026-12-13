@@ -4,8 +4,7 @@ PedSafe Live -- real-world pedestrian safety routing for Indian cities (Bengalur
 Run locally:   uvicorn app_live.server:app --reload            (from the project root)
 On Render:     uvicorn app_live.server:app --host 0.0.0.0 --port $PORT
 
-Optional env:  GOOGLE_MAPS_API_KEY   use Google Maps as the basemap (restrict the key to your domain)
-               PEDSAFE_DATA_DIR      where community reports are stored (use a persistent disk)
+Optional env:  PEDSAFE_DATA_DIR      where community reports are stored (use a persistent disk)
 """
 from __future__ import annotations
 
@@ -44,18 +43,6 @@ HELPLINES = [
 app = FastAPI(title="PedSafe Live", docs_url="/api/docs")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 _pool = ThreadPoolExecutor(8)
-
-
-def _key() -> str:
-    k = os.environ.get("GOOGLE_MAPS_API_KEY", "")
-    env = HERE.parent / ".env"
-    if not k and env.exists():
-        for line in env.read_text().splitlines():
-            if line.strip().startswith("GOOGLE_MAPS_API_KEY="):
-                k = line.split("=", 1)[1].strip().strip("'\"")
-    # Real Google API keys start with "AIza"; ignore placeholders like "your_key" so the
-    # app falls back to OpenStreetMap instead of showing Google's "API key required" error.
-    return k if k.startswith("AIza") else ""
 
 
 # ------------------------------------------------------------------------------------------ pages
@@ -107,7 +94,7 @@ def privacy():
 
 @app.get("/api/config")
 def config() -> dict:
-    return {"google_maps_key": _key(), "center": CENTER, "helplines": HELPLINES,
+    return {"map": "MapLibre + OpenFreeMap (no API key)", "center": CENTER, "helplines": HELPLINES,
             "report_categories": store.CATEGORIES}
 
 

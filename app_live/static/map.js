@@ -1,8 +1,10 @@
-/* One small map interface, two engines:
-   - Google Maps JavaScript API when GOOGLE_MAPS_API_KEY is set on the server
-   - Leaflet + OpenStreetMap (CARTO Voyager) tiles otherwise, no key needed
-   app.js only talks to this interface. */
+/* The map, with no API key:
+   - MapLibre GL JS (open source, bundled in static/vendor) drawing OpenFreeMap vector tiles
+     (free OpenStreetMap maps: no key, no request limits, no cookies), style "liberty".
+   - Fallback when WebGL is unavailable or the vector style cannot load: Leaflet + OpenStreetMap raster tiles.
+   app.js only talks to the small interface returned by PMap.create(). */
 window.PMap = (function () {
+  const STYLE = new URLSearchParams(location.search).get("mapstyle") || "https://tiles.openfreemap.org/styles/liberty";   // ?mapstyle= only for testing
   const ICONS = {
     start: '<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="#fff" stroke="#111827" stroke-width="4"/></svg>',
     end: '<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 39C15 39 28 23 28 14A13 13 0 0 0 2 14c0 9 13 25 13 25z" fill="#111827"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>',
@@ -16,13 +18,93 @@ window.PMap = (function () {
   const SIZE = { start: [22, 22, 11, 11], end: [30, 40, 15, 39], me: [26, 26, 13, 13], report: [26, 26, 13, 13],
     police: [26, 26, 13, 13], hospital: [26, 26, 13, 13], help: [22, 22, 11, 11], alert: [20, 20, 10, 10] };
 
-  // ------------------------------------------------------------------ Leaflet engine
-  function leaflet(el, center) {
-    const m = L.map(el, { zoomControl: false, attributionControl: true }).setView([center.lat, center.lng], 13);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 20, subdomains: "abcd",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    }).addTo(m);
+  // ------------------------------------------------------------------ MapLibre + OpenFreeMap (default)
+  function vector(el, center) {
+    return new Promise((ok, fail) => {
+      let m;
+      try {
+        m = new maplibregl.Map({ container: el, style: STYLE, center: [center.lng, center.lat], zoom: 13,
+          attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, maxPitch: 0 });
+      } catch (e) { return fail(e); }                               // no WebGL
+      m.touchZoomRotate.disableRotation();
+      const t = setTimeout(() => { try { m.remove(); } catch (x) {} fail(new Error("vector map timed out")); }, 12000);
+      let loaded = false;
+      m.on("error", e => { if (!loaded) { clearTimeout(t); try { m.remove(); } catch (x) {} fail(e.error || new Error("style failed")); } });
+      m.on("load", () => { loaded = true; clearTimeout(t); ok(vectorApi(m)); });
+    });
+  }
+  function vectorApi(m) {
+    const lines = {}, markers = {}, order = [];               // order: our line layers, bottom -> top
+    const firstLabel = () => (m.getStyle().layers.find(l => l.type === "symbol") || {}).id;
+    let clickFn = null;
+    m.on("click", e => {
+      const ids = Object.keys(lines).filter(k => lines[k].onClick);
+      if (ids.length) {
+        const hit = m.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ids.map(k => "pm-" + k) });
+        if (hit.length) { lines[hit[0].layer.id.slice(3)].onClick(); return; }
+      }
+      if (clickFn) clickFn({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+    });
+    return {
+      engine: "maplibre",
+      onClick: fn => { clickFn = fn; },
+      onMoveEnd: fn => m.on("moveend", fn),
+      line(id, coords, s) {
+        this.remove(id);
+        const z = s.back ? 1 : (s.z || 5), lid = "pm-" + id;
+        m.addSource(lid, { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords.map(c => [c[1], c[0]]) } } });
+        const above = order.find(o => o.z > z);
+        const paint = { "line-color": s.color, "line-width": s.weight || 6, "line-opacity": s.opacity ?? 1 };
+        if (s.dash) paint["line-dasharray"] = [1.5, 1.5];
+        m.addLayer({ id: lid, type: "line", source: lid, layout: { "line-cap": "round", "line-join": "round" }, paint },
+          above ? "pm-" + above.id : firstLabel());
+        order.splice(above ? order.indexOf(above) : order.length, 0, { id, z });
+        lines[id] = { onClick: s.onClick || null };
+      },
+      marker(id, ll, kind, opt = {}) {
+        this.remove(id);
+        const [w, h, ax, ay] = SIZE[kind], el = document.createElement("div");
+        el.className = "pm-ic"; el.innerHTML = ICONS[kind]; el.style.width = w + "px"; el.style.height = h + "px";
+        if (opt.title) el.title = opt.title;
+        if (opt.popup || opt.onClick) el.style.cursor = "pointer";
+        const mk = new maplibregl.Marker({ element: el, offset: [w / 2 - ax, h / 2 - ay] }).setLngLat([ll.lng, ll.lat]);
+        if (opt.popup) mk.setPopup(new maplibregl.Popup({ offset: 14, maxWidth: "280px" }).setHTML(opt.popup));
+        if (opt.onClick) el.addEventListener("click", ev => { ev.stopPropagation(); opt.onClick(); });
+        if (kind === "me") el.style.zIndex = 5;
+        markers[id] = mk.addTo(m);
+      },
+      move(id, ll) { if (markers[id]) markers[id].setLngLat([ll.lng, ll.lat]); },
+      remove(id) {
+        if (markers[id]) { markers[id].remove(); delete markers[id]; }
+        if (lines[id]) { const lid = "pm-" + id; if (m.getLayer(lid)) m.removeLayer(lid); if (m.getSource(lid)) m.removeSource(lid);
+          delete lines[id]; const i = order.findIndex(o => o.id === id); if (i >= 0) order.splice(i, 1); }
+      },
+      removePrefix(p) { Object.keys(markers).concat(Object.keys(lines)).filter(k => k.startsWith(p)).forEach(k => this.remove(k)); },
+      has: id => !!(markers[id] || lines[id]),
+      fit(coords, pad) {
+        if (!coords.length) return; const b = new maplibregl.LngLatBounds();
+        coords.forEach(c => b.extend([c[1], c[0]]));
+        const W = m.getContainer().clientWidth, H = m.getContainer().clientHeight;
+        const p = { top: pad.t, bottom: pad.b, left: pad.l, right: pad.r };
+        if (p.top + p.bottom > H - 40) { const f = (H - 40) / (p.top + p.bottom); p.top *= f; p.bottom *= f; }
+        if (p.left + p.right > W - 40) { const f = (W - 40) / (p.left + p.right); p.left *= f; p.right *= f; }
+        m.fitBounds(b, { padding: p, maxZoom: 17, duration: 600 });
+      },
+      center(ll, z) { m.easeTo({ center: [ll.lng, ll.lat], zoom: z || m.getZoom(), duration: 500 }); },
+      getCenter() { const c = m.getCenter(); return { lat: c.lat, lng: c.lng }; },
+      zoom: () => m.getZoom(),
+      bounds() { const b = m.getBounds(); return { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() }; },
+      openPopup(id) { if (markers[id] && markers[id].getPopup() && !markers[id].getPopup().isOpen()) markers[id].togglePopup(); },
+      invalidate() { m.resize(); },
+    };
+  }
+
+  // ------------------------------------------------------------------ Leaflet + OSM raster (fallback)
+  function raster(el, center) {
+    el.innerHTML = "";
+    const m = L.map(el, { zoomControl: false }).setView([center.lat, center.lng], 13);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
     const objs = {};
     const put = (id, o) => { if (objs[id]) m.removeLayer(objs[id]); objs[id] = o.addTo(m); return o; };
     return {
@@ -30,18 +112,18 @@ window.PMap = (function () {
       onClick: fn => m.on("click", e => fn({ lat: e.latlng.lat, lng: e.latlng.lng })),
       onMoveEnd: fn => m.on("moveend", fn),
       line(id, coords, s) {
-        const o = L.polyline(coords, { color: s.color, weight: s.weight || 6, opacity: s.opacity ?? 1,
-          dashArray: s.dash || null, lineCap: "round", lineJoin: "round", interactive: !!s.onClick });
-        if (s.onClick) o.on("click", s.onClick);
-        put(id, o); if (s.back) o.bringToBack(); return o;
+        const o = L.polyline(coords, { color: s.color, weight: s.weight || 6, opacity: s.opacity ?? 1, dashArray: s.dash ? "6 8" : null,
+          lineCap: "round", lineJoin: "round", interactive: !!s.onClick });
+        if (s.onClick) o.on("click", ev => { L.DomEvent.stopPropagation(ev); s.onClick(); });
+        put(id, o); if (s.back) o.bringToBack();
       },
       marker(id, ll, kind, opt = {}) {
         const [w, h, ax, ay] = SIZE[kind];
         const o = L.marker([ll.lat, ll.lng], { icon: L.divIcon({ html: ICONS[kind], className: "pm-ic", iconSize: [w, h], iconAnchor: [ax, ay] }),
-          title: opt.title || "", zIndexOffset: kind === "me" ? 1000 : 0, keyboard: !!opt.popup });
+          title: opt.title || "", zIndexOffset: kind === "me" ? 1000 : 0 });
         if (opt.popup) o.bindPopup(opt.popup, { maxWidth: 280 });
         if (opt.onClick) o.on("click", opt.onClick);
-        put(id, o); return o;
+        put(id, o);
       },
       move(id, ll) { if (objs[id]) objs[id].setLatLng([ll.lat, ll.lng]); },
       remove(id) { if (objs[id]) { m.removeLayer(objs[id]); delete objs[id]; } },
@@ -57,65 +139,12 @@ window.PMap = (function () {
     };
   }
 
-  // ------------------------------------------------------------------ Google engine
-  function google_(el, center) {
-    const g = window.google.maps;
-    const m = new g.Map(el, { center, zoom: 13, disableDefaultUI: true, zoomControl: false, clickableIcons: false,
-      gestureHandling: "greedy", fullscreenControl: false, mapTypeControl: false, streetViewControl: false });
-    const objs = {}; const info = new g.InfoWindow();
-    const put = (id, o) => { if (objs[id]) objs[id].setMap(null); objs[id] = o; return o; };
-    const icon = kind => { const [w, h, ax, ay] = SIZE[kind]; return { url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(ICONS[kind]), scaledSize: new g.Size(w, h), anchor: new g.Point(ax, ay) }; };
-    return {
-      engine: "google",
-      onClick: fn => m.addListener("click", e => fn({ lat: e.latLng.lat(), lng: e.latLng.lng() })),
-      onMoveEnd: fn => m.addListener("idle", fn),
-      line(id, coords, s) {
-        const icons = s.dash ? [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, strokeWeight: s.weight || 4, strokeColor: s.color }, offset: "0", repeat: "12px" }] : null;
-        const o = new g.Polyline({ map: m, path: coords.map(c => ({ lat: c[0], lng: c[1] })), strokeColor: s.color,
-          strokeOpacity: s.dash ? 0 : (s.opacity ?? 1), strokeWeight: s.weight || 6, icons, zIndex: s.back ? 1 : (s.z || 5), clickable: !!s.onClick });
-        if (s.onClick) o.addListener("click", s.onClick);
-        return put(id, o);
-      },
-      marker(id, ll, kind, opt = {}) {
-        const o = new g.Marker({ map: m, position: ll, icon: icon(kind), title: opt.title || "", zIndex: kind === "me" ? 1000 : 10 });
-        if (opt.popup) o.addListener("click", () => { info.setContent(opt.popup); info.open({ map: m, anchor: o }); });
-        if (opt.onClick) o.addListener("click", opt.onClick);
-        return put(id, o);
-      },
-      move(id, ll) { if (objs[id]) objs[id].setPosition(ll); },
-      remove(id) { if (objs[id]) { objs[id].setMap(null); delete objs[id]; } },
-      removePrefix(p) { Object.keys(objs).filter(k => k.startsWith(p)).forEach(k => this.remove(k)); },
-      has: id => !!objs[id],
-      fit(coords, pad) { if (!coords.length) return; const b = new g.LatLngBounds(); coords.forEach(c => b.extend({ lat: c[0], lng: c[1] })); m.fitBounds(b, { top: pad.t, bottom: pad.b, left: pad.l, right: pad.r }); },
-      center(ll, z) { m.panTo(ll); if (z) m.setZoom(z); },
-      getCenter() { const c = m.getCenter(); return { lat: c.lat(), lng: c.lng() }; },
-      zoom: () => m.getZoom(),
-      bounds() { const b = m.getBounds(); if (!b) return null; const ne = b.getNorthEast(), sw = b.getSouthWest(); return { s: sw.lat(), w: sw.lng(), n: ne.lat(), e: ne.lng() }; },
-      openPopup(id) { if (objs[id]) g.event.trigger(objs[id], "click"); },
-      invalidate() {},
-    };
-  }
-
-  function loadGoogle(key) {
-    return new Promise((ok, fail) => {
-      const t = setTimeout(() => fail(new Error("timeout")), 9000);
-      let ready = false;
-      window.__gmReady = () => { ready = true; clearTimeout(t); ok(); };
-      // a rejected key is reported after loading: reload on the OpenStreetMap engine instead
-      window.gm_authFailure = () => { clearTimeout(t); if (ready) location.replace(location.pathname + "?map=osm"); else fail(new Error("Google Maps key rejected")); };
-      const s = document.createElement("script");
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&callback=__gmReady`;
-      s.async = true; s.onerror = () => { clearTimeout(t); fail(new Error("Google Maps failed to load")); };
-      document.head.appendChild(s);
-    });
-  }
-
-  async function create(el, center, key) {
-    if (key && new URLSearchParams(location.search).get("map") !== "osm") {
-      try { await loadGoogle(key); return google_(el, center); }
-      catch (e) { console.warn("Falling back to OpenStreetMap:", e.message); el.innerHTML = ""; }
+  async function create(el, center) {
+    const force = new URLSearchParams(location.search).get("map");
+    if (force !== "raster" && window.maplibregl) {
+      try { return await vector(el, center); } catch (e) { console.warn("Vector map unavailable, using raster tiles:", e && e.message); }
     }
-    return leaflet(el, center);
+    return raster(el, center);
   }
   return { create };
 })();

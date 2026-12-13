@@ -11,7 +11,7 @@ Everything shown to the user comes from a named, real source, or is clearly labe
 | Routing only inside a 3.5 km extract | Most trips were refused | Walking routes anywhere via OpenStreetMap (FOSSGIS OSRM, foot profile); the cached extract is the offline fallback |
 | Risk = simulated detections | Not real | Score from **real OSM evidence**: street lamps, `lit=*`, sidewalks, open shops (opening hours), transit, police, plus community reports labelled **unverified** |
 | Unknown streets looked safe | Misleading | Unknown = neutral, and the app shows **data coverage** ("lighting known for 58% of this route") |
-| Leaflet / offline renderer | Hard to use on a phone | **Google Maps** when a key is set (Leaflet + OSM otherwise), one-tap **Open in Google Maps** navigation that follows the safer route (waypoints) |
+| Leaflet / offline renderer | Hard to use on a phone | Smooth **vector map** (MapLibre + OpenFreeMap, OpenStreetMap data, **no API key**), one-tap **Open in Google Maps** navigation that follows the safer route (waypoints) |
 
 ## Features
 * **Search, or pick on the map / use GPS**, then up to 3 options labelled *Safest / Balanced / Fastest*: score 0–100, time, extra minutes, % lit, % footpath, % busy, dark stretches, reports on route, plain-language "why this route".
@@ -37,9 +37,7 @@ Location needs `https://` or `localhost`. To test on your phone over Wi-Fi, use 
 1. Push this folder to the GitHub repo connected to Render.
 2. In the service settings set **Build command** `pip install -r requirements-live.txt` and **Start command**
    `uvicorn app_live.server:app --host 0.0.0.0 --port $PORT` (or create a new service from `render.yaml`).
-3. Optional, for Google Maps: in Google Cloud enable **Maps JavaScript API**, create a key, restrict it to
-   *HTTP referrers* `https://safewalk-bo09.onrender.com/*`, and add it as the env var `GOOGLE_MAPS_API_KEY`.
-   Without a key the app uses OpenStreetMap tiles. "Open in Google Maps" navigation works either way (no key).
+3. No API keys are needed: the map is MapLibre + OpenFreeMap vector tiles.
 4. Community reports are stored in SQLite under `PEDSAFE_DATA_DIR`. The free plan loses them on each
    redeploy; attach a disk to keep them.
 
@@ -49,7 +47,7 @@ Location needs `https://` or `localhost`. To test on your phone over Wi-Fi, use 
 | Walking routes | routing.openstreetmap.de (FOSSGIS OSRM, foot) | community-run, best effort; cached 7 days |
 | Lamps, sidewalks, shops, transit, police | Overpass API (OpenStreetMap) | cached 3 days; failure → routes shown **without** scores, never fake scores |
 | Place search | Photon (komoot), Nominatim fallback | cached |
-| Basemap | Google Maps (with key) or CARTO Voyager / OSM | attribution shown |
+| Basemap | OpenFreeMap vector tiles (MapLibre GL JS, bundled); OSM raster fallback | free, no key, attribution shown |
 
 ## Honest limits (say these in the viva)
 * The score measures the **walking environment** (Safetipin audit factors), not crime probability.

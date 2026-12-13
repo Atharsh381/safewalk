@@ -39,7 +39,7 @@ function installTile() {
 async function boot() {
   try { S.cfg = await (await fetch("/api/config")).json(); }
   catch (e) { S.cfg = { center: { lat: 12.9716, lng: 77.5946 }, helplines: [{ number: "112", label: "Emergency" }], report_categories: {} }; }
-  S.map = await PMap.create($("map"), S.cfg.center, S.cfg.google_maps_key);
+  S.map = await PMap.create($("map"), S.cfg.center);
   S.map.onClick(onMapClick);
   let t; S.map.onMoveEnd(() => { clearTimeout(t); t = setTimeout(loadReports, 350); });
   new ResizeObserver(() => document.documentElement.style.setProperty("--sheetH", ($("sheet").offsetHeight) + "px")).observe($("sheet"));
@@ -191,13 +191,15 @@ async function plan() {
       body: JSON.stringify({ origin: from, destination: S.to, when: S.when, max_detour: 0.35 }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || "Routing failed");
-    S.res = d; S.res.from = from; S.sel = 0; drawRoutes(true); results();
+    S.res = d; S.res.from = from; S.sel = 0; results(); requestAnimationFrame(() => drawRoutes(true));
   } catch (e) {
     sheet(`<h2>Couldn't plan this walk</h2><p class="sub">${esc(e.message)}</p><div class="row" style="margin-top:14px"><button class="btn pri" id="retry">Try again</button><button class="btn" id="back">Back</button></div>`);
     $("retry").onclick = plan; $("back").onclick = home;
   }
 }
-function padding() { return isDesk() ? { t: 40, l: 470, r: 90, b: 40 } : { t: 200, l: 30, r: 90, b: Math.min(innerHeight * 0.5, $("sheet").offsetHeight + 20) }; }
+function padding() { if (isDesk()) return { t: 40, l: 470, r: 90, b: 40 };
+  const top = ($("top").classList.contains("hidden") ? $("navTop") : $("top")).getBoundingClientRect().bottom + 16;
+  return { t: top, l: 80, r: 96, b: innerHeight - $("sheet").getBoundingClientRect().top + 16 }; }
 function drawRoutes(fit) {
   S.map.removePrefix("r-");
   const rs = S.res.routes;
@@ -596,7 +598,7 @@ function about() {
    <ul class="why"><li>OpenStreetMap is volunteer-mapped: if lighting isn't mapped on a street, the app says “unknown” and scores it as neutral, never as safe.</li>
    <li>A higher score is better conditions, not a guarantee. Stay alert and use SOS if needed.</li>
    <li>Earlier versions of this project showed video-model “detections” placed on camera locations. They were not real Bengaluru events and are no longer shown.</li></ul>
-   <p class="note">Walking routes: FOSSGIS OSRM (OpenStreetMap). Map: ${S.map.engine === "google" ? "Google Maps" : "© OpenStreetMap contributors, © CARTO"}. Place search: Photon / Nominatim (OpenStreetMap).</p>
+   <p class="note">Walking routes: FOSSGIS OSRM (OpenStreetMap). Map: ${S.map.engine === "maplibre" ? "OpenFreeMap vector tiles (© OpenMapTiles, © OpenStreetMap contributors), drawn with MapLibre" : "© OpenStreetMap contributors"}. No API keys. Place search: Photon / Nominatim (OpenStreetMap).</p>
    <button class="btn block" id="cl">Close</button>`);
   $("cl").onclick = closeOverlay;
 }
