@@ -24,6 +24,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Build static site
+        env:
+          PEDSAFE_API_URL: ${{ vars.PEDSAFE_API_URL }}
         run: python tools/build_pages.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

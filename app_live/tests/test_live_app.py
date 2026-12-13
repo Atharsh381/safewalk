@@ -129,3 +129,18 @@ def test_share_flow():
     assert c.post(f"/api/share/{s['id']}", json={"token": s["token"], "lat": 12.97, "lng": 77.6, "status": "walking"}).status_code == 200
     d = c.get(f"/api/share/{s['id']}").json()
     assert d["name"] == "Asha" and d["trail"][0][:2] == [12.97, 77.6] and "token" not in d
+
+
+def test_hotspots_need_known_evidence():
+    from app_live.scoring import hotspots
+    unlit = Features(_osm(0.0, lit="no"), Proj(12.97, 77.59))
+    unknown = Features(_osm(0.0), Proj(12.97, 77.59))
+    box = (12.9695, 77.589, 12.9705, 77.600)
+    hs = hotspots(unlit, box, IST_NIGHT, [])
+    assert hs and all("Street is mapped as unlit" in h["reasons"] for h in hs)
+    assert hotspots(unknown, box, IST_NIGHT, []) == [], "missing data must never be painted as a hotspot"
+
+
+def test_hotspots_endpoint_zoom_guard():
+    r = c.get("/api/hotspots", params={"s": 12.9, "w": 77.5, "n": 13.0, "e": 77.7}).json()
+    assert r["zoom_in"] is True

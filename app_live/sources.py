@@ -123,6 +123,10 @@ FEATURE_QUERY = """
   node["highway"="bus_stop"]{A};
   node["railway"~"^(station|subway_entrance)$"]{A};
   node["public_transport"="station"]{A};
+  node["man_made"="surveillance"]{A};
+  way["leisure"~"^(park|garden)$"]{A};
+  way["landuse"~"^(construction|brownfield|greenfield|forest|grass|meadow)$"]{A};
+  way["natural"~"^(wood|scrub)$"]{A};
 );
 out body geom;
 """
@@ -151,6 +155,27 @@ def overpass_features(polylines: Sequence[Sequence[Tuple[float, float]]], radius
     d = _cached("overpass", _key(query), 3 * 86400, fetch)
     d.setdefault("_fetched", time.time())
     return d
+
+
+TILE = 0.01   # degrees (~1.1 km): hotspot data is fetched and cached per tile
+
+
+def overpass_tile(ty: int, tx: int) -> dict:
+    """All scoring features inside one 0.01-degree tile (cached 3 days)."""
+    s, w = ty * TILE, tx * TILE
+    box = f"({s:.4f},{w:.4f},{s + TILE:.4f},{w + TILE:.4f})"
+    body = FEATURE_QUERY.split("(\n", 1)[1].rsplit(");", 1)[0].replace("{A}", box)
+    query = "[out:json][timeout:40];\n(\n" + body + "\n);\nout body geom;"
+
+    def fetch():
+        last = None
+        for url in OVERPASS:
+            try:
+                return _post(url, query, 45)
+            except SourceError as e:
+                last = e
+        raise last or SourceError("Overpass unavailable")
+    return _cached("tile", f"{ty}_{tx}", 3 * 86400, fetch)
 
 
 def nearby_help(lat: float, lng: float, radius_m: int = 2000) -> List[dict]:

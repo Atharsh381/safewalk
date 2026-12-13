@@ -10,6 +10,8 @@ and live-share links need the server, so the static build replaces them with a o
 "send my location" message.
 
 The map is MapLibre + OpenFreeMap vector tiles: no API key needed.
+Optional: PEDSAFE_API_URL (repository variable) = URL of the deployed Python server (e.g. on Render). When set,
+the Pages site shows and accepts shared community reports and live-share links through that server.
 """
 import json
 import os
@@ -25,7 +27,8 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(SRC, OUT / "static", ignore=shutil.ignore_patterns("share.html", "privacy.html", "sw.js", "index.html"))
-    inject = ('<script>window.PEDSAFE_STATIC=true;</script>\n'
+    api = os.environ.get("PEDSAFE_API_URL", "").strip().rstrip("/")
+    inject = ('<script>window.PEDSAFE_STATIC=true;window.PEDSAFE_API=' + json.dumps(api) + ';</script>\n'
               '<script src="static/static_api.js"></script>\n<script src="static/map.js"></script>')
     html = (SRC / "index.html").read_text().replace('<script src="static/map.js"></script>', inject)
     assert "static_api.js" in html
@@ -43,7 +46,7 @@ def main() -> None:
                   {"src": "static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
         "shortcuts": [{"name": "SOS", "url": "./?sos=1"}]}, indent=1))
     n = sum(1 for _ in OUT.rglob("*") if _.is_file())
-    print(f"built {OUT} ({n} files)")
+    print(f"built {OUT} ({n} files){' | reports/live share via ' + api if api else ''}")
 
 
 if __name__ == "__main__":

@@ -20,13 +20,14 @@ from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import sources, store
 from .geo import Proj, haversine, overlap_ratio, path_length, simplify
 from .offline_router import graph
-from .scoring import Features, explain, score_route
+from .scoring import FACTORS, Features, explain, hotspots, score_route
 
 HERE = Path(__file__).resolve().parent
 IST = ZoneInfo("Asia/Kolkata")
@@ -41,6 +42,8 @@ HELPLINES = [
 ]
 
 app = FastAPI(title="PedSafe Live", docs_url="/api/docs")
+# The GitHub Pages build calls this server for community reports and live sharing.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 _pool = ThreadPoolExecutor(8)
 
@@ -268,6 +271,48 @@ def route(req: RouteReq):
                 "reports": "Community reports from PedSafe users: unverified",
                 "not_used": "No crime-incident records: Bengaluru police do not publish geocoded incident data.",
             }}
+
+
+# ------------------------------------------------------------------------------------------ hotspots
+def _when(s: Optional[str]) -> datetime:
+    if not s:
+        return datetime.now(IST)
+    try:
+        w = datetime.fromisoformat(s)
+    except ValueError:
+        raise HTTPException(400, "when must be an ISO date-time")
+    return (w if w.tzinfo else w.replace(tzinfo=IST)).astimezone(IST)
+
+
+@app.get("/api/hotspots")
+def risk_hotspots(s: float, w: float, n: float, e: float, when: Optional[str] = None):
+    """Evidence-only risk hotspots + safety points (police, hospitals, CCTV, lamps) for the visible map."""
+    if (n - s) > 0.035 or (e - w) > 0.035:
+        return {"zoom_in": True, "hotspots": [], "points": []}
+    t = _when(when)
+    tiles = [(ty, tx) for ty in range(int(math.floor(s / sources.TILE)), int(math.floor(n / sources.TILE)) + 1)
+             for tx in range(int(math.floor(w / sources.TILE)), int(math.floor(e / sources.TILE)) + 1)]
+    elements, failed = [], 0
+    for res in _pool.map(lambda k: _safe_tile(*k), tiles):
+        if res is None:
+            failed += 1
+        else:
+            elements += res.get("elements", [])
+    if failed == len(tiles):
+        raise HTTPException(503, "OpenStreetMap feature service is unavailable right now.")
+    F = Features({"elements": elements}, Proj((s + n) / 2, (w + e) / 2))
+    reps = store.active_reports(s, w, n, e)
+    pts = [p for p in F.points if s <= p["lat"] <= n and w <= p["lng"] <= e]
+    return {"hotspots": hotspots(F, (s, w, n, e), t, reps), "points": pts[:1500], "night": 19 <= t.hour or t.hour < 6,
+            "factors": FACTORS, "incomplete": failed > 0,
+            "source": "OpenStreetMap contributors (Overpass API). Environment evidence, not crime records."}
+
+
+def _safe_tile(ty, tx):
+    try:
+        return sources.overpass_tile(ty, tx)
+    except sources.SourceError:
+        return None
 
 
 # ------------------------------------------------------------------------------------------ help

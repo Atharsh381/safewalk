@@ -1,39 +1,62 @@
-"""The GitHub Pages build scores routes in the browser (static_api.js). It must give exactly the same
-numbers as the Python server. Runs only where Node.js is installed."""
-import json, os, shutil, subprocess, sys, tempfile
+"""The GitHub Pages build scores routes and finds hotspots in the browser (static_api.js). It must give
+exactly the same numbers as the Python server. Runs only where Node.js is installed."""
+import json, shutil, subprocess, sys, tempfile
 from datetime import datetime
 from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app_live.geo import Proj  # noqa
-from app_live.scoring import Features, score_route  # noqa
+from app_live.scoring import Features, hotspots, score_route  # noqa
 
 JS = Path(__file__).resolve().parents[1] / "static" / "static_api.js"
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
-def test_js_matches_python():
+def scene():
     c = [(12.97, 77.59 + i * 0.0002) for i in range(60)]
+    park = [(12.9695, 77.5960), (12.9695, 77.5980), (12.9705, 77.5980), (12.9705, 77.5960), (12.9695, 77.5960)]
     osm = {"elements": [
         {"type": "way", "id": 1, "tags": {"highway": "residential", "lit": "no", "sidewalk": "both"}, "geometry": [{"lat": p[0], "lon": p[1]} for p in c[:30]]},
-        {"type": "way", "id": 2, "tags": {"highway": "primary"}, "geometry": [{"lat": p[0], "lon": p[1]} for p in c[29:]]},
+        {"type": "way", "id": 2, "tags": {"highway": "primary", "sidewalk": "no", "maxspeed": "60"}, "geometry": [{"lat": p[0], "lon": p[1]} for p in c[29:45]]},
+        {"type": "way", "id": 7, "tags": {"highway": "footway", "tunnel": "yes"}, "geometry": [{"lat": p[0], "lon": p[1]} for p in c[44:50]]},
+        {"type": "way", "id": 8, "tags": {"highway": "secondary", "sidewalk": "both", "lit": "yes"}, "geometry": [{"lat": p[0], "lon": p[1]} for p in c[49:]]},
+        {"type": "way", "id": 9, "tags": {"leisure": "park", "name": "Test Park"}, "geometry": [{"lat": a, "lon": b} for a, b in park]},
         {"type": "node", "id": 3, "lat": c[40][0], "lon": c[40][1], "tags": {"shop": "bakery", "opening_hours": "Mo-Sa 08:00-23:00"}},
         {"type": "node", "id": 4, "lat": c[45][0], "lon": c[45][1], "tags": {"amenity": "police"}},
         {"type": "node", "id": 5, "lat": c[50][0], "lon": c[50][1], "tags": {"highway": "street_lamp"}},
-        {"type": "node", "id": 6, "lat": c[52][0], "lon": c[52][1], "tags": {"highway": "bus_stop"}}]}
-    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share"]
-    py = {}
+        {"type": "node", "id": 6, "lat": c[52][0], "lon": c[52][1], "tags": {"highway": "bus_stop"}},
+        {"type": "node", "id": 10, "lat": c[55][0], "lon": c[55][1], "tags": {"man_made": "surveillance"}},
+        {"type": "node", "id": 11, "lat": c[57][0], "lon": c[57][1], "tags": {"amenity": "pharmacy", "opening_hours": "24/7"}}]}
+    reports = [{"id": 1, "lat": c[20][0], "lng": c[20][1], "category": "harassment", "confirms": 2}]
+    return c, osm, reports
+
+
+def py_results(c, osm, reports):
+    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share", "cctv_share", "reports_on_route"]
+    out = {}
     for name, w in (("night", datetime(2026, 12, 12, 22, 0)), ("day", datetime(2026, 12, 14, 11, 0))):
-        s = score_route(c, Features(osm, Proj(12.97, 77.59)), w, [])
-        py[name] = {k: s[k] for k in keys} | {"dark": len(s["dark_stretches"]), "iso": len(s["isolated_stretches"])}
+        F = Features(osm, Proj(12.97, 77.59))
+        s = score_route(c, F, w, reports)
+        out[name] = {k: s[k] for k in keys} | {k: len(s[k]) for k in ("dark_stretches", "isolated_stretches", "unsafe_stretches")}
+        out[name]["hot"] = [[h["lat"], h["lng"], h["score"], h["level"], h["reasons"]] for h in hotspots(F, (12.9700, 77.5895, 12.9710, 77.6020), w, reports)]
+    return out
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_js_matches_python():
+    c, osm, reports = scene()
+    py = py_results(c, osm, reports)
+    assert py["night"]["hot"], "the scene must contain hotspots at night"
+    assert py["night"]["unsafe_stretches"] >= 1 and py["night"]["cctv_share"] > 0
     data = Path(tempfile.mkdtemp()) / "d.json"
-    data.write_text(json.dumps({"osm": osm, "coords": c}))
+    data.write_text(json.dumps({"osm": osm, "coords": c, "reports": reports}))
     script = f"""global.window={{fetch:()=>{{}}}};global.location={{href:"http://x/",origin:"http://x"}};
 require({json.dumps(str(JS))});const S=window.PedSafeStatic,d=require({json.dumps(str(data))});
 const W={{night:{{hour:22,wd:5,minute:1320}},day:{{hour:11,wd:0,minute:660}}}};const o={{}};
-for(const k in W){{const s=S.scoreRoute(d.coords,S.Features(d.osm,S.Proj(12.97,77.59)),W[k]);
-o[k]={{score:s.score,factors:s.factors,coverage:s.coverage,lit_share:s.lit_share,footpath_share:s.footpath_share,busy_share:s.busy_share,dark:s.dark_stretches.length,iso:s.isolated_stretches.length}};}}
+const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route"];
+for(const k in W){{const F=S.Features(d.osm,S.Proj(12.97,77.59));const s=S.scoreRoute(d.coords,F,W[k],d.reports);o[k]={{}};
+for(const q of K)o[k][q]=s[q];for(const q of ["dark_stretches","isolated_stretches","unsafe_stretches"])o[k][q]=s[q].length;
+o[k].hot=S.hotspots(F,[12.9700,77.5895,12.9710,77.6020],W[k],d.reports).map(h=>[h.lat,h.lng,h.score,h.level,h.reasons]);}}
 console.log(JSON.stringify(o));"""
     js = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
     assert js == py

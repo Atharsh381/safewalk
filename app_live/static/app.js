@@ -5,7 +5,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("ps_" + k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("ps_" + k, JSON.stringify(v)); } catch (e) {} } };
 const S = { cfg: null, map: null, me: null, from: null, to: null, when: null, res: null, sel: 0, nav: null, share: null,
-  pick: null, reports: {}, showReports: true, checkin: null, settings: store.get("settings", { myName: "", caller: "Amma" }),
+  pick: null, reports: {}, showReports: true, layers: store.get("layers", { hot: true, reports: true, lights: false, help: false, cctv: false }), checkin: null, settings: store.get("settings", { myName: "", caller: "Amma" }),
   contacts: store.get("contacts", []) };
 const STATIC = !!window.PEDSAFE_STATIC;   // GitHub Pages build: no server (no shared reports / live links)
 const isDesk = () => matchMedia("(min-width:900px)").matches;
@@ -41,10 +41,11 @@ async function boot() {
   catch (e) { S.cfg = { center: { lat: 12.9716, lng: 77.5946 }, helplines: [{ number: "112", label: "Emergency" }], report_categories: {} }; }
   S.map = await PMap.create($("map"), S.cfg.center);
   S.map.onClick(onMapClick);
-  let t; S.map.onMoveEnd(() => { clearTimeout(t); t = setTimeout(loadReports, 350); });
+  let t; S.map.onMoveEnd(() => { clearTimeout(t); t = setTimeout(() => { loadReports(); loadLayers(); }, 400); });
+  wireChips();
   new ResizeObserver(() => document.documentElement.style.setProperty("--sheetH", ($("sheet").offsetHeight) + "px")).observe($("sheet"));
   $("handle").onclick = () => { const s = $("sheet"); if (s.classList.contains("collapsed")) s.classList.remove("collapsed"); else if (s.classList.contains("full")) { s.classList.remove("full"); s.classList.add("collapsed"); } else s.classList.add("full"); };
-  home(); locate(false, false); loadReports();
+  home(); locate(false, false); loadReports(); loadLayers();
   const q = new URLSearchParams(location.search);
   if (q.get("sos")) setTimeout(sos, 400); else if (q.get("share")) setTimeout(() => startShare("walking"), 400);
   wireSearch(); wireSOS();
@@ -86,7 +87,7 @@ function wireSearch() {
   $("swap").onclick = () => { const a = S.from || (S.me ? { ...S.me, name: "Your location" } : null), b = S.to;
     S.from = b; S.to = a; $("from").value = b ? b.name : ""; $("to").value = a ? a.name : ""; if (S.from && S.to) plan(); };
   $("whenBtn").onclick = () => { const i = $("whenInput"); i.classList.toggle("hidden"); if (!i.value) { const d = new Date(Date.now() + 30 * 60000); d.setSeconds(0, 0); i.value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } };
-  $("whenInput").onchange = e => { S.when = e.target.value || null; $("whenLbl").textContent = S.when ? "Leaving " + new Date(S.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "Leaving now"; $("whenBtn").classList.toggle("on", !!S.when); if (S.to) plan(); };
+  $("whenInput").onchange = e => { S.when = e.target.value || null; setTimeout(loadLayers, 0); $("whenLbl").textContent = S.when ? "Leaving " + new Date(S.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "Leaving now"; $("whenBtn").classList.toggle("on", !!S.when); if (S.to) plan(); };
   $("pickMap").onclick = () => startPick(S.field === "from" ? "from" : "to");
   document.addEventListener("click", e => { if (!$("search").contains(e.target)) hideSugg(); });
 }
@@ -209,6 +210,7 @@ function drawRoutes(fit) {
   if (r.safety) r.safety.pieces.forEach((p, k) => S.map.line("r-p" + k, p.coords, { color: BAND[p.band], weight: 7, z: 7 }));
   else S.map.line("r-p0", r.coords, { color: "#2563eb", weight: 7, z: 7 });
   if (r.safety) r.safety.dark_stretches.forEach((d, k) => S.map.marker("r-d" + k, d, "alert", { popup: `<b>Poorly lit stretch</b><br>${d.length_m} m with no mapped street lighting.` }));
+  if (r.safety && r.safety.unsafe_stretches) r.safety.unsafe_stretches.forEach((d, k) => S.map.marker("r-u" + k, d, "alert", { popup: `<b>Risky stretch</b><br>${d.length_m} m: underpass, isolated land after dark, or busy road without footpath.` }));
   if (fit) S.map.fit(rs.flatMap(x => x.coords), padding());
 }
 function ring(score) {
@@ -221,6 +223,7 @@ function results() {
     const s = x.safety, tags = [];
     if (s) { tags.push(`${s.lit_share}% lit`, `${s.footpath_share}% footpath`, `${s.busy_share}% busy`);
       if (s.dark_stretches.length) tags.push(`<span class="tag bad">${s.dark_stretches.length} dark stretch${s.dark_stretches.length > 1 ? "es" : ""}</span>`);
+      if (s.unsafe_stretches && s.unsafe_stretches.length) tags.push(`<span class="tag bad">${s.unsafe_stretches.length} risky stretch${s.unsafe_stretches.length > 1 ? "es" : ""}</span>`);
       if (s.reports_on_route.length) tags.push(`<span class="tag bad">${s.reports_on_route.length} report${s.reports_on_route.length > 1 ? "s" : ""}</span>`); }
     const extra = Math.round((x.duration - fast.duration) / 60);
     return `<button class="rcard" aria-pressed="${i === S.sel}" data-i="${i}">${s ? ring(s.score) : '<div class="ringS"><b>–</b></div>'}
@@ -229,11 +232,12 @@ function results() {
       <div class="tags">${tags.map(t => t.startsWith("<") ? t : `<span class="tag">${t}</span>`).join("")}</div></div></button>`;
   }).join("");
   const s = r.safety;
-  const bars = s ? [["Lighting", s.factors.light], ["Footpath", s.factors.walk], ["People around", s.factors.people], ["Transit nearby", s.factors.transit], ["Police within 600 m", s.factors.security]]
+  const bars = s ? Object.keys(FNAME).map(k => [FNAME[k], s.factors[k]])
     .map(([k, v]) => `<div class="bar"><span>${k}</span><i><s style="width:${v}%"></s></i><em>${v}</em></div>`).join("") : "";
   const warn = [];
   if (d.scoring_error) warn.push(esc(d.scoring_error));
   if (s && s.coverage.light < 40) warn.push(`Lighting is mapped for only ${s.coverage.light}% of this route. Unknown stretches are scored as neutral, not safe.`);
+  if (s && s.unsafe_stretches && s.unsafe_stretches.length) warn.push(`${s.unsafe_stretches.length} stretch${s.unsafe_stretches.length > 1 ? "es" : ""} through an underpass, isolated land after dark, or a busy road with no footpath.`);
   if (s && s.dark_stretches.length) warn.push(`${s.dark_stretches.length} stretch${s.dark_stretches.length > 1 ? "es" : ""} with no mapped lighting (red dots). Keep to the lit side, stay alert.`);
   sheet(`<h2>To ${esc(S.to.name)}</h2>
     <p class="sub">${d.night ? "Night-time scoring: lighting and open shops weigh more." : "Daytime scoring: footpaths and activity weigh more."} ${new Date(d.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</p>
@@ -243,7 +247,7 @@ function results() {
     <div class="row" style="margin-top:14px"><button class="btn pri" id="go">Start walking</button><a class="btn" href="${esc(r.google_maps_url)}" target="_blank" rel="noopener">Open in Google Maps</a></div>
     <button class="btn block" id="shareRoute" style="margin-top:8px">Send route to a contact</button>
     ${s ? `<h3>Safety factors (0–100)</h3><div class="bars">${bars}</div>
-      <p class="note">Data coverage: lighting known for ${s.coverage.light}% of the route, footpath for ${s.coverage.walk}%.</p>` : ""}
+      <p class="note">Data coverage: lighting known for ${s.coverage.light}% of the route, footpath for ${s.coverage.walk}%, road type for ${s.coverage.traffic}%. ${s.cctv_share}% of the route is within 40 m of a mapped CCTV camera.</p>` : ""}
     <div class="legend"><span><i style="background:${BAND.good}"></i>Better</span><span><i style="background:${BAND.ok}"></i>Mixed</span><span><i style="background:${BAND.poor}"></i>Poor</span><span><i style="background:#8b95a3"></i>Other option</span></div>
     <details class="note"><summary>Where these numbers come from</summary>
       <p>Route: ${esc(d.provenance.router)}.<br>Safety: ${esc(d.provenance.features || "unavailable")}${d.provenance.feature_counts && d.provenance.feature_counts.lamps != null ? ` (${d.provenance.feature_counts.lamps} street lamps, ${d.provenance.feature_counts.pois} shops/eateries, ${d.provenance.feature_counts.transit} transit stops mapped near these routes)` : ""}.<br>
@@ -265,6 +269,7 @@ function prep(route) {
   const alerts = [];
   if (route.safety) {
     route.safety.dark_stretches.forEach(d => alerts.push({ at: d.from_m, text: `Poorly lit stretch ahead, about ${d.length_m} metres. Stay on the busier side and keep your phone out of sight.` }));
+    (route.safety.unsafe_stretches || []).forEach(d => alerts.push({ at: d.from_m, text: `Risky stretch ahead: underpass, isolated land or a busy road without footpath. Stay alert for about ${d.length_m} metres.` }));
     route.safety.isolated_stretches.forEach(d => alerts.push({ at: d.from_m, text: `Quiet stretch ahead with few people or open shops for about ${d.length_m} metres.` }));
     route.safety.reports_on_route.forEach(id => { const r = S.reports[id]; if (r) alerts.push({ at: along(r), text: `Unverified community report ahead: ${r.label}.` }); });
   }
@@ -519,8 +524,8 @@ async function helpSheet(ll) {
 
 // ================================================================== community reports
 async function loadReports() {
-  if (STATIC) return;
-  if (!S.showReports || S.map.zoom() < 13) { S.map.removePrefix("rep-"); return; }
+  if (STATIC && !S.cfg.api) return;
+  if (!S.layers.reports || S.map.zoom() < 13) { S.map.removePrefix("rep-"); return; }
   const b = S.map.bounds(); if (!b) return;
   try {
     const d = await (await fetch(`/api/reports?s=${b.s}&w=${b.w}&n=${b.n}&e=${b.e}`)).json();
@@ -558,13 +563,62 @@ function reportSheet() {
 }
 function layers() {
   overlay(`<h2>Map layers</h2>
-   ${STATIC ? "" : `<label class="item"><input type="checkbox" id="lRep" ${S.showReports ? "checked" : ""}> <span class="grow">Community reports <small>(unverified)</small></span></label>`}
+   <p class="sub">Use the chips under the search box to turn layers on or off. Zoom in to street level to see them.</p>
+   <div class="item"><span style="width:14px;height:14px;border-radius:50%;background:#e11d48;flex:none"></span><span class="grow"><b>Higher-risk spot</b><br><small>Known problem: unlit street at night, underpass, isolated land after dark, busy road with no footpath, or a report</small></span></div>
+   <div class="item"><span style="width:12px;height:12px;border-radius:50%;background:#fb923c;flex:none"></span><span class="grow"><b>Caution spot</b><br><small>Same evidence, less severe overall</small></span></div>
+   <p class="note">Spots are computed from OpenStreetMap at the selected hour. Streets with no data are never marked as risky or safe. These are not crime records.</p>
    <button class="btn block" id="lHelp" style="margin-top:10px">Show police &amp; hospitals here</button>
    <button class="btn block" id="lAbout" style="margin-top:8px">About the data</button>
    <button class="btn block" id="cl" style="margin-top:8px">Close</button>`);
-  if ($("lRep")) $("lRep").onchange = e => { S.showReports = e.target.checked; loadReports(); };
+
   $("lHelp").onclick = () => { closeOverlay(); helpSheet(S.map.getCenter()); };
   $("lAbout").onclick = about; $("cl").onclick = closeOverlay;
+}
+
+// ================================================================== map layers: risk hotspots & safety points
+const KIND = { police: ["Police station", "#1d4ed8", 7], hospital: ["Hospital", "#dc2626", 7], open247: ["Open 24×7", "#0f766e", 6],
+  cctv: ["CCTV camera", "#7c3aed", 5], lamp: ["Street lamp", "#facc15", 3.5] };
+function wireChips() {
+  const noReports = STATIC && !S.cfg.api;
+  document.querySelectorAll(".lchip").forEach(b => {
+    if (b.dataset.l === "reports" && noReports) { b.remove(); return; }
+    b.setAttribute("aria-pressed", !!S.layers[b.dataset.l]);
+    b.onclick = () => { const k = b.dataset.l; S.layers[k] = !S.layers[k]; store.set("layers", S.layers); b.setAttribute("aria-pressed", S.layers[k]);
+      if (k === "reports") loadReports(); else loadLayers(); };
+  });
+}
+let layerSeq = 0;
+async function loadLayers() {
+  const want = S.layers.hot || S.layers.lights || S.layers.help || S.layers.cctv, hint = $("hint");
+  if (!want || S.map.zoom() < 15) {
+    S.map.removePrefix("lay-");
+    hint.classList.toggle("hidden", !want); hint.textContent = "Zoom in to see risk hotspots and safety points";
+    return;
+  }
+  const b = S.map.bounds(), seq = ++layerSeq; if (!b) return;
+  hint.classList.remove("hidden"); hint.textContent = "Checking street lighting, footpaths and activity here…";
+  let d;
+  try { const r = await fetch(`/api/hotspots?s=${b.s}&w=${b.w}&n=${b.n}&e=${b.e}${S.when ? "&when=" + encodeURIComponent(S.when) : ""}`); d = await r.json(); if (!r.ok) throw new Error(d.detail); }
+  catch (e) { if (seq === layerSeq) hint.textContent = "Couldn't load map safety data right now."; return; }
+  if (seq !== layerSeq) return;
+  if (d.zoom_in) { S.map.removePrefix("lay-"); hint.textContent = "Zoom in to see risk hotspots and safety points"; return; }
+  S.map.removePrefix("lay-");
+  const pts = k => d.points.filter(p => p.kind === k);
+  const pointPopup = p => `<div class="pop"><b>${esc(p.name || KIND[p.kind][0])}</b><small>${esc(KIND[p.kind][0])} · OpenStreetMap</small></div>`;
+  if (S.layers.lights) S.map.dots("lay-lamp", pts("lamp"), { color: () => KIND.lamp[1], radius: () => KIND.lamp[2], stroke: 0.6, popup: pointPopup });
+  if (S.layers.cctv) S.map.dots("lay-cctv", pts("cctv"), { color: () => KIND.cctv[1], radius: () => KIND.cctv[2], popup: pointPopup });
+  if (S.layers.help) S.map.dots("lay-help", d.points.filter(p => ["police", "hospital", "open247"].includes(p.kind)),
+    { color: p => KIND[p.kind][1], radius: p => KIND[p.kind][2], stroke: 2, popup: pointPopup });
+  if (S.layers.hot) S.map.dots("lay-hot", d.hotspots, { color: h => h.level === "high" ? "#e11d48" : "#fb923c", radius: h => h.level === "high" ? 8 : 6.5, opacity: 0.75, popup: hotPopup });
+  const n = d.hotspots.length;
+  hint.textContent = S.layers.hot ? (n ? `${n} risk spot${n > 1 ? "s" : ""} in view ${d.night ? "(night-time)" : "(daytime)"} · tap one for reasons` : `No known risk spots in view ${d.night ? "tonight" : "now"}`) + (d.incomplete ? " · partial data" : "") : "Safety points from OpenStreetMap";
+}
+const FNAME = { light: "Lighting", walk: "Footpath", people: "People around", open: "Openness", traffic: "Traffic safety", cctv: "CCTV", police: "Police nearby", help247: "24×7 help", transit: "Transit" };
+function hotPopup(h) {
+  const f = Object.entries(h.factors).filter(([k, v]) => v !== null && v < 50).map(([k]) => FNAME[k]).slice(0, 4);
+  return `<div class="pop"><b style="color:${h.level === "high" ? "#be123c" : "#b45309"}">${h.level === "high" ? "Higher-risk spot" : "Caution spot"} · safety ${h.score}/100</b>
+    <ul>${h.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>${f.length ? `<small>Weak here: ${f.map(esc).join(", ")}</small><br>` : ""}
+    <small>From OpenStreetMap evidence${S.when ? "" : " at this hour"}, not crime records.</small></div>`;
 }
 
 // ================================================================== contacts & settings
@@ -592,6 +646,10 @@ function about() {
    <li><b>People around</b>: shops, eateries, banks within 50 m; at night only places open now (from their opening hours).</li>
    <li><b>Transit</b>: bus stops and metro entrances within 150 m.</li>
    <li><b>Police</b>: a police station within 600 m.</li>
+   <li><b>CCTV</b>: surveillance cameras mapped within 40 m.</li>
+   <li><b>Openness</b>: underpasses, and parks, woods or construction land after dark, lower the score.</li>
+   <li><b>Traffic safety</b>: busy roads without a footpath, and high speed limits, lower the score.</li>
+   <li><b>24×7 help</b>: a hospital or a place open 24/7 within 150 m.</li>
    <li><b>Community reports</b>: unsafe spots marked by other users, always shown as unverified; they expire after 60 days unless confirmed.</li></ul>
    <p class="note">These follow the factors of the Safetipin safety audit used by Indian cities (lighting, walk path, people, visibility, security, public transport).</p>
    <h3>Honest limits</h3>

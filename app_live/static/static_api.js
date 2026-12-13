@@ -61,7 +61,12 @@
   const MAJOR = new Set(["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link"]);
   const QUIET = new Set(["residential", "living_street", "unclassified"]), ISOLATED = new Set(["service", "track", "path", "steps", "bridleway", "cycleway"]);
   const PED = new Set(["footway", "pedestrian", "corridor"]);
-  const W_DAY = { light: .05, walk: .35, people: .30, transit: .15, security: .15 }, W_NIGHT = { light: .35, walk: .20, people: .30, transit: .05, security: .10 };
+  const ISO_LAND = [["leisure", "park"], ["leisure", "garden"], ["landuse", "construction"], ["landuse", "brownfield"], ["landuse", "greenfield"],
+    ["landuse", "forest"], ["landuse", "grass"], ["landuse", "meadow"], ["natural", "wood"], ["natural", "scrub"]];
+  const FACTORS = ["light", "walk", "people", "open", "traffic", "cctv", "police", "help247", "transit"];
+  const W_DAY = { light: .03, walk: .20, people: .18, open: .08, traffic: .18, cctv: .08, police: .10, help247: .05, transit: .10 };
+  const W_NIGHT = { light: .25, walk: .10, people: .20, open: .12, traffic: .08, cctv: .08, police: .07, help247: .05, transit: .05 };
+  const SIDEWALK = ["both", "left", "right", "yes", "separate"];
   const isNight = h => h >= 19 || h < 6;
   const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
   function openAt(oh, when) {            // when = {wd: 0..6 (Mo=0), minute}
@@ -86,60 +91,91 @@
     }
     if (result === null && parsed) return false; return result;
   }
+  const speed = t => { const m = String(t.maxspeed || "").match(/^\d+/); return m ? +m[0] : null; };
+  function pip(x, y, poly) { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-12) + xi) inside = !inside; } return inside; }
   function Features(osm, pr) {
-    const F = { pr, ways: Grid(40), lamps: Grid(40), pois: Grid(60), transit: Grid(100), police: [],
-      counts: { lamps: 0, ways: 0, pois: 0, transit: 0, police: 0 } }, seen = new Set();
+    const F = { pr, ways: Grid(40), lamps: Grid(40), pois: Grid(60), transit: Grid(100), cctv: Grid(60), help: Grid(100), police: [], areas: [], points: [],
+      counts: { lamps: 0, ways: 0, pois: 0, transit: 0, police: 0, cctv: 0, areas: 0 } }, seen = new Set();
+    function point(x, y, t, ll) {
+      let kind = null;
+      if (t.highway === "street_lamp") { F.lamps.addPoint(x, y, t); F.counts.lamps++; kind = "lamp"; }
+      else if (t.highway === "bus_stop" || t.railway === "station" || t.railway === "subway_entrance" || t.public_transport === "station" || t.amenity === "bus_station") { F.transit.addPoint(x, y, t); F.counts.transit++; }
+      if (t.man_made === "surveillance") { F.cctv.addPoint(x, y, t); F.counts.cctv++; kind = "cctv"; }
+      if (t.amenity === "police") { F.police.push([x, y, t]); F.counts.police++; kind = "police"; }
+      if (t.amenity === "hospital" || t.opening_hours === "24/7") { F.help.addPoint(x, y, t); kind = kind || (t.amenity === "hospital" ? "hospital" : "open247"); }
+      if ("shop" in t || COMMERCIAL.has(t.amenity)) { F.pois.addPoint(x, y, t); F.counts.pois++; }
+      if (kind) F.points.push({ kind, lat: ll[0], lng: ll[1], name: t.name || "" });
+    }
     for (const e of osm.elements || []) {
       const key = e.type + e.id; if (seen.has(key)) continue; seen.add(key); const t = e.tags || {};
-      if (e.type === "node") { const [x, y] = pr.xy([e.lat, e.lon]);
-        if (t.highway === "street_lamp") { F.lamps.addPoint(x, y, t); F.counts.lamps++; }
-        else if (t.highway === "bus_stop" || t.railway === "station" || t.railway === "subway_entrance" || t.public_transport === "station" || t.amenity === "bus_station") { F.transit.addPoint(x, y, t); F.counts.transit++; }
-        if (t.amenity === "police") { F.police.push([x, y, t]); F.counts.police++; }
-        if ("shop" in t || COMMERCIAL.has(t.amenity)) { F.pois.addPoint(x, y, t); F.counts.pois++; } }
-      else if (e.type === "way" && e.geometry) { const g = e.geometry.map(p => pr.xy([p.lat, p.lon]));
-        if (t.highway) { F.counts.ways++; for (let i = 0; i < g.length - 1; i++) F.ways.addSegment(...g[i], ...g[i + 1], t); }
-        else if (t.amenity === "police") { const cx = g.reduce((s, p) => s + p[0], 0) / g.length, cy = g.reduce((s, p) => s + p[1], 0) / g.length; F.police.push([cx, cy, t]); F.counts.police++; } }
+      if (e.type === "node") { const [x, y] = pr.xy([e.lat, e.lon]); point(x, y, t, [e.lat, e.lon]); }
+      else if (e.type === "way" && e.geometry) {
+        const lls = e.geometry.map(p => [p.lat, p.lon]), g = lls.map(pr.xy);
+        if (t.highway) { F.counts.ways++; for (let i = 0; i < g.length - 1; i++) F.ways.addSegment(...g[i], ...g[i + 1], t); continue; }
+        const lab = ISO_LAND.find(([a, b]) => t[a] === b);
+        if (lab && g.length >= 4 && g[0][0] === g[g.length - 1][0] && g[0][1] === g[g.length - 1][1]) {
+          const xs = g.map(p => p[0]), ys = g.map(p => p[1]);
+          F.areas.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), g, t.name || lab[0] + "=" + lab[1]]); F.counts.areas++; }
+        else if (t.amenity === "police" || t.amenity === "hospital") {
+          const c = [g.reduce((s, p) => s + p[0], 0) / g.length, g.reduce((s, p) => s + p[1], 0) / g.length];
+          point(c[0], c[1], t, [lls.reduce((s, p) => s + p[0], 0) / lls.length, lls.reduce((s, p) => s + p[1], 0) / lls.length]); }
+      }
     }
     F.nearestWay = (x, y, r = 25) => { let best = r, bt = null; for (const s of F.ways.near(x, y, r)) { const d = segDist(x, y, s[0], s[1], s[2], s[3]); if (d < best) { best = d; bt = s[4]; } } return bt; };
     F.count = (idx, x, y, r, pred) => { let n = 0; for (const p of idx.near(x, y, r)) if ((p[0] - x) ** 2 + (p[1] - y) ** 2 <= r * r && (!pred || pred(p[2]))) n++; return n; };
+    F.areaAt = (x, y) => { for (const a of F.areas) if (a[0] <= x && x <= a[2] && a[1] <= y && y <= a[3] && pip(x, y, a[4])) return a[5]; return null; };
     return F;
   }
-  const REPORT_W = {};
-  function sampleFactors(F, x, y, when) {
-    const night = isNight(when.hour), way = F.nearestWay(x, y) || {}, hw = way.highway || "", f = {}, src = {};
+  const REPORT_W = { harassment: .35, theft: .3, isolated: .2, lighting: .2, dogs: .15, footpath: .1, traffic: .15, other: .1 };
+  function sampleFactors(F, x, y, when, reps = []) {
+    const night = isNight(when.hour), way = F.nearestWay(x, y) || {}, hw = way.highway || "", f = {}, neg = [];
     const lamps = F.count(F.lamps, x, y, 30), lit = way.lit;
-    if (lamps) { f.light = 1; src.light = `${lamps} street lamp(s) mapped within 30 m`; }
-    else if (["yes", "24/7", "automatic", "limited"].includes(lit)) { f.light = lit !== "limited" ? 1 : 0.6; src.light = `street tagged lit=${lit}`; }
-    else if (lit === "no") { f.light = 0; src.light = "street tagged lit=no (unlit)"; }
-    else { f.light = null; src.light = "no lighting data"; }
+    if (lamps) f.light = 1; else if (["yes", "24/7", "automatic", "limited"].includes(lit)) f.light = lit !== "limited" ? 1 : 0.6;
+    else if (lit === "no") { f.light = 0; if (night) neg.push("Street is mapped as unlit"); } else f.light = null;
     const sw = way.sidewalk || way["sidewalk:both"] || "";
-    if (PED.has(hw)) f.walk = 1; else if (["both", "left", "right", "yes", "separate"].includes(sw)) f.walk = 1;
-    else if (["no", "none"].includes(sw)) f.walk = 0.25; else if (QUIET.has(hw)) f.walk = 0.7; else if (ISOLATED.has(hw)) f.walk = 0.4; else f.walk = null;
+    if (PED.has(hw)) f.walk = 1; else if (SIDEWALK.includes(sw)) f.walk = 1;
+    else if (["no", "none"].includes(sw)) { f.walk = 0.25; neg.push("No footpath (mapped)"); } else if (QUIET.has(hw)) f.walk = 0.7; else if (ISOLATED.has(hw)) f.walk = 0.4; else f.walk = null;
     if (night) { const on = F.count(F.pois, x, y, 50, t => openAt(t.opening_hours || "", when) === true), unk = F.count(F.pois, x, y, 50, t => openAt(t.opening_hours || "", when) === null);
-      let s = Math.min(1, (on + 0.35 * unk) / 4); if (MAJOR.has(hw)) s = Math.max(s, 0.35); f.people = s; }
-    else { let s = Math.min(1, F.count(F.pois, x, y, 50) / 4); if (MAJOR.has(hw)) s = Math.max(s, 0.5); f.people = s; }
+      let p = Math.min(1, (on + 0.35 * unk) / 4); if (MAJOR.has(hw)) p = Math.max(p, 0.35); f.people = p;
+      if (on + unk === 0 && hw && !MAJOR.has(hw)) neg.push("No shops or eateries nearby: likely deserted at night"); }
+    else { const p = Math.min(1, F.count(F.pois, x, y, 50) / 4); f.people = MAJOR.has(hw) ? Math.max(p, 0.5) : p; }
+    const area = F.areaAt(x, y), tunnel = ["yes", "building_passage"].includes(way.tunnel) || way.covered === "yes" || way.footway === "underpass";
+    if (tunnel) { f.open = night ? 0.1 : 0.4; neg.push("Underpass / tunnel"); }
+    else if (area && night) { f.open = 0.2; neg.push(`Through ${area} after dark`); } else f.open = area ? 0.8 : 1;
+    const spd = speed(way);
+    if (PED.has(hw)) f.traffic = 1; else if (QUIET.has(hw)) f.traffic = 0.9; else if (ISOLATED.has(hw)) f.traffic = 0.8;
+    else if (MAJOR.has(hw)) { let tr = SIDEWALK.includes(sw) ? 0.8 : ["no", "none"].includes(sw) ? 0.2 : 0.45; if (spd && spd >= 50) tr -= 0.1;
+      f.traffic = Math.max(0, tr); if (["no", "none"].includes(sw)) neg.push("Busy road without footpath"); }
+    else f.traffic = hw ? 0.6 : null;
+    f.cctv = F.count(F.cctv, x, y, 40) ? 1 : 0;
+    f.police = F.police.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 < 600 ** 2) ? 1 : 0;
+    f.help247 = F.count(F.help, x, y, 150) ? 1 : 0;
     f.transit = F.count(F.transit, x, y, 150) ? 1 : 0;
-    f.security = F.police.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 < 600 ** 2) ? 1 : 0;
-    return { f, src, report_penalty: 0, report_ids: [], hw, night };
+    let pen = 0; const hits = [];
+    for (const [rx, ry, rep] of reps) if ((rx - x) ** 2 + (ry - y) ** 2 <= 1600) { pen += (REPORT_W[rep.category] || 0.1) * Math.min(1, 0.5 + 0.25 * (rep.confirms || 1)); hits.push(rep.id); }
+    return { f, neg, report_penalty: Math.min(0.5, pen), report_ids: hits, hw, night };
   }
   function scoreSample(s) { const W = s.night ? W_NIGHT : W_DAY; let t = 0; for (const k in W) t += W[k] * (s.f[k] !== null ? s.f[k] : 0.5); return Math.max(0, Math.min(1, t - s.report_penalty)); }
-  function scoreRoute(coords, F, when) {
-    const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when); s.score = scoreSample(s); s.d = d; s.w = w; s.p = p; return s; });
+  function scoreRoute(coords, F, when, reports = []) {
+    const reps = reports.map(r => [...F.pr.xy([r.lat, r.lng]), r]);
+    const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); s.score = scoreSample(s); s.d = d; s.w = w; s.p = p; return s; });
     const L = rows.reduce((a, r) => a + r.w, 0) || 1, avg = k => rows.reduce((a, r) => a + r.w * (r.f[k] !== null ? r.f[k] : 0), 0) / L;
     const known = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.w : 0), 0) / L, night = isNight(when.hour);
+    const share = pred => Math.round(100 * rows.reduce((a, r) => a + (pred(r) ? r.w : 0), 0) / L);
     function runs(pred, minLen) { const out = []; let start = null, len = 0, last = null;
       for (const r of rows.concat([null])) { if (r && pred(r)) { if (!start) { start = r; len = 0; } len += r.w; last = r; }
         else if (start) { if (len >= minLen) out.push({ from_m: Math.round(start.d), to_m: Math.round(last.d), length_m: Math.round(len), lat: start.p[0], lng: start.p[1] }); start = null; } } return out; }
     const dark = night ? runs(r => r.f.light === 0 || (r.f.light === null && !MAJOR.has(r.hw) && r.f.people < 0.25), 80) : [];
     const isolated = night ? runs(r => r.f.people < 0.15 && !MAJOR.has(r.hw), 150) : [];
+    const unsafe = runs(r => r.f.open <= 0.2 || (r.f.traffic !== null && r.f.traffic <= 0.2), 40);
     const band = r => r.score >= 0.62 ? "good" : r.score >= 0.45 ? "ok" : "poor"; const pieces = []; let cur = null;
     for (const r of rows) { const b = band(r); if (cur && cur.band === b) cur.coords.push(r.p); else { if (cur) cur.coords.push(r.p); cur = { band: b, coords: [r.p] }; pieces.push(cur); } }
-    const share = pred => Math.round(100 * rows.reduce((a, r) => a + (pred(r) ? r.w : 0), 0) / L);
     return { score: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L),
-      factors: Object.fromEntries(["light", "walk", "people", "transit", "security"].map(k => [k, Math.round(100 * avg(k))])),
-      coverage: { light: Math.round(100 * known("light")), walk: Math.round(100 * known("walk")) },
-      dark_stretches: dark, isolated_stretches: isolated, reports_on_route: [],
-      lit_share: share(r => r.f.light === 1), footpath_share: share(r => (r.f.walk || 0) >= 1), busy_share: share(r => r.f.people >= 0.5),
+      factors: Object.fromEntries(FACTORS.map(k => [k, Math.round(100 * avg(k))])),
+      coverage: { light: Math.round(100 * known("light")), walk: Math.round(100 * known("walk")), traffic: Math.round(100 * known("traffic")) },
+      dark_stretches: dark, isolated_stretches: isolated, unsafe_stretches: unsafe, reports_on_route: [...new Set(rows.flatMap(r => r.report_ids))].sort((a, b) => a - b),
+      lit_share: share(r => r.f.light === 1), footpath_share: share(r => (r.f.walk || 0) >= 1), busy_share: share(r => r.f.people >= 0.5), cctv_share: share(r => r.f.cctv === 1),
       pieces, night, samples: rows.filter((_, i) => i % Math.max(1, Math.floor(rows.length / 400)) === 0).map(r => ({ d: Math.round(r.d), score: Math.round(100 * r.score), light: r.f.light })) };
   }
   function explain(best, fastest) {
@@ -148,8 +184,27 @@
     if (b.lit_share > f.lit_share + 5) out.push(`${b.lit_share}% of it runs past mapped street lighting vs ${f.lit_share}% on the shortest route.`);
     if (b.busy_share > f.busy_share + 5) out.push(`${b.busy_share}% passes shops or busy roads (more people around) vs ${f.busy_share}%.`);
     if (b.footpath_share > f.footpath_share + 5) out.push(`${b.footpath_share}% has a mapped footpath vs ${f.footpath_share}%.`);
-    const nd = b.dark_stretches.length, nf = f.dark_stretches.length; if (nf > nd) out.push(`Avoids ${nf - nd} dark stretch${nf - nd > 1 ? "es" : ""} on the shortest route.`);
+    if (b.cctv_share > f.cctv_share + 5) out.push(`${b.cctv_share}% is within sight of mapped CCTV vs ${f.cctv_share}%.`);
+    for (const [key, word] of [["dark_stretches", "dark stretch"], ["unsafe_stretches", "underpass / isolated / no-footpath stretch"]]) {
+      const nd = b[key].length, nf = f[key].length; if (nf > nd) out.push(`Avoids ${nf - nd} ${word}${nf - nd > 1 && word.endsWith("stretch") ? "es" : ""} on the shortest route.`); }
+    const rf = f.reports_on_route.length, rb = b.reports_on_route.length;
+    if (rf > rb) out.push(`Avoids ${rf - rb} community-reported unsafe spot${rf - rb > 1 ? "s" : ""} (unverified reports).`);
     return out.length ? out : ["Slightly better lighting, footpaths or activity overall (see the factor bars)."];
+  }
+  const NEG_ORDER = ["Underpass / tunnel", "Street is mapped as unlit", "Busy road without footpath", "No footpath (mapped)", "No shops or eateries nearby: likely deserted at night"];
+  function hotspots(F, [s, w, n, e], when, reports = [], step = 45, limit = 700) {
+    const pr = F.pr, [x0, y0] = pr.xy([s, w]), [x1, y1] = pr.xy([n, e]), reps = reports.map(r => [...pr.xy([r.lat, r.lng]), r]), out = [];
+    for (let y = y0; y <= y1 && out.length < limit; y += step) for (let x = x0; x <= x1 && out.length < limit; x += step) {
+      if (F.nearestWay(x, y, 20) === null) continue;
+      const smp = sampleFactors(F, x, y, when, reps), sc = scoreSample(smp), strong = smp.neg.filter(r => !r.startsWith("No shops"));
+      if ((strong.length || smp.report_ids.length) && sc < 0.5) {
+        const negs = new Set(smp.neg); if (negs.has("Busy road without footpath")) negs.delete("No footpath (mapped)");
+        const [lat, lng] = pr.ll(x, y), reasons = [...negs].sort((a, b) => (NEG_ORDER.indexOf(a) < 0 ? 9 : NEG_ORDER.indexOf(a)) - (NEG_ORDER.indexOf(b) < 0 ? 9 : NEG_ORDER.indexOf(b)));
+        if (smp.report_ids.length) reasons.push(`${smp.report_ids.length} community report(s) (unverified)`);
+        out.push({ lat: +lat.toFixed(6), lng: +lng.toFixed(6), score: Math.round(100 * sc), level: sc < 0.35 ? "high" : "medium", reasons,
+          factors: Object.fromEntries(Object.entries(smp.f).map(([k, v]) => [k, v === null ? null : Math.round(100 * v)])) });
+      } }
+    return out;
   }
 
   // ------------------------------------------------------------------ sources.py
@@ -169,7 +224,16 @@
     return d.routes.map(r => ({ coords: r.geometry.coordinates.map(c => [c[1], c[0]]), distance: r.distance,
       steps: r.legs.flatMap(l => l.steps.map(s => ({ type: s.maneuver.type, modifier: s.maneuver.modifier, name: s.name || "", distance: s.distance, loc: [s.maneuver.location[1], s.maneuver.location[0]] }))) }));
   }
-  const BLOCK = `node["highway"="street_lamp"]{A};way["highway"]["highway"!~"^(motorway|motorway_link|construction|proposed|raceway|bus_guideway)$"]{A};node["shop"]{A};node["amenity"~"^(restaurant|cafe|fast_food|bank|atm|pharmacy|fuel|police|hospital|clinic|bus_station|marketplace|place_of_worship|college|school)$"]{A};way["amenity"~"^(police|hospital|marketplace|fuel)$"]{A};node["highway"="bus_stop"]{A};node["railway"~"^(station|subway_entrance)$"]{A};node["public_transport"="station"]{A};`;
+  const BLOCK = `node["highway"="street_lamp"]{A};way["highway"]["highway"!~"^(motorway|motorway_link|construction|proposed|raceway|bus_guideway)$"]{A};node["shop"]{A};node["amenity"~"^(restaurant|cafe|fast_food|bank|atm|pharmacy|fuel|police|hospital|clinic|bus_station|marketplace|place_of_worship|college|school)$"]{A};way["amenity"~"^(police|hospital|marketplace|fuel)$"]{A};node["highway"="bus_stop"]{A};node["railway"~"^(station|subway_entrance)$"]{A};node["public_transport"="station"]{A};node["man_made"="surveillance"]{A};way["leisure"~"^(park|garden)$"]{A};way["landuse"~"^(construction|brownfield|greenfield|forest|grass|meadow)$"]{A};way["natural"~"^(wood|scrub)$"]{A};`;
+
+  const TILE = 0.01, tiles = new Map();
+  async function tile(ty, tx) {
+    const k = ty + "_" + tx; if (tiles.has(k)) return tiles.get(k);
+    const s = ty * TILE, w = tx * TILE, box = `(${s.toFixed(4)},${w.toFixed(4)},${(s + TILE).toFixed(4)},${(w + TILE).toFixed(4)})`;
+    const p = overpass("[out:json][timeout:40];(" + BLOCK.replaceAll("{A}", box) + ");out body geom;").catch(e => { tiles.delete(k); throw e; });
+    tiles.set(k, p); return p;
+  }
+  const API = (window.PEDSAFE_API || "").replace(/\/$/, "");   // optional server for shared reports & live sharing
 
   // ------------------------------------------------------------------ server.py
   function viaPoints(a, b) { const pr = Proj(a[0], a[1]), [ax, ay] = pr.xy(a), [bx, by] = pr.xy(b), d = Math.hypot(bx - ax, by - ay);
@@ -193,12 +257,14 @@
     routes.sort((x, y) => x.distance - y.distance); const base = routes[0].distance, keep = [];
     for (const r of routes) { if (r.distance > base * 1.8) continue;
       if (keep.some(k => overlapRatio(r.coords, k.coords) > 0.88 && overlapRatio(k.coords, r.coords) > 0.88)) continue; keep.push(r); if (keep.length >= 6) break; }
-    let F = null, err = null, counts = {};
+    let F = null, err = null, counts = {}, reports = [];
     try { const q = "[out:json][timeout:40];(" + keep.map(r => BLOCK.replaceAll("{A}", `(around:60,${simplify(r.coords, 12).map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",")})`)).join("") + ");out body geom;";
-      F = Features(await overpass(q), Proj(a[0], a[1])); counts = F.counts; }
+      F = Features(await overpass(q), Proj(a[0], a[1])); counts = F.counts;
+      if (API) { const la = keep.flatMap(r => r.coords.map(p => p[0])), lo = keep.flatMap(r => r.coords.map(p => p[1]));
+        try { reports = (await (await fetch0(`${API}/api/reports?s=${Math.min(...la) - .003}&w=${Math.min(...lo) - .003}&n=${Math.max(...la) + .003}&e=${Math.max(...lo) + .003}`)).json()).reports || []; } catch (x) {} } }
     catch (e) { err = `OpenStreetMap feature service unavailable (${e.message}). Routes are shown without safety scores.`; }
     const out = keep.map((r, i) => ({ id: i, coords: r.coords.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), distance: Math.round(r.distance),
-      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when) : null }));
+      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports) : null }));
     const fastest = out.reduce((x, y) => x.distance <= y.distance ? x : y); out.forEach(r => r.detour = +(r.distance / fastest.distance - 1).toFixed(3));
     let order;
     if (F) { const ok = out.filter(r => r.detour <= (body.max_detour ?? 0.35)); const pool = ok.length ? ok : [fastest];
@@ -210,9 +276,9 @@
       out.forEach(r => r.reasons = r !== fastest ? explain(r, fastest) : []);
       order = [safest].concat(balanced ? [balanced] : [], fastest !== safest ? [fastest] : []); }
     else { fastest.label = "Fastest"; order = [fastest].concat(out.filter(r => r !== fastest).slice(0, 2)); order.forEach(r => { r.label = r.label || "Alternative"; r.reasons = []; }); }
-    return [200, { routes: order, when: when.iso, night: isNight(when.hour), scoring_error: err, reports_considered: 0,
+    return [200, { routes: order, when: when.iso, night: isNight(when.hour), scoring_error: err, reports_considered: reports.length,
       provenance: { router: "FOSSGIS OSRM (foot profile, OpenStreetMap data)", features: F ? "OpenStreetMap via Overpass API" : null, feature_counts: counts,
-        reports: "Community reports: available in the server version only", not_used: "No crime-incident records: Bengaluru police do not publish geocoded incident data." } }];
+        reports: API ? "Community reports from PedSafe users: unverified" : "Community reports: not connected in this build", not_used: "No crime-incident records: Bengaluru police do not publish geocoded incident data." } }];
   }
   async function search(p) {
     const url = `${PHOTON}/api/?q=${encodeURIComponent(p.get("q"))}&lat=${p.get("lat")}&lon=${p.get("lng")}&limit=12&lang=en`;
@@ -233,6 +299,20 @@
     catch (e) { return [200, { items: [], error: "Could not reach OpenStreetMap. Use the helplines.", helplines: HELPLINES }]; }
   }
 
+  async function hot(p) {
+    const s = +p.get("s"), w = +p.get("w"), n = +p.get("n"), e = +p.get("e");
+    if (n - s > 0.035 || e - w > 0.035) return [200, { zoom_in: true, hotspots: [], points: [] }];
+    const when = istNow(p.get("when")), jobs = [];
+    for (let ty = Math.floor(s / TILE); ty <= Math.floor(n / TILE); ty++) for (let tx = Math.floor(w / TILE); tx <= Math.floor(e / TILE); tx++) jobs.push(tile(ty, tx));
+    const res = await Promise.allSettled(jobs), ok = res.filter(r => r.status === "fulfilled");
+    if (!ok.length) return [503, { detail: "OpenStreetMap feature service is unavailable right now." }];
+    let reports = [];
+    if (API) { try { reports = (await (await fetch0(`${API}/api/reports?s=${s}&w=${w}&n=${n}&e=${e}`)).json()).reports || []; } catch (x) {} }
+    const F = Features({ elements: ok.flatMap(r => r.value.elements || []) }, Proj((s + n) / 2, (w + e) / 2));
+    return [200, { hotspots: hotspots(F, [s, w, n, e], when, reports), points: F.points.filter(q => q.lat >= s && q.lat <= n && q.lng >= w && q.lng <= e).slice(0, 1500),
+      night: isNight(when.hour), factors: FACTORS, incomplete: ok.length < res.length, source: "OpenStreetMap contributors (Overpass API). Environment evidence, not crime records." }];
+  }
+
   // ------------------------------------------------------------------ fetch shim
   const fetch0 = window.fetch.bind(window);
   window.fetch = async (input, opts = {}) => {
@@ -242,15 +322,19 @@
     if (!/\/api\//.test(u.pathname) || u.origin !== location.origin) return fetch0(input, opts);
     let res;
     try {
-      if (path === "/api/config") res = [200, { center: CENTER, helplines: HELPLINES, report_categories: {}, static: true }];
+      if (path === "/api/config") res = [200, { center: CENTER, helplines: HELPLINES, static: true, api: API,
+        report_categories: API ? { lighting: "Poor or no street lighting", harassment: "Harassment / eve-teasing", theft: "Chain or phone snatching / theft",
+          isolated: "Deserted, isolated stretch", footpath: "Broken or no footpath", dogs: "Aggressive stray dogs", traffic: "Dangerous crossing / traffic", other: "Other safety concern" } : {} }];
       else if (path === "/api/search") res = await search(u.searchParams);
       else if (path === "/api/reverse") res = await reverse(u.searchParams);
       else if (path === "/api/route") res = await route(JSON.parse(opts.body));
       else if (path === "/api/help") res = await help(u.searchParams);
+      else if (path === "/api/hotspots") res = await hot(u.searchParams);
+      else if (API && (path.startsWith("/api/reports") || path.startsWith("/api/share"))) return fetch0(API + path + u.search, opts);
       else if (path === "/api/reports") res = [200, { reports: [] }];
       else res = [404, { detail: "Not available in the GitHub Pages version. Use the server version for community reports and live sharing." }];
     } catch (e) { res = [500, { detail: String(e.message || e) }]; }
     return new Response(JSON.stringify(res[1]), { status: res[0], headers: { "Content-Type": "application/json" } });
   };
-  window.PedSafeStatic = { scoreRoute, Features, Proj, openAt, samplePath, explain };   // used by the parity test
+  window.PedSafeStatic = { scoreRoute, Features, Proj, openAt, samplePath, explain, hotspots };   // used by the parity test
 })();

@@ -33,10 +33,16 @@ button{cursor:pointer;border:0;background:none}
 .sugg li:hover,.sugg li[aria-selected=true]{background:var(--soft)}
 .sugg b{display:block;font-weight:600}.sugg small{color:var(--mute)}
 
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.lchip{flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;box-shadow:0 2px 8px rgba(17,24,39,.12);min-height:36px;color:#374151}
+.lchip i{width:10px;height:10px;border-radius:50%;opacity:.35}.lchip[aria-pressed=true]{background:var(--ink);color:#fff}.lchip[aria-pressed=true] i{opacity:1;box-shadow:0 0 0 2px #fff}
+.lchip i.tri{width:0;height:0;border-radius:0;background:none;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid #f59e0b;box-shadow:none!important}
+.hint{display:inline-block;margin-top:6px;background:rgba(17,24,39,.85);color:#fff;font-size:12.5px;padding:6px 10px;border-radius:10px}
+.pop b{display:block;font-size:14.5px}.pop ul{margin:6px 0;padding-left:18px}.pop small{color:#5b6472}
 /* fabs */
-#fabs{position:fixed;left:12px;top:calc(184px + env(safe-area-inset-top));z-index:10;display:flex;flex-direction:column;gap:10px}
+#fabs{position:fixed;left:12px;top:calc(238px + env(safe-area-inset-top));z-index:10;display:flex;flex-direction:column;gap:10px}
 .fab{width:48px;height:48px;border-radius:16px;background:var(--bg);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--ink)}
-#sos{position:fixed;right:12px;top:calc(184px + env(safe-area-inset-top));z-index:25;width:68px;height:68px;border-radius:50%;background:var(--sos);color:#fff;font-weight:800;font-size:19px;letter-spacing:.04em;box-shadow:0 8px 24px rgba(225,29,72,.45);display:grid;place-items:center;transition:transform .1s;touch-action:none;user-select:none;-webkit-user-select:none}
+#sos{position:fixed;right:12px;top:calc(238px + env(safe-area-inset-top));z-index:25;width:68px;height:68px;border-radius:50%;background:var(--sos);color:#fff;font-weight:800;font-size:19px;letter-spacing:.04em;box-shadow:0 8px 24px rgba(225,29,72,.45);display:grid;place-items:center;transition:transform .1s;touch-action:none;user-select:none;-webkit-user-select:none}
 #sos:active{transform:scale(.96)}
 #sos .ring{position:absolute;inset:0;transform:rotate(-90deg)}
 #sos .ring circle{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:207;stroke-dashoffset:207}

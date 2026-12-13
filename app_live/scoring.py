@@ -1,21 +1,26 @@
 """
-Route safety scoring from REAL, inspectable map data.
+Route safety scoring from REAL, inspectable map data (OpenStreetMap).
 
 There is no public, geocoded crime-incident dataset for Bengaluru, so this module does NOT claim to
-predict crime. It scores the walking environment along a route using the factors of the Safetipin
-safety audit (widely used by Indian cities), each measured from OpenStreetMap features:
+predict crime. It scores the walking environment with factors from the Safetipin safety audit used by
+Indian cities, each measured from OpenStreetMap evidence:
 
-  factor        OSM evidence                                                   unknown when...
-  ----------    ------------------------------------------------------------   ------------------------
-  Lighting      street lamps within 30 m, lit=yes/no on the way                no lamp and no lit tag
-  Walk path     sidewalk=*, footway/pedestrian ways, road class                untagged major road
-  People        shops / eateries / banks within 50 m (open now at night)       never: 0 POIs is a fact
-  Transport     bus stop or metro/rail entrance within 150 m                   never
-  Security      police station within 600 m                                    never
-  Feeling       community reports within 40 m (unverified, shown as such)      never
+  factor     evidence                                                         unknown when
+  --------   --------------------------------------------------------------   -------------------------
+  light      street lamps within 30 m; lit=yes/no on the street                no lamp and no lit tag
+  walk       sidewalk=*, footway/pedestrian ways, quiet streets                untagged major road
+  people     shops/eateries/banks within 50 m (at night: open now)             never (0 places is a fact)
+  open       openness: inside park/woods/construction or underpass after dark  never
+  traffic    road danger on foot: busy road without footpath, high speed       no street data
+  cctv       surveillance cameras mapped within 40 m                           never
+  police     police station within 600 m                                       never
+  help247    hospital or 24/7 place within 150 m                               never
+  transit    bus stop / metro / rail entrance within 150 m                     never
+  reports    community reports within 40 m (unverified; shown as such)         never
 
-Unknown values count as neutral (0.5) and lower the route's DATA COVERAGE, which the app displays,
-so a poorly mapped street is never presented as a safe one.
+Unknown values count as neutral (0.5) and lower the DATA COVERAGE the app displays, so a poorly mapped
+street is never presented as safe. Risk HOTSPOTS are only flagged where there is known negative
+evidence (unlit, deserted at night, no footpath on a busy road, underpass, isolated land after dark).
 """
 from __future__ import annotations
 
@@ -31,12 +36,16 @@ MAJOR = {"trunk", "trunk_link", "primary", "primary_link", "secondary", "seconda
 QUIET = {"residential", "living_street", "unclassified"}
 ISOLATED = {"service", "track", "path", "steps", "bridleway", "cycleway"}
 PED = {"footway", "pedestrian", "corridor"}
-
+ISOLATED_LAND = {("leisure", "park"), ("leisure", "garden"), ("landuse", "construction"), ("landuse", "brownfield"),
+                 ("landuse", "greenfield"), ("landuse", "forest"), ("landuse", "grass"), ("landuse", "meadow"),
+                 ("natural", "wood"), ("natural", "scrub")}
 REPORT_WEIGHT = {"harassment": 0.35, "theft": 0.3, "isolated": 0.2, "lighting": 0.2, "dogs": 0.15,
                  "footpath": 0.1, "traffic": 0.15, "other": 0.1}
-
-WEIGHTS_DAY = {"light": 0.05, "walk": 0.35, "people": 0.30, "transit": 0.15, "security": 0.15}
-WEIGHTS_NIGHT = {"light": 0.35, "walk": 0.20, "people": 0.30, "transit": 0.05, "security": 0.10}
+FACTORS = ["light", "walk", "people", "open", "traffic", "cctv", "police", "help247", "transit"]
+WEIGHTS_DAY = {"light": .03, "walk": .20, "people": .18, "open": .08, "traffic": .18, "cctv": .08, "police": .10,
+               "help247": .05, "transit": .10}
+WEIGHTS_NIGHT = {"light": .25, "walk": .10, "people": .20, "open": .12, "traffic": .08, "cctv": .08, "police": .07,
+                 "help247": .05, "transit": .05}
 
 
 def is_night(hour: int) -> bool:
@@ -100,17 +109,32 @@ def open_at(oh: str, when: datetime) -> Optional[bool]:
     return result
 
 
+
+def _speed(t: dict) -> Optional[int]:
+    m = re.match(r"\d+", str(t.get("maxspeed", "")))
+    return int(m.group()) if m else None
+
+
+def _pip(x: float, y: float, poly: List[Tuple[float, float]]) -> bool:
+    inside, j = False, len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]; xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-12) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
 # ------------------------------------------------------------------------- index of OSM features
 class Features:
     def __init__(self, overpass: dict, proj: Proj):
         self.proj = proj
-        self.ways = GridIndex(40)
-        self.lamps = GridIndex(40)
-        self.pois = GridIndex(60)
-        self.transit = GridIndex(100)
+        self.ways, self.lamps, self.pois = GridIndex(40), GridIndex(40), GridIndex(60)
+        self.transit, self.cctv, self.help = GridIndex(100), GridIndex(60), GridIndex(100)
         self.police: List[Tuple[float, float, dict]] = []
-        self.counts = {"lamps": 0, "ways": 0, "ways_lit_tag": 0, "ways_sidewalk_tag": 0, "pois": 0,
-                       "transit": 0, "police": 0}
+        self.areas: List[tuple] = []          # (minx, miny, maxx, maxy, polygon, label)
+        self.points: List[dict] = []          # for map layers: police, hospitals, cctv, lamps, 24/7
+        self.counts = {"lamps": 0, "ways": 0, "pois": 0, "transit": 0, "police": 0, "cctv": 0, "areas": 0}
         seen = set()
         for e in overpass.get("elements", []):
             k = (e.get("type"), e.get("id"))
@@ -119,27 +143,43 @@ class Features:
             seen.add(k)
             t = e.get("tags", {}) or {}
             if e.get("type") == "node":
-                x, y = proj.xy((e["lat"], e["lon"]))
-                if t.get("highway") == "street_lamp":
-                    self.lamps.add_point(x, y, t); self.counts["lamps"] += 1
-                elif t.get("highway") == "bus_stop" or t.get("railway") in ("station", "subway_entrance") \
-                        or t.get("public_transport") == "station" or t.get("amenity") == "bus_station":
-                    self.transit.add_point(x, y, t); self.counts["transit"] += 1
-                if t.get("amenity") == "police":
-                    self.police.append((x, y, t)); self.counts["police"] += 1
-                if "shop" in t or t.get("amenity") in COMMERCIAL_AMENITY:
-                    self.pois.add_point(x, y, t); self.counts["pois"] += 1
+                ll = (e["lat"], e["lon"]); x, y = proj.xy(ll)
+                self._point(x, y, t, ll)
             elif e.get("type") == "way" and e.get("geometry"):
-                g = [proj.xy((p["lat"], p["lon"])) for p in e["geometry"]]
+                lls = [(p["lat"], p["lon"]) for p in e["geometry"]]
+                g = [proj.xy(p) for p in lls]
                 if "highway" in t:
                     self.counts["ways"] += 1
-                    self.counts["ways_lit_tag"] += "lit" in t
-                    self.counts["ways_sidewalk_tag"] += any(k.startswith("sidewalk") for k in t) or t.get("highway") in PED
                     for i in range(len(g) - 1):
                         self.ways.add_segment(*g[i], *g[i + 1], t)
-                elif t.get("amenity") == "police":
+                    continue
+                label = next((f"{a}={b}" for a, b in ISOLATED_LAND if t.get(a) == b), None)
+                if label and len(g) >= 4 and g[0] == g[-1]:
+                    xs = [p[0] for p in g]; ys = [p[1] for p in g]
+                    self.areas.append((min(xs), min(ys), max(xs), max(ys), g, t.get("name") or label))
+                    self.counts["areas"] += 1
+                elif t.get("amenity") in ("police", "hospital"):
                     cx = sum(p[0] for p in g) / len(g); cy = sum(p[1] for p in g) / len(g)
-                    self.police.append((cx, cy, t)); self.counts["police"] += 1
+                    cl = (sum(p[0] for p in lls) / len(lls), sum(p[1] for p in lls) / len(lls))
+                    self._point(cx, cy, t, cl)
+
+    def _point(self, x, y, t, ll):
+        kind = None
+        if t.get("highway") == "street_lamp":
+            self.lamps.add_point(x, y, t); self.counts["lamps"] += 1; kind = "lamp"
+        elif t.get("highway") == "bus_stop" or t.get("railway") in ("station", "subway_entrance") \
+                or t.get("public_transport") == "station" or t.get("amenity") == "bus_station":
+            self.transit.add_point(x, y, t); self.counts["transit"] += 1
+        if t.get("man_made") == "surveillance":
+            self.cctv.add_point(x, y, t); self.counts["cctv"] += 1; kind = "cctv"
+        if t.get("amenity") == "police":
+            self.police.append((x, y, t)); self.counts["police"] += 1; kind = "police"
+        if t.get("amenity") == "hospital" or t.get("opening_hours") == "24/7":
+            self.help.add_point(x, y, t); kind = kind or ("hospital" if t.get("amenity") == "hospital" else "open247")
+        if "shop" in t or t.get("amenity") in COMMERCIAL_AMENITY:
+            self.pois.add_point(x, y, t); self.counts["pois"] += 1
+        if kind:
+            self.points.append({"kind": kind, "lat": ll[0], "lng": ll[1], "name": t.get("name", "")})
 
     def nearest_way(self, x: float, y: float, r: float = 25.0) -> Optional[dict]:
         best, bt = r, None
@@ -156,6 +196,12 @@ class Features:
                 n += 1
         return n
 
+    def area_at(self, x: float, y: float) -> Optional[str]:
+        for a in self.areas:
+            if a[0] <= x <= a[2] and a[1] <= y <= a[3] and _pip(x, y, a[4]):
+                return a[5]
+        return None
+
 
 # ------------------------------------------------------------------------- per-sample factors
 def sample_factors(F: Features, x: float, y: float, when: datetime, reports_xy: list) -> dict:
@@ -163,62 +209,90 @@ def sample_factors(F: Features, x: float, y: float, when: datetime, reports_xy: 
     way = F.nearest_way(x, y) or {}
     hw = way.get("highway", "")
     f: Dict[str, Optional[float]] = {}
-    src: Dict[str, str] = {}
+    neg: List[str] = []                       # KNOWN negative evidence (used for hotspots)
 
-    # Lighting
     lamps = F.count_points(F.lamps, x, y, 30)
     lit = way.get("lit")
     if lamps:
-        f["light"], src["light"] = 1.0, f"{lamps} street lamp(s) mapped within 30 m"
+        f["light"] = 1.0
     elif lit in ("yes", "24/7", "automatic", "limited"):
-        f["light"], src["light"] = (1.0 if lit != "limited" else 0.6), f"street tagged lit={lit}"
+        f["light"] = 1.0 if lit != "limited" else 0.6
     elif lit == "no":
-        f["light"], src["light"] = 0.0, "street tagged lit=no (unlit)"
+        f["light"] = 0.0
+        if night:
+            neg.append("Street is mapped as unlit")
     else:
-        f["light"], src["light"] = None, "no lighting data"
+        f["light"] = None
 
-    # Walk path
     sw = way.get("sidewalk") or way.get("sidewalk:both") or ""
     if hw in PED:
-        f["walk"], src["walk"] = 1.0, f"pedestrian way ({hw})"
+        f["walk"] = 1.0
     elif sw in ("both", "left", "right", "yes", "separate"):
-        f["walk"], src["walk"] = 1.0, f"footpath mapped (sidewalk={sw})"
+        f["walk"] = 1.0
     elif sw in ("no", "none"):
-        f["walk"], src["walk"] = 0.25, "no footpath (sidewalk=no)"
+        f["walk"] = 0.25; neg.append("No footpath (mapped)")
     elif hw in QUIET:
-        f["walk"], src["walk"] = 0.7, f"quiet {hw} street"
+        f["walk"] = 0.7
     elif hw in ISOLATED:
-        f["walk"], src["walk"] = 0.4, f"{hw} (often unpaved / secluded)"
+        f["walk"] = 0.4
     else:
-        f["walk"], src["walk"] = None, (f"{hw} road, footpath not mapped" if hw else "no street data")
+        f["walk"] = None
 
-    # People / eyes on the street
     if night:
-        open_n = F.count_points(F.pois, x, y, 50, lambda t: open_at(t.get("opening_hours", ""), when) is True)
-        unknown_n = F.count_points(F.pois, x, y, 50, lambda t: open_at(t.get("opening_hours", ""), when) is None)
-        score = min(1.0, (open_n + 0.35 * unknown_n) / 4.0)
+        on = F.count_points(F.pois, x, y, 50, lambda t: open_at(t.get("opening_hours", ""), when) is True)
+        unk = F.count_points(F.pois, x, y, 50, lambda t: open_at(t.get("opening_hours", ""), when) is None)
+        p = min(1.0, (on + 0.35 * unk) / 4.0)
         if hw in MAJOR:
-            score = max(score, 0.35)
-        f["people"], src["people"] = score, f"{open_n} open + {unknown_n} unknown-hours places within 50 m"
+            p = max(p, 0.35)
+        f["people"] = p
+        if on + unk == 0 and hw and hw not in MAJOR:
+            neg.append("No shops or eateries nearby: likely deserted at night")
     else:
-        n = F.count_points(F.pois, x, y, 50)
-        score = min(1.0, n / 4.0)
-        if hw in MAJOR:
-            score = max(score, 0.5)
-        f["people"], src["people"] = score, f"{n} shops/eateries within 50 m"
+        p = min(1.0, F.count_points(F.pois, x, y, 50) / 4.0)
+        f["people"] = max(p, 0.5) if hw in MAJOR else p
 
+    area = F.area_at(x, y)
+    tunnel = way.get("tunnel") in ("yes", "building_passage") or way.get("covered") == "yes" or way.get("footway") == "underpass"
+    if tunnel:
+        f["open"] = 0.1 if night else 0.4; neg.append("Underpass / tunnel")
+    elif area and night:
+        f["open"] = 0.2; neg.append(f"Through {area} after dark")
+    elif area:
+        f["open"] = 0.8
+    else:
+        f["open"] = 1.0
+
+    spd = _speed(way)
+    if hw in PED:
+        f["traffic"] = 1.0
+    elif hw in QUIET:
+        f["traffic"] = 0.9
+    elif hw in ISOLATED:
+        f["traffic"] = 0.8
+    elif hw in MAJOR:
+        tr = 0.8 if sw in ("both", "left", "right", "yes", "separate") else 0.2 if sw in ("no", "none") else 0.45
+        if spd and spd >= 50:
+            tr -= 0.1
+        f["traffic"] = max(0.0, tr)
+        if sw in ("no", "none"):
+            neg.append("Busy road without footpath")
+    elif hw:
+        f["traffic"] = 0.6
+    else:
+        f["traffic"] = None
+
+    f["cctv"] = 1.0 if F.count_points(F.cctv, x, y, 40) else 0.0
+    f["police"] = 1.0 if any((p[0] - x) ** 2 + (p[1] - y) ** 2 < 600 ** 2 for p in F.police) else 0.0
+    f["help247"] = 1.0 if F.count_points(F.help, x, y, 150) else 0.0
     f["transit"] = 1.0 if F.count_points(F.transit, x, y, 150) else 0.0
-    f["security"] = 1.0 if any((p[0] - x) ** 2 + (p[1] - y) ** 2 < 600 ** 2 for p in F.police) else 0.0
 
-    # Community reports (unverified)
-    pen = 0.0
-    hits = []
+    pen, hits = 0.0, []
     for rx, ry, rep in reports_xy:
         if (rx - x) ** 2 + (ry - y) ** 2 <= 40 ** 2:
-            w = REPORT_WEIGHT.get(rep["category"], 0.1) * min(1.0, 0.5 + 0.25 * rep.get("confirms", 1))
-            pen += w
+            pen += REPORT_WEIGHT.get(rep["category"], 0.1) * min(1.0, 0.5 + 0.25 * rep.get("confirms", 1))
             hits.append(rep["id"])
-    return {"f": f, "src": src, "report_penalty": min(0.5, pen), "report_ids": hits, "hw": hw, "night": night}
+    return {"f": f, "neg": neg, "report_penalty": min(0.5, pen), "report_ids": hits, "hw": hw, "night": night,
+            "src": {"light": "lamps" if lamps else ("lit=" + lit if lit else "no lighting data")}}
 
 
 def score_sample(s: dict) -> float:
@@ -232,29 +306,25 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
                 step: float = 20.0) -> dict:
     pr = F.proj
     reps = [(*pr.xy((r["lat"], r["lng"])), r) for r in reports]
-    samples = sample_path(coords, step)
     rows = []
-    for p, d, w in samples:
+    for p, d, w in sample_path(coords, step):
         x, y = pr.xy(p)
         s = sample_factors(F, x, y, when, reps)
-        s["score"] = score_sample(s)
-        s["d"], s["w"], s["p"] = d, w, p
+        s["score"] = score_sample(s); s["d"], s["w"], s["p"] = d, w, p
         rows.append(s)
     L = sum(r["w"] for r in rows) or 1.0
-    avg = lambda key: sum(r["w"] * (r["f"][key] if r["f"][key] is not None else 0) for r in rows) / L
-    known = lambda key: sum(r["w"] for r in rows if r["f"][key] is not None) / L
-    score = sum(r["w"] * r["score"] for r in rows) / L
+    avg = lambda k: sum(r["w"] * (r["f"][k] if r["f"][k] is not None else 0) for r in rows) / L
+    known = lambda k: sum(r["w"] for r in rows if r["f"][k] is not None) / L
+    share = lambda pred: round(100 * sum(r["w"] for r in rows if pred(r)) / L)
     night = is_night(when.hour)
 
-    # stretches: dark (light==0, or unknown light on a minor road at night) and isolated (no people at night)
     def runs(pred, min_len):
-        out, start, length = [], None, 0.0
+        out, start, length, last = [], None, 0.0, None
         for r in rows + [None]:
             if r is not None and pred(r):
                 if start is None:
                     start, length = r, 0.0
-                length += r["w"]
-                last = r
+                length += r["w"]; last = r
             elif start is not None:
                 if length >= min_len:
                     out.append({"from_m": round(start["d"]), "to_m": round(last["d"]), "length_m": round(length),
@@ -262,12 +332,11 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
                 start = None
         return out
 
-    dark = runs(lambda r: r["f"]["light"] == 0.0 or (night and r["f"]["light"] is None and r["hw"] not in MAJOR
+    dark = runs(lambda r: r["f"]["light"] == 0.0 or (r["f"]["light"] is None and r["hw"] not in MAJOR
                                                       and r["f"]["people"] < 0.25), 80) if night else []
     isolated = runs(lambda r: r["f"]["people"] < 0.15 and r["hw"] not in MAJOR, 150) if night else []
-    report_ids = sorted({i for r in rows for i in r["report_ids"]})
+    unsafe = runs(lambda r: r["f"]["open"] <= 0.2 or (r["f"]["traffic"] is not None and r["f"]["traffic"] <= 0.2), 40)
 
-    # coloured pieces for the map: consecutive samples with the same band
     def band(r):
         return "good" if r["score"] >= 0.62 else "ok" if r["score"] >= 0.45 else "poor"
     pieces, cur = [], None
@@ -282,36 +351,78 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
             pieces.append(cur)
 
     return {
-        "score": round(100 * score),
-        "factors": {k: round(100 * avg(k)) for k in ("light", "walk", "people", "transit", "security")},
-        "coverage": {k: round(100 * known(k)) for k in ("light", "walk")},
-        "dark_stretches": dark, "isolated_stretches": isolated, "reports_on_route": report_ids,
-        "lit_share": round(100 * sum(r["w"] for r in rows if r["f"]["light"] == 1.0) / L),
-        "footpath_share": round(100 * sum(r["w"] for r in rows if (r["f"]["walk"] or 0) >= 1.0) / L),
-        "busy_share": round(100 * sum(r["w"] for r in rows if r["f"]["people"] >= 0.5) / L),
+        "score": round(100 * sum(r["w"] * r["score"] for r in rows) / L),
+        "factors": {k: round(100 * avg(k)) for k in FACTORS},
+        "coverage": {k: round(100 * known(k)) for k in ("light", "walk", "traffic")},
+        "dark_stretches": dark, "isolated_stretches": isolated, "unsafe_stretches": unsafe,
+        "reports_on_route": sorted({i for r in rows for i in r["report_ids"]}),
+        "lit_share": share(lambda r: r["f"]["light"] == 1.0),
+        "footpath_share": share(lambda r: (r["f"]["walk"] or 0) >= 1.0),
+        "busy_share": share(lambda r: r["f"]["people"] >= 0.5),
+        "cctv_share": share(lambda r: r["f"]["cctv"] == 1.0),
         "pieces": [{"band": p["band"], "coords": [[round(a, 6), round(b, 6)] for a, b in p["coords"]]} for p in pieces],
         "night": night,
-        "samples": [{"d": round(r["d"]), "score": round(100 * r["score"]), "light": r["f"]["light"],
-                     "why": r["src"].get("light", "")} for r in rows[:: max(1, len(rows) // 400)]],
+        "samples": [{"d": round(r["d"]), "score": round(100 * r["score"]), "light": r["f"]["light"]}
+                    for r in rows[:: max(1, len(rows) // 400)]],
     }
 
 
 def explain(best: dict, fastest: dict) -> List[str]:
     """Plain-language reasons, only from measured numbers."""
-    out = []
     if best is fastest:
         return ["The shortest route is also the best-scoring one we found."]
-    db, df = best["safety"], fastest["safety"]
-    if db["lit_share"] > df["lit_share"] + 5:
-        out.append(f"{db['lit_share']}% of it runs past mapped street lighting vs {df['lit_share']}% on the shortest route.")
-    if db["busy_share"] > df["busy_share"] + 5:
-        out.append(f"{db['busy_share']}% passes shops or busy roads (more people around) vs {df['busy_share']}%.")
-    if db["footpath_share"] > df["footpath_share"] + 5:
-        out.append(f"{db['footpath_share']}% has a mapped footpath vs {df['footpath_share']}%.")
-    nd, nf = len(db["dark_stretches"]), len(df["dark_stretches"])
-    if nf > nd:
-        out.append(f"Avoids {nf - nd} dark stretch{'es' if nf - nd > 1 else ''} on the shortest route.")
-    rf, rb = len(df["reports_on_route"]), len(db["reports_on_route"])
+    b, f, out = best["safety"], fastest["safety"], []
+    if b["lit_share"] > f["lit_share"] + 5:
+        out.append(f"{b['lit_share']}% of it runs past mapped street lighting vs {f['lit_share']}% on the shortest route.")
+    if b["busy_share"] > f["busy_share"] + 5:
+        out.append(f"{b['busy_share']}% passes shops or busy roads (more people around) vs {f['busy_share']}%.")
+    if b["footpath_share"] > f["footpath_share"] + 5:
+        out.append(f"{b['footpath_share']}% has a mapped footpath vs {f['footpath_share']}%.")
+    if b["cctv_share"] > f["cctv_share"] + 5:
+        out.append(f"{b['cctv_share']}% is within sight of mapped CCTV vs {f['cctv_share']}%.")
+    for key, word in (("dark_stretches", "dark stretch"), ("unsafe_stretches", "underpass / isolated / no-footpath stretch")):
+        nd, nf = len(b[key]), len(f[key])
+        if nf > nd:
+            out.append(f"Avoids {nf - nd} {word}{'es' if nf - nd > 1 and word.endswith('stretch') else ''} on the shortest route.")
+    rf, rb = len(f["reports_on_route"]), len(b["reports_on_route"])
     if rf > rb:
         out.append(f"Avoids {rf - rb} community-reported unsafe spot{'s' if rf - rb > 1 else ''} (unverified reports).")
     return out or ["Slightly better lighting, footpaths or activity overall (see the factor bars)."]
+
+
+# ------------------------------------------------------------------------- risk hotspots (evidence only)
+NEG_LABEL_ORDER = ["Underpass / tunnel", "Street is mapped as unlit", "Busy road without footpath",
+                   "No footpath (mapped)", "No shops or eateries nearby: likely deserted at night"]
+
+
+def hotspots(F: Features, bbox: Tuple[float, float, float, float], when: datetime, reports: list,
+             step: float = 45.0, limit: int = 700) -> List[dict]:
+    """Grid over the bbox (s, w, n, e). A point is a hotspot only if it is on a mapped street, scores low,
+    AND has at least one piece of KNOWN negative evidence. Unmapped streets are never flagged."""
+    s, w, n, e = bbox
+    pr = F.proj
+    x0, y0 = pr.xy((s, w)); x1, y1 = pr.xy((n, e))
+    reps = [(*pr.xy((r["lat"], r["lng"])), r) for r in reports]
+    out = []
+    y = y0
+    while y <= y1 and len(out) < limit:
+        x = x0
+        while x <= x1 and len(out) < limit:
+            if F.nearest_way(x, y, 20) is not None:
+                smp = sample_factors(F, x, y, when, reps)
+                sc = score_sample(smp)
+                strong = [r for r in smp["neg"] if not r.startswith("No shops")]   # absence of shops alone may be under-mapping
+                if (strong or smp["report_ids"]) and sc < 0.5:
+                    lat, lng = pr.ll(x, y)
+                    neg = set(smp["neg"])
+                    if "Busy road without footpath" in neg:
+                        neg.discard("No footpath (mapped)")
+                    reasons = sorted(neg, key=lambda t: NEG_LABEL_ORDER.index(t) if t in NEG_LABEL_ORDER else 9)
+                    if smp["report_ids"]:
+                        reasons.append(f"{len(smp['report_ids'])} community report(s) (unverified)")
+                    out.append({"lat": round(lat, 6), "lng": round(lng, 6), "score": round(100 * sc),
+                                "level": "high" if sc < 0.35 else "medium", "reasons": reasons,
+                                "factors": {k: (None if v is None else round(100 * v)) for k, v in smp["f"].items()}})
+            x += step
+        y += step
+    return out

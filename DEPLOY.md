@@ -42,3 +42,13 @@ no account, no request limits. "Open in Google Maps" navigation still works as a
 ## 6. Keep community reports
 Render free disks are wiped on redeploy. For permanent reports attach a disk (Starter plan) mounted at
 `/var/data` and keep `PEDSAFE_DATA_DIR=/var/data/pedsafe`.
+
+## 7. Turn on shared incident reports for the GitHub Pages site
+Community reports and live-tracking links need the Python server (it stores them).
+1. Deploy the server on Render (section 2: New -> Blueprint -> this repo). Note its URL,
+   e.g. `https://pedsafe-live.onrender.com`, and check `/api/health`.
+2. GitHub repo -> Settings -> Secrets and variables -> Actions -> **Variables** -> New repository variable:
+   `PEDSAFE_API_URL` = that URL.
+3. Actions -> Deploy PedSafe to GitHub Pages -> Run workflow.
+The Pages site then shows the Reports chip, lets people report unsafe spots, and lowers route scores near
+confirmed reports (always labelled "unverified"). Without it, everything else still works.

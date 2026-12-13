@@ -36,8 +36,16 @@ window.PMap = (function () {
   function vectorApi(m) {
     const lines = {}, markers = {}, order = [];               // order: our line layers, bottom -> top
     const firstLabel = () => (m.getStyle().layers.find(l => l.type === "symbol") || {}).id;
-    let clickFn = null;
+    let clickFn = null; const dots = {};
     m.on("click", e => {
+      const box = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]];
+      const dl = Object.keys(dots).map(k => "pm-" + k).filter(l => m.getLayer(l));
+      if (dl.length) {
+        const hit = m.queryRenderedFeatures(box, { layers: dl });
+        if (hit.length) { const d = dots[hit[0].layer.id.slice(3)], it = d.items[hit[0].properties.i];
+          if (d.popup) new maplibregl.Popup({ maxWidth: "290px", offset: 10, anchor: e.point.y < m.getContainer().clientHeight * 0.5 ? "top" : "bottom" })
+            .setLngLat([it.lng, it.lat]).setHTML(d.popup(it)).addTo(m); return; }
+      }
       const ids = Object.keys(lines).filter(k => lines[k].onClick);
       if (ids.length) {
         const hit = m.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ids.map(k => "pm-" + k) });
@@ -73,14 +81,23 @@ window.PMap = (function () {
         if (kind === "me") el.style.zIndex = 5;
         markers[id] = mk.addTo(m);
       },
+      dots(id, items, st) {
+        this.remove(id); const lid = "pm-" + id;
+        m.addSource(lid, { type: "geojson", data: { type: "FeatureCollection", features: items.map((it, i) => ({ type: "Feature",
+          properties: { i, c: st.color(it), r: st.radius(it) }, geometry: { type: "Point", coordinates: [it.lng, it.lat] } })) } });
+        m.addLayer({ id: lid, type: "circle", source: lid, paint: { "circle-color": ["get", "c"], "circle-radius": ["get", "r"],
+          "circle-opacity": st.opacity ?? 0.85, "circle-stroke-color": "#ffffff", "circle-stroke-width": st.stroke ?? 1.2 } });
+        dots[id] = { items, popup: st.popup };
+      },
       move(id, ll) { if (markers[id]) markers[id].setLngLat([ll.lng, ll.lat]); },
       remove(id) {
         if (markers[id]) { markers[id].remove(); delete markers[id]; }
+        if (dots[id]) { const lid = "pm-" + id; if (m.getLayer(lid)) m.removeLayer(lid); if (m.getSource(lid)) m.removeSource(lid); delete dots[id]; }
         if (lines[id]) { const lid = "pm-" + id; if (m.getLayer(lid)) m.removeLayer(lid); if (m.getSource(lid)) m.removeSource(lid);
           delete lines[id]; const i = order.findIndex(o => o.id === id); if (i >= 0) order.splice(i, 1); }
       },
-      removePrefix(p) { Object.keys(markers).concat(Object.keys(lines)).filter(k => k.startsWith(p)).forEach(k => this.remove(k)); },
-      has: id => !!(markers[id] || lines[id]),
+      removePrefix(p) { Object.keys(markers).concat(Object.keys(lines), Object.keys(dots)).filter(k => k.startsWith(p)).forEach(k => this.remove(k)); },
+      has: id => !!(markers[id] || lines[id] || dots[id]),
       fit(coords, pad) {
         if (!coords.length) return; const b = new maplibregl.LngLatBounds();
         coords.forEach(c => b.extend([c[1], c[0]]));
@@ -124,6 +141,11 @@ window.PMap = (function () {
         if (opt.popup) o.bindPopup(opt.popup, { maxWidth: 280 });
         if (opt.onClick) o.on("click", opt.onClick);
         put(id, o);
+      },
+      dots(id, items, st) {
+        const g = L.layerGroup(items.map(it => { const c = L.circleMarker([it.lat, it.lng], { radius: st.radius(it), color: "#fff", weight: st.stroke ?? 1.2,
+          fillColor: st.color(it), fillOpacity: st.opacity ?? 0.85 }); if (st.popup) c.bindPopup(() => st.popup(it), { maxWidth: 290 }); return c; }));
+        put(id, g);
       },
       move(id, ll) { if (objs[id]) objs[id].setLatLng([ll.lat, ll.lng]); },
       remove(id) { if (objs[id]) { m.removeLayer(objs[id]); delete objs[id]; } },
