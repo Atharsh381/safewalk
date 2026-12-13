@@ -45,6 +45,12 @@ button{cursor:pointer;border:0;background:none}
 .formula{background:var(--soft);border-radius:12px;padding:10px 12px;font:13px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;margin:8px 0}
 .hint{display:inline-block;margin-top:6px;background:rgba(17,24,39,.85);color:#fff;font-size:12.5px;padding:6px 10px;border-radius:10px}
 .pop b{display:block;font-size:14.5px}.pop ul{margin:6px 0;padding-left:18px}.pop small{color:#5b6472}
+button,a,.lchip,.tile,.rcard,.chip,input,select{touch-action:manipulation}
+.btn,.tile,.lchip,.chip,.rcard,.fab,.line{transition:transform .08s ease,background-color .15s,box-shadow .15s}
+.btn:active,.tile:active,.lchip:active,.chip:active,.rcard:active,.fab:active,.line:active{transform:scale(.96)}
+.btn:disabled{opacity:.7}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 /* fabs */
 #fabs{position:fixed;left:12px;top:calc(238px + env(safe-area-inset-top));z-index:10;display:flex;flex-direction:column;gap:10px}
 .fab{width:48px;height:48px;border-radius:16px;background:var(--bg);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--ink)}

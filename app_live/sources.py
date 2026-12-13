@@ -218,8 +218,6 @@ def search_places(q: str, lat: float, lng: float, limit: int = 6) -> List[dict]:
         res = []
         for f in d.get("features", []):
             p = f.get("properties", {})
-            if p.get("countrycode", "").upper() not in ("IN", ""):
-                continue
             c = f["geometry"]["coordinates"]
             sub = ", ".join(x for x in [p.get("street"), p.get("district") or p.get("locality"), p.get("city")] if x)
             res.append({"name": p.get("name") or p.get("street") or q, "detail": sub,
@@ -229,7 +227,7 @@ def search_places(q: str, lat: float, lng: float, limit: int = 6) -> List[dict]:
     except SourceError:
         pass
     url = f"{NOMINATIM}/search?" + urllib.parse.urlencode(
-        {"q": q, "format": "jsonv2", "limit": limit, "countrycodes": "in",
+        {"q": q, "format": "jsonv2", "limit": limit,
          "viewbox": f"{lng-0.3},{lat+0.3},{lng+0.3},{lat-0.3}"})
     d = _cached("nominatim", _key(url), 30 * 86400, lambda: _get(url, 10))
     return [{"name": x.get("name") or x["display_name"].split(",")[0], "detail": ", ".join(x["display_name"].split(",")[1:3]).strip(),

@@ -139,6 +139,7 @@ class RouteReq(BaseModel):
     when: Optional[str] = None          # ISO local time; default now (IST)
     max_detour: float = Field(0.35, ge=0.0, le=1.0)
     demo: bool = False                  # include the simulated incident layer (research dataset)
+    incidents: Optional[List[dict]] = None   # demo sites assigned by the client (static/assign.js)
 
 
 def _via_points(a, b) -> List[tuple]:
@@ -235,15 +236,37 @@ def _gmaps_url(a, b, coords) -> str:
     return u
 
 
+def _clean_sites(items: list) -> list:
+    out = []
+    for s in (items or [])[:150]:
+        try:
+            out.append({"id": str(s.get("id", ""))[:40], "lat": float(s["lat"]), "lng": float(s["lng"]),
+                        "risk": max(0.0, min(50.0, float(s.get("risk", 0)))), "n": int(s.get("n", 1)),
+                        "level": s.get("level") if s.get("level") in ("high", "medium", "low") else "low"})
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _quick(a, b) -> tuple:
+    try:
+        return sources.osrm_routes([a, b], True), "FOSSGIS OSRM (foot profile, OpenStreetMap data)"
+    except sources.SourceError:
+        g = graph()
+        if g and g.covers(a) and g.covers(b):
+            return g.routes(a, b, k=3), "Offline: cached OpenStreetMap network of central Bengaluru (approximate geometry)"
+    raise HTTPException(503, "The walking-route service is unreachable. Please try again in a minute.")
+
+
 @app.post("/api/route")
-def route(req: RouteReq):
+def route(req: RouteReq, phase: str = "full"):
     a, b = (req.origin.lat, req.origin.lng), (req.destination.lat, req.destination.lng)
     crow = haversine(a, b)
     if crow < 30:
         raise HTTPException(400, "Start and destination are the same place.")
     if crow > MAX_WALK_M:
-        raise HTTPException(400, f"That is {crow/1000:.1f} km in a straight line, too far to walk. "
-                                 "Try public transport for most of the trip and walk the last stretch.")
+        raise HTTPException(400, f"That is {crow/1000:.1f} km in a straight line. PedSafe plans walks up to 10 km "
+                                 "from the start: choose a closer destination.")
     when = datetime.now(IST)
     if req.when:
         try:
@@ -253,7 +276,15 @@ def route(req: RouteReq):
         except ValueError:
             raise HTTPException(400, "when must be an ISO date-time")
 
-    sites = demo_sites() if req.demo else []
+    sites = _clean_sites(req.incidents) if req.incidents else (demo_sites() if req.demo else [])
+    if phase == "quick":                 # fast first answer: walking routes only, no scoring
+        rs, router = _quick(a, b)
+        rs.sort(key=lambda r: r["distance"])
+        return {"phase": "quick", "routes": [{"id": i, "coords": [[round(p[0], 6), round(p[1], 6)] for p in r["coords"]],
+                "distance": round(r["distance"]), "duration": round(r["distance"] / 1.3), "steps": r.get("steps", []),
+                "google_maps_url": _gmaps_url(a, b, r["coords"]), "offline": bool(r.get("offline")), "safety": None,
+                "label": "Fastest" if i == 0 else "Alternative", "reasons": []} for i, r in enumerate(rs[:3])],
+                "provenance": {"router": router}}
     cands, router = _candidates(a, b, sites)
     lats = [p[0] for r in cands for p in r["coords"]]; lngs = [p[1] for r in cands for p in r["coords"]]
     pad = 0.003
@@ -283,8 +314,9 @@ def route(req: RouteReq):
         r["detour"] = round(r["distance"] / fastest["distance"] - 1, 3)
     if F:
         budget = max(req.max_detour, 0.5) if sites else req.max_detour
-        ok = [r for r in out if r["detour"] <= budget] or [fastest]
-        safest = max(ok, key=lambda r: (r["safety"]["score"], -r["distance"]))
+        extra_m = max(budget * fastest["distance"], 1000 if sites else 300)    # short walks: allow a fixed extra distance
+        ok = [r for r in out if r["distance"] - fastest["distance"] <= extra_m] or [fastest]
+        safest = max(ok, key=lambda r: (r["safety"]["score"], -((r["safety"].get("incidents") or {}).get("count", 0)), -r["distance"]))
         rest = [r for r in out if r is not safest and r is not fastest]
         balanced = max(rest, key=lambda r: r["safety"]["score"] - 60 * r["detour"], default=None)
         if balanced and balanced["safety"]["score"] <= fastest["safety"]["score"]:
@@ -311,8 +343,8 @@ def route(req: RouteReq):
                 "feature_counts": feat_meta,
                 "reports": "Community reports from PedSafe users: unverified",
                 "not_used": "No crime-incident records: Bengaluru police do not publish geocoded incident data.",
-                "demo": "DEMO incidents: research-model detections on UCF-Crime videos assigned to real Bengaluru camera "
-                        "positions. Simulated, not real events." if sites else None,
+                "demo": "DEMO incidents: records from the research dataset (model detections on UCF-Crime videos) assigned to "
+                        "street points near the selected trip. Simulated, not real events." if sites else None,
             }}
 
 
@@ -349,6 +381,28 @@ def risk_hotspots(s: float, w: float, n: float, e: float, when: Optional[str] = 
     return {"hotspots": hotspots(F, (s, w, n, e), t, reps), "points": pts[:1500], "night": 19 <= t.hour or t.hour < 6,
             "factors": FACTORS, "incomplete": failed > 0,
             "source": "OpenStreetMap contributors (Overpass API). Environment evidence, not crime records."}
+
+
+@app.get("/api/streets")
+def streets(lat: float, lng: float, r: int = Query(1000, ge=200, le=1500)):
+    """Walkable street points around a place (used to assign demo incidents to real streets)."""
+    dlat = r / 111000; dlng = r / (111000 * max(0.2, math.cos(math.radians(lat))))
+    tiles = [(ty, tx) for ty in range(int(math.floor((lat - dlat) / sources.TILE)), int(math.floor((lat + dlat) / sources.TILE)) + 1)
+             for tx in range(int(math.floor((lng - dlng) / sources.TILE)), int(math.floor((lng + dlng) / sources.TILE)) + 1)]
+    pts, seen = [], set()
+    for res in _pool.map(lambda k: _safe_tile(*k), tiles):
+        for e in (res or {}).get("elements", []):
+            hw = (e.get("tags") or {}).get("highway")
+            if e.get("type") != "way" or not hw or hw in ("motorway", "motorway_link", "trunk", "trunk_link", "construction", "proposed"):
+                continue
+            for p in e.get("geometry", []):
+                if haversine((lat, lng), (p["lat"], p["lon"])) <= r:
+                    k = (round(p["lat"], 4), round(p["lon"], 4))
+                    if k not in seen:
+                        seen.add(k); pts.append([round(p["lat"], 6), round(p["lon"], 6)])
+    if not pts:
+        raise HTTPException(503, "Street data for this place is unavailable right now.")
+    return {"points": pts[:3000]}
 
 
 def _safe_tile(ty, tx):

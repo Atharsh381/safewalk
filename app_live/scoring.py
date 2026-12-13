@@ -336,7 +336,7 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
         x, y = pr.xy(p)
         s = sample_factors(F, x, y, when, reps)
         s["inc"] = E(x, y) if E else 0.0
-        s["score"] = max(0.0, score_sample(s) - incident_penalty(s["inc"])); s["d"], s["w"], s["p"] = d, w, p
+        s["score"] = score_sample(s) * (1 - incident_penalty(s["inc"])); s["d"], s["w"], s["p"] = d, w, p   # proportional: never floors at 0
         rows.append(s)
     L = sum(r["w"] for r in rows) or 1.0
     avg = lambda k: sum(r["w"] * (r["f"][k] if r["f"][k] is not None else 0) for r in rows) / L

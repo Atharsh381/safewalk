@@ -166,7 +166,7 @@
   function scoreRoute(coords, F, when, reports = [], incidents = null) {
     const reps = reports.map(r => [...F.pr.xy([r.lat, r.lng]), r]), E = incidents && incidents.length ? incidentField(incidents, F.pr) : null;
     const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); s.inc = E ? E(x, y) : 0;
-      s.score = Math.max(0, scoreSample(s) - incidentPenalty(s.inc)); s.d = d; s.w = w; s.p = p; return s; });
+      s.score = scoreSample(s) * (1 - incidentPenalty(s.inc)); s.d = d; s.w = w; s.p = p; return s; });
     const L = rows.reduce((a, r) => a + r.w, 0) || 1, avg = k => rows.reduce((a, r) => a + r.w * (r.f[k] !== null ? r.f[k] : 0), 0) / L;
     const known = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.w : 0), 0) / L, night = isNight(when.hour);
     const share = pred => Math.round(100 * rows.reduce((a, r) => a + (pred(r) ? r.w : 0), 0) / L);
@@ -226,15 +226,22 @@
 
   // ------------------------------------------------------------------ sources.py
   const cache = new Map();
-  async function getJSON(url, ms = 12000) { if (cache.has(url)) return cache.get(url);
-    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-    try { const r = await fetch0(url, { signal: c.signal }); if (!r.ok) throw new Error(new URL(url).host + " " + r.status); const d = await r.json(); cache.set(url, d); return d; }
-    finally { clearTimeout(t); } }
-  async function overpass(q) { if (cache.has(q)) return cache.get(q); let last;
-    for (const u of OVERPASS) { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
-      const r = await fetch0(u, { method: "POST", body: new URLSearchParams({ data: q }), signal: c.signal }); clearTimeout(t);
-      if (!r.ok) throw new Error("Overpass " + r.status); const d = await r.json(); cache.set(q, d); return d; } catch (e) { last = e; } }
-    throw last || new Error("Overpass unavailable"); }
+  function getJSON(url, ms = 12000) {                 // caches the in-flight promise: concurrent callers share one request
+    if (cache.has(url)) return cache.get(url);
+    const p = (async () => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+      try { const r = await fetch0(url, { signal: c.signal }); if (!r.ok) throw new Error(new URL(url).host + " " + r.status); return await r.json(); }
+      finally { clearTimeout(t); } })();
+    cache.set(url, p); p.catch(() => cache.delete(url)); return p;
+  }
+  function overpass(q) {
+    if (cache.has(q)) return cache.get(q);
+    const p = (async () => { let last;
+      for (const u of OVERPASS) { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
+        const r = await fetch0(u, { method: "POST", body: new URLSearchParams({ data: q }), signal: c.signal }); clearTimeout(t);
+        if (!r.ok) throw new Error("Overpass " + r.status); return await r.json(); } catch (e) { last = e; } }
+      throw last || new Error("Overpass unavailable"); })();
+    cache.set(q, p); p.catch(() => cache.delete(q)); return p;
+  }
   async function osrm(points, alternatives) {
     const url = `${OSRM}/${points.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(";")}?overview=full&geometries=geojson&steps=true${alternatives ? "&alternatives=3" : ""}`;
     const d = await getJSON(url); if (d.code !== "Ok") throw new Error("OSRM " + d.code);
@@ -273,11 +280,22 @@
   function istNow(iso) {                 // the hour/day that matters is local time in India
     const d = iso ? new Date(iso) : new Date(); const ist = new Date(d.getTime() + (330 + d.getTimezoneOffset()) * 60000);
     return { hour: ist.getHours(), wd: (ist.getDay() + 6) % 7, minute: ist.getHours() * 60 + ist.getMinutes(), iso: d.toISOString() }; }
-  async function route(body) {
+  function cleanSites(items) {
+    return (items || []).slice(0, 150).map(s => ({ id: String(s.id || "").slice(0, 40), lat: +s.lat, lng: +s.lng, risk: Math.max(0, Math.min(50, +s.risk || 0)),
+      n: Math.trunc(+s.n || 1), level: ["high", "medium", "low"].includes(s.level) ? s.level : "low" })).filter(s => isFinite(s.lat) && isFinite(s.lng));
+  }
+  async function route(body, phase) {
     const a = [body.origin.lat, body.origin.lng], b = [body.destination.lat, body.destination.lng], crow = haversine(a, b);
     if (crow < 30) return [400, { detail: "Start and destination are the same place." }];
     if (crow > 10000) return [400, { detail: `That is ${(crow / 1000).toFixed(1)} km in a straight line. PedSafe plans walks up to 10 km from the start.` }];
-    const when = istNow(body.when), sites = body.demo ? await demoSites() : [];
+    const when = istNow(body.when), sites = body.incidents ? cleanSites(body.incidents) : body.demo ? await demoSites() : [];
+    if (phase === "quick") {
+      let rs; try { rs = await osrm([a, b], true); } catch (e) { return [503, { detail: "The walking-route service is unreachable. Please try again in a minute." }]; }
+      rs.sort((x, y) => x.distance - y.distance);
+      return [200, { phase: "quick", provenance: { router: "FOSSGIS OSRM (foot profile, OpenStreetMap data)" }, routes: rs.slice(0, 3).map((r, i) => ({ id: i,
+        coords: r.coords.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), distance: Math.round(r.distance), duration: Math.round(r.distance / 1.3), steps: r.steps,
+        google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: null, label: i ? "Alternative" : "Fastest", reasons: [] })) }];
+    }
     const jobs = [osrm([a, b], true)].concat(viaPoints(a, b).concat(sites.length ? avoidPoints(a, b, sites) : []).map(v => osrm([a, v, b], false)));
     let routes = []; (await Promise.allSettled(jobs)).forEach(r => { if (r.status === "fulfilled") routes = routes.concat(r.value); });
     if (!routes.length) return [503, { detail: "The walking-route service is unreachable. Please try again in a minute." }];
@@ -295,8 +313,11 @@
       duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports, sites.length ? sites : null) : null }));
     const fastest = out.reduce((x, y) => x.distance <= y.distance ? x : y); out.forEach(r => r.detour = +(r.distance / fastest.distance - 1).toFixed(3));
     let order;
-    if (F) { const budget = sites.length ? Math.max(body.max_detour ?? 0.35, 0.5) : (body.max_detour ?? 0.35), ok = out.filter(r => r.detour <= budget); const pool = ok.length ? ok : [fastest];
-      const safest = pool.reduce((x, y) => (y.safety.score > x.safety.score || (y.safety.score === x.safety.score && y.distance < x.distance)) ? y : x);
+    if (F) { const budget = sites.length ? Math.max(body.max_detour ?? 0.35, 0.5) : (body.max_detour ?? 0.35),
+        extraM = Math.max(budget * fastest.distance, sites.length ? 1000 : 300), ok = out.filter(r => r.distance - fastest.distance <= extraM); const pool = ok.length ? ok : [fastest];
+      const key = r => [r.safety.score, -(r.safety.incidents ? r.safety.incidents.count : 0), -r.distance];
+      const better = (y, x) => { const a = key(y), b = key(x); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+      const safest = pool.reduce((x, y) => better(y, x) ? y : x);
       const rest = out.filter(r => r !== safest && r !== fastest);
       let balanced = rest.length ? rest.reduce((x, y) => (y.safety.score - 60 * y.detour > x.safety.score - 60 * x.detour) ? y : x) : null;
       if (balanced && balanced.safety.score <= fastest.safety.score) balanced = null;
@@ -310,10 +331,10 @@
         demo: sites.length ? "DEMO incidents: research-model detections on UCF-Crime videos assigned to real Bengaluru camera positions. Simulated, not real events." : null } }];
   }
   async function search(p) {
-    const url = `${PHOTON}/api/?q=${encodeURIComponent(p.get("q"))}&lat=${p.get("lat")}&lon=${p.get("lng")}&limit=12&lang=en`;
+    const url = `${PHOTON}/api/?q=${encodeURIComponent(p.get("q"))}&lat=${p.get("lat")}&lon=${p.get("lng")}&limit=8&lang=en`;
     try { const d = await getJSON(url, 8000);
-      return [200, { results: d.features.filter(f => ["IN", ""].includes((f.properties.countrycode || "").toUpperCase())).slice(0, 6).map(f => { const q = f.properties;
-        return { name: q.name || q.street || p.get("q"), detail: [q.street, q.district || q.locality, q.city].filter(Boolean).join(", "), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], source: "Photon / OpenStreetMap" }; }) }]; }
+      return [200, { results: d.features.slice(0, 6).map(f => { const q = f.properties;
+        return { name: q.name || q.street || p.get("q"), detail: [q.street, q.district || q.locality, q.city, q.country].filter(Boolean).join(", "), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], source: "Photon / OpenStreetMap" }; }) }]; }
     catch (e) { return [503, { detail: "Place search is unavailable right now. Tap the map to pick a point." }]; }
   }
   async function reverse(p) { try { const d = await getJSON(`${PHOTON}/reverse?lat=${p.get("lat")}&lon=${p.get("lng")}&lang=en`, 8000), q = d.features[0].properties;
@@ -328,6 +349,18 @@
     catch (e) { return [200, { items: [], error: "Could not reach OpenStreetMap. Use the helplines.", helplines: HELPLINES }]; }
   }
 
+  async function streets(p) {
+    const lat = +p.get("lat"), lng = +p.get("lng"), r = Math.min(1500, Math.max(200, +(p.get("r") || 1000)));
+    const dlat = r / 111000, dlng = r / (111000 * Math.max(0.2, Math.cos(rad(lat)))), jobs = [];
+    for (let ty = Math.floor((lat - dlat) / TILE); ty <= Math.floor((lat + dlat) / TILE); ty++)
+      for (let tx = Math.floor((lng - dlng) / TILE); tx <= Math.floor((lng + dlng) / TILE); tx++) jobs.push(tile(ty, tx));
+    const bad = new Set(["motorway", "motorway_link", "trunk", "trunk_link", "construction", "proposed"]), seen = new Set(), pts = [];
+    for (const res of await Promise.allSettled(jobs)) { if (res.status !== "fulfilled") continue;
+      for (const e of res.value.elements || []) { const hw = (e.tags || {}).highway; if (e.type !== "way" || !hw || bad.has(hw)) continue;
+        for (const q of e.geometry || []) { if (haversine([lat, lng], [q.lat, q.lon]) > r) continue; const k = q.lat.toFixed(4) + "," + q.lon.toFixed(4);
+          if (!seen.has(k)) { seen.add(k); pts.push([+q.lat.toFixed(6), +q.lon.toFixed(6)]); } } } }
+    return pts.length ? [200, { points: pts.slice(0, 3000) }] : [503, { detail: "Street data for this place is unavailable right now." }];
+  }
   async function hot(p) {
     const s = +p.get("s"), w = +p.get("w"), n = +p.get("n"), e = +p.get("e");
     if (n - s > 0.035 || e - w > 0.035) return [200, { zoom_in: true, hotspots: [], points: [] }];
@@ -356,7 +389,8 @@
           isolated: "Deserted, isolated stretch", footpath: "Broken or no footpath", dogs: "Aggressive stray dogs", traffic: "Dangerous crossing / traffic", other: "Other safety concern" } : {} }];
       else if (path === "/api/search") res = await search(u.searchParams);
       else if (path === "/api/reverse") res = await reverse(u.searchParams);
-      else if (path === "/api/route") res = await route(JSON.parse(opts.body));
+      else if (path === "/api/route") res = await route(JSON.parse(opts.body), u.searchParams.get("phase"));
+      else if (path === "/api/streets") res = await streets(u.searchParams);
       else if (path === "/api/help") res = await help(u.searchParams);
       else if (path === "/api/hotspots") res = await hot(u.searchParams);
       else if (path === "/api/demo-incidents") return fetch0(new URL("static/demo_incidents.json", location.href));

@@ -81,8 +81,8 @@ function onPos(p, simulated) {
 function wireSearch() {
   for (const f of ["from", "to"]) {
     const el = $(f); let t;
-    el.addEventListener("focus", () => { S.field = f; suggest(f, el.value); });
-    el.addEventListener("input", () => { S[f] = null; clearTimeout(t); t = setTimeout(() => suggest(f, el.value), 280); });
+    el.addEventListener("focus", () => { S.field = f; suggest(f, el.value); if (f === "to" && !S.res) showRange(); });
+    el.addEventListener("input", () => { S[f] = null; clearTimeout(t); t = setTimeout(() => suggest(f, el.value), 220); });
     el.addEventListener("keydown", e => { if (e.key === "Enter") { const li = $("sugg").querySelector("li[data-i]"); if (li) li.click(); } if (e.key === "Escape") hideSugg(); });
   }
   $("useMe").onclick = () => { S.from = null; $("from").value = ""; $("from").placeholder = "Your location"; locate(true, true); hideSugg(); if (S.to) plan(); };
@@ -102,7 +102,7 @@ async function suggest(f, q) {
   if (q && q.trim().length >= 2) {
     ul.innerHTML = items.map(rowHTML).join("") + '<li aria-disabled="true"><small>Searching…</small></li>'; ul.classList.remove("hidden");
     try {
-      const c = S.map.getCenter(); const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&lat=${c.lat}&lng=${c.lng}`);
+      const c = (f === "to" && (S.from || S.me)) || S.map.getCenter(); const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&lat=${c.lat}&lng=${c.lng}`);
       const d = await r.json(); if (!r.ok) throw new Error(d.detail); res = d.results;
     } catch (e) { res = []; items.push({ err: true, name: "Search unavailable", detail: e.message || "Try again or pick on map" }); }
   }
@@ -119,21 +119,27 @@ async function suggest(f, q) {
   function rowHTML(it, i) { return `<li data-i="${i}" role="option"><span>${it.me ? "◎" : it.pick ? "⌖" : "•"}</span><span><b>${esc(it.name)}</b><small>${esc(it.detail || "")}</small></span></li>`; }
 }
 function setPlace(f, p) {
+  const other = f === "to" ? (S.from || S.me) : S.to;
+  if (other && dist([p.lat, p.lng], [other.lat, other.lng]) > MAX_RANGE_M) {
+    toast(`That's ${(dist([p.lat, p.lng], [other.lat, other.lng]) / 1000).toFixed(1)} km away. PedSafe plans walks within 10 km of the start.`, true);
+    if (f === "to") showRange(); return;
+  }
   S[f] = p; $(f).value = p.name;
   S.map.marker(f === "from" ? "pFrom" : "pTo", p, f === "from" ? "start" : "end");
-  if (S.to && (S.from || S.me)) plan(); else S.map.center(p, 16);
+  if (S.to && (S.from || S.me)) plan();
+  else { S.map.center(p, 16); if (S.layers.demo) assignAround(p); }
 }
 async function named(p) { try { const r = await (await fetch(`/api/reverse?lat=${p.lat}&lng=${p.lng}`)).json(); return r.name; } catch (e) { return `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`; } }
 
 // ================================================================== pick on map
 function startPick(f) {
-  hideSugg(); S.pick = f; $("crosshair").classList.remove("hidden"); $("sheet").classList.remove("collapsed");
+  hideSugg(); S.pick = f; if (f === "to") showRange(); $("crosshair").classList.remove("hidden"); $("sheet").classList.remove("collapsed");
   sheet(`<h2>Set ${f === "from" ? "start" : "destination"}</h2><p class="sub">Move the map so the cross is on the spot, or tap the map.</p>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="pickOk">Set here</button><button class="btn" id="pickNo">Cancel</button></div>`);
   $("pickOk").onclick = () => finishPick(S.map.getCenter());
   $("pickNo").onclick = () => { endPick(); home(); };
 }
-function endPick() { S.pick = null; $("crosshair").classList.add("hidden"); }
+function endPick() { S.map.remove("range"); S.pick = null; $("crosshair").classList.add("hidden"); }
 async function finishPick(ll) { const f = S.pick; endPick(); setPlace(f, { ...ll, name: "Dropped pin" }); const n = await named(ll); if (S[f]) { S[f].name = n; $(f).value = n; } }
 function onMapClick(ll) {
   if (S.pick) return finishPick(ll);
@@ -183,26 +189,49 @@ function home() {
 }
 
 // ================================================================== planning
+let planSeq = 0;
+const MAX_RANGE_M = 10000;
 async function plan() {
   const from = S.from || (S.me ? { lat: S.me.lat, lng: S.me.lng, name: "Your location" } : null);
   if (!from) { toast("Choose a start point, or allow location access."); $("from").focus(); return; }
   if (!S.to) return;
-  hideSugg(); $("sheet").classList.remove("collapsed");
-  sheet(`<h2>Finding safer routes…</h2><p class="sub">Checking street lights, footpaths, open shops, transit and reports along each option.</p>
-    <div style="height:6px;background:var(--soft);border-radius:3px;margin-top:16px;overflow:hidden"><i style="display:block;height:100%;width:40%;background:var(--brand);animation:ld 1.1s infinite ease-in-out"></i></div>
-    <style>@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}</style>`);
+  const far = dist([from.lat, from.lng], [S.to.lat, S.to.lng]);
+  if (far > MAX_RANGE_M) { toast(`That's ${(far / 1000).toFixed(1)} km from the start. Choose a destination within 10 km.`, true); showRange(); return; }
+  const seq = ++planSeq; hideSugg(); S.map.remove("range"); $("sheet").classList.remove("collapsed");
+  sheet(`<h2>Finding routes…</h2><p class="sub">Walking routes first, then street lighting, footpaths, open shops, CCTV${S.layers.demo ? " and incidents" : ""} along each.</p>
+    <div style="height:6px;background:var(--soft);border-radius:3px;margin-top:16px;overflow:hidden"><i style="display:block;height:100%;width:40%;background:var(--brand);animation:ld 1.1s infinite ease-in-out"></i></div>`);
   S.map.marker("pFrom", from, "start"); S.map.marker("pTo", S.to, "end");
-  try {
-    const r = await fetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ origin: from, destination: S.to, when: S.when, max_detour: 0.35, demo: !!S.layers.demo }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || "Routing failed");
-    S.res = d; S.res.from = from; S.sel = 0; document.body.classList.add("results"); $("sheet").classList.remove("full"); if (!isDesk()) $("sheet").classList.add("half");
-    $("hint").classList.add("hidden"); results(); requestAnimationFrame(() => drawRoutes(true));
+  const base = { origin: from, destination: S.to, when: S.when, max_detour: 0.35, demo: !!S.layers.demo };
+  const post = (q, body) => fetch("/api/route" + q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.detail || "Routing failed"); return d; });
+  const fullFirst = S.layers.demo ? null : post("", base).catch(() => null);   // start scoring early when no demo assignment is needed
+  let sites, shown = false;
+  try {                                                        // 1) quick: routes on the map in about a second
+    const q = await post("?phase=quick", base);
+    if (seq !== planSeq) return;
+    S.res = Object.assign(q, { from, quick: true }); S.sel = 0; showResults(true); shown = true;
+    if (S.layers.demo) { await ensureDataset(); sites = PedSafeAssign.alongRoutes(demoData.sites, q.routes, from, S.to); S.demoSites = sites; drawDemoSites(); }
+  } catch (e) { /* fall through to the full request */ }
+  try {                                                        // 2) full: scored and compared
+    const d = sites ? await post("", Object.assign({}, base, { incidents: sites })) : (fullFirst && await fullFirst) || await post("", base);
+    if (seq !== planSeq) return;
+    S.res = Object.assign(d, { from }); S.sel = 0; showResults(!shown);
   } catch (e) {
+    if (seq !== planSeq) return;
+    if (shown) { toast("Safety scoring is unavailable right now; routes are shown without scores."); return; }
     sheet(`<h2>Couldn't plan this walk</h2><p class="sub">${esc(e.message)}</p><div class="row" style="margin-top:14px"><button class="btn pri" id="retry">Try again</button><button class="btn" id="back">Back</button></div>`);
     $("retry").onclick = plan; $("back").onclick = home;
   }
+}
+function showResults(fit) {
+  document.body.classList.add("results"); $("sheet").classList.remove("full"); if (!isDesk()) $("sheet").classList.add("half");
+  $("hint").classList.add("hidden"); results(); requestAnimationFrame(() => drawRoutes(fit));
+}
+function showRange() {
+  const c = S.from || S.me; if (!c) return;
+  const ring = []; for (let i = 0; i <= 72; i++) { const t = i / 72 * 2 * Math.PI;
+    ring.push([c.lat + (MAX_RANGE_M / 111000) * Math.sin(t), c.lng + (MAX_RANGE_M / (111000 * Math.cos(c.lat * Math.PI / 180))) * Math.cos(t)]); }
+  S.map.line("range", ring, { color: "#0f766e", weight: 2, opacity: 0.7, dash: true, back: true });
 }
 function padding() { if (isDesk()) return { t: 40, l: 470, r: 90, b: 40 };
   const top = ($("top").classList.contains("hidden") ? $("navTop") : $("top")).getBoundingClientRect().bottom + 16;
@@ -250,8 +279,8 @@ function results() {
   if (s && s.coverage.light < 40) warn.push(`Lighting is mapped for only ${s.coverage.light}% of this route. Unknown stretches are scored as neutral, not safe.`);
   if (s && s.unsafe_stretches && s.unsafe_stretches.length) warn.push(`${s.unsafe_stretches.length} stretch${s.unsafe_stretches.length > 1 ? "es" : ""} through an underpass, isolated land after dark, or a busy road with no footpath.`);
   if (s && s.dark_stretches.length) warn.push(`${s.dark_stretches.length} stretch${s.dark_stretches.length > 1 ? "es" : ""} with no mapped lighting (red dots). Keep to the lit side, stay alert.`);
-  sheet(`<h2>To ${esc(S.to.name)}</h2>
-    <p class="sub">${d.night ? "Night-time scoring: lighting and open shops weigh more." : "Daytime scoring: footpaths and activity weigh more."} ${new Date(d.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</p>
+  sheet(`${d.quick ? `<div class="warnbox" style="margin-top:0"><span class="spin"></span> Scoring safety along each route…</div>` : ""}<h2>To ${esc(S.to.name)}</h2>
+    <p class="sub">${d.quick ? "Walking routes found." : (d.night ? "Night-time scoring: lighting and open shops weigh more." : "Daytime scoring: footpaths and activity weigh more.") + " " + new Date(d.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</p>
     ${demoCompare(d)}
     ${cards}
     ${r.reasons && r.reasons.length ? `<h3>Why this route</h3><ul class="why">${r.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
@@ -612,7 +641,7 @@ function wireChips() {
     if (b.dataset.l === "reports" && noReports) { b.remove(); return; }
     b.setAttribute("aria-pressed", !!S.layers[b.dataset.l]);
     b.onclick = () => { const k = b.dataset.l; S.layers[k] = !S.layers[k]; store.set("layers", S.layers); b.setAttribute("aria-pressed", S.layers[k]);
-      if (k === "reports") loadReports(); else if (k === "demo") { loadDemo(); if (S.res) plan(); } else loadLayers(); };
+      if (k === "reports") loadReports(); else if (k === "demo") { S.demoSites = null; loadDemo(); if (S.res) plan(); } else loadLayers(); };
   });
 }
 let layerSeq = 0;
@@ -654,20 +683,36 @@ function hotPopup(h) {
 // ================================================================== demo incidents (research dataset, simulated)
 let demoData = null;
 const DLEVEL = { high: "#991b1b", medium: "#dc2626", low: "#f87171" };
-async function loadDemo() {
+async function ensureDataset() { demoData = demoData || await (await fetch("/api/demo-incidents")).json(); return demoData; }
+function drawDemoSites() {
+  if (!S.layers.demo || !S.demoSites) { S.map.remove("demo-sites"); return; }
+  S.map.dots("demo-sites", S.demoSites, { color: s => DLEVEL[s.level], radius: s => 5 + 2.3 * Math.log2(s.n + 1), opacity: 0.8, stroke: 2,
+    popup: s => `<div class="pop"><b style="color:#991b1b">Incident site · ${s.n} incident${s.n > 1 ? "s" : ""} (demo)</b>
+      <small>${esc(s.name || "")} · risk ${(+s.risk).toFixed(1)} (${esc(s.level)})</small>
+      <ul>${Object.entries(s.types || {}).map(([t, n]) => `<li>${esc(t)}: ${n}</li>`).join("")}</ul>
+      ${(s.incidents || []).length ? `<small>Top: ${s.incidents.slice(0, 2).map(i => `${esc(i.type)} (model confidence ${Math.round(i.confidence * 100)}%)`).join("; ")}</small><br>` : ""}
+      <small><b>Simulated:</b> a record from the research dataset assigned to this street for the demo. Not a real event.</small></div>` });
+}
+async function assignAround(p) {
+  if (!S.layers.demo) return;
+  try {
+    await ensureDataset();
+    const r = await fetch(`/api/streets?lat=${p.lat}&lng=${p.lng}&r=1000`), d = await r.json(); if (!r.ok) throw new Error(d.detail);
+    if (!S.layers.demo || S.res) return;
+    S.demoSites = PedSafeAssign.around(demoData.sites, p, d.points); drawDemoSites();
+    toast(`${S.demoSites.length} demo incident sites assigned to streets near here (simulated).`);
+  } catch (e) { toast("Couldn't load streets here to place demo incidents. Try again in a moment."); }
+}
+async function loadDemo(skipAround) {
   $("demoBanner").classList.toggle("hidden", !S.layers.demo);
   document.querySelectorAll('.lchip[data-l="demo"]').forEach(b => b.setAttribute("aria-pressed", !!S.layers.demo));
-  if (!S.layers.demo) { S.map.remove("demo-sites"); return; }
-  try { demoData = demoData || await (await fetch("/api/demo-incidents")).json(); } catch (e) { toast("Couldn't load the demo dataset."); return; }
-  S.map.dots("demo-sites", demoData.sites, { color: s => DLEVEL[s.level], radius: s => 5 + 2.3 * Math.log2(s.n + 1), opacity: 0.8, stroke: 2,
-    popup: s => `<div class="pop"><b style="color:#991b1b">Incident site · ${s.n} incident${s.n > 1 ? "s" : ""} (demo)</b>
-      <small>${esc(s.name)} · risk ${s.risk.toFixed(1)} (${s.level})</small>
-      <ul>${Object.entries(s.types).map(([t, n]) => `<li>${esc(t)}: ${n}</li>`).join("")}</ul>
-      <small>Top: ${s.incidents.slice(0, 2).map(i => `${esc(i.type)} (model confidence ${Math.round(i.confidence * 100)}%, clip ${esc(i.video)})`).join("; ")}</small><br>
-      <small><b>Simulated:</b> research-model detections on UCF-Crime videos assigned to this real camera position. Not a real event.</small></div>` });
+  if (!S.layers.demo) { S.demoSites = null; S.map.remove("demo-sites"); return; }
+  if (S.demoSites) return drawDemoSites();
+  if (!skipAround && !S.res) assignAround(S.from || S.me || S.map.getCenter());
 }
 async function runDemo() {
-  S.layers.demo = true; await loadDemo();
+  const btn = $("runDemo"); if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Starting demo…'; }
+  S.layers.demo = true; S.demoSites = null; S.res = null; await loadDemo(true);
   const d = new Date(); d.setHours(22, 0, 0, 0); const v = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   $("whenInput").value = v; S.when = v; $("whenLbl").textContent = "Leaving 10:00 PM (demo)"; $("whenBtn").classList.add("on");
   S.from = { lat: 12.96919, lng: 77.61826, name: "Demo start" }; $("from").value = S.from.name;
@@ -685,12 +730,12 @@ function howItWorks() {
     <li><b>Street evidence every 20 m.</b> Nine factors from OpenStreetMap: lighting, footpath, people around (open shops at this hour), openness, traffic safety, CCTV, police, 24×7 help, transit. Night and day use different weights.</li>
     <li><b>Incident risk field.</b> Each incident site spreads risk around it: severity of the crime × model confidence, fading with distance (Gaussian, σ = 120 m).</li>
     <li><b>Route score.</b> Average of the per-point safety along the route, minus the incident penalty and nearby community reports.</li>
-    <li><b>Choose and explain.</b> Safest route within a detour budget (35%, or 50% when incidents are on) vs the fastest one, with the reasons in plain words. Hotspots on the map use the same evidence.</li>
+    <li><b>Choose and explain.</b> Safest route within a detour budget (35% or 300 m, whichever is more; 50% or 1 km when incidents are on) vs the fastest one, with the reasons in plain words. Hotspots on the map use the same evidence.</li>
    </ol>
-   <div class="formula">point safety  s = Σ wₖ·fₖ  (unknown fₖ = 0.5)<br>incident field E(p) = Σ riskᵢ · exp(−dᵢ² / 2σ²)<br>penalty       = 0.6 · (1 − e^(−E/2))<br>route score   = mean over route of max(0, s − penalty − reports)</div>
+   <div class="formula">point safety  s = Σ wₖ·fₖ  (unknown fₖ = 0.5)<br>incident field E(p) = Σ riskᵢ · exp(−dᵢ² / 2σ²)<br>penalty       = 0.6 · (1 − e^(−E/2))<br>route score   = mean over route of (s − reports) · (1 − penalty)</div>
    <h3>Demo incident data</h3>
-   <p class="sub">${m ? `${m.n_detections.toLocaleString()} detections from the project's 3D-CNN on UCF-Crime test videos, grouped into ${m.n_incidents} incidents at ${m.n_sites} of ${m.n_cameras} real Bengaluru camera positions (${esc(m.area)}).` : "Detections from the project's 3D-CNN on UCF-Crime test videos, assigned to real Bengaluru camera positions."}
-   Videos were <b>assigned</b> to cameras for the experiment, so these incidents are <b>simulated</b>. The method is what matters: plug in real geocoded incident data and it works unchanged.</p>
+   <p class="sub">${m ? `${m.n_detections.toLocaleString()} detections from the project's 3D-CNN on UCF-Crime test videos, grouped into ${m.n_incidents} incidents (${m.n_sites} site records).` : "Detections from the project's 3D-CNN on UCF-Crime test videos."}
+   For the demo these records are <b>assigned to real streets near the place you select</b>: around a selected point, or along the route corridor once you plan a walk (denser near the direct line, never at your start or destination, at least 120 m apart, highest-risk records at the busiest spots, same layout every time for the same trip). They are <b>simulated</b>. Plug in real geocoded incident data and the same scoring works unchanged.</p>
    <p class="note">Hotspot dots (red/orange) come only from known street evidence; incident sites (dark red circles, size = number of incidents) appear only when “Demo incidents” is on.</p>
    <button class="btn block" id="cl">Close</button>`);
   $("cl").onclick = closeOverlay;

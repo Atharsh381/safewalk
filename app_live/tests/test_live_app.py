@@ -144,3 +144,44 @@ def test_hotspots_need_known_evidence():
 def test_hotspots_endpoint_zoom_guard():
     r = c.get("/api/hotspots", params={"s": 12.9, "w": 77.5, "n": 13.0, "e": 77.7}).json()
     assert r["zoom_in"] is True
+
+
+def test_quick_phase_and_range_limit():
+    q = c.post("/api/route?phase=quick", json={"origin": {"lat": 12.9756, "lng": 77.6066}, "destination": {"lat": 12.9763, "lng": 77.5929}})
+    assert q.status_code == 200 and q.json()["phase"] == "quick" and q.json()["routes"][0]["safety"] is None
+    far = c.post("/api/route", json={"origin": {"lat": 12.97, "lng": 77.59}, "destination": {"lat": 13.07, "lng": 77.59}})
+    assert far.status_code == 400 and "10 km" in far.json()["detail"]
+
+
+def test_client_assigned_incidents_drive_scoring():
+    body = {"origin": {"lat": 12.9756, "lng": 77.6066}, "destination": {"lat": 12.9763, "lng": 77.5929}, "when": "2026-12-12T22:00:00"}
+    base = c.post("/api/route", json=body).json()
+    path = base["routes"][-1]["coords"]
+    mid = path[len(path) // 2]
+    sites = [{"id": "D1", "lat": mid[0], "lng": mid[1], "risk": 30, "n": 50, "level": "high"}]
+    r = c.post("/api/route", json=dict(body, incidents=sites)).json()
+    assert all(x["safety"]["incidents"] is not None for x in r["routes"])
+    assert max(x["safety"]["incidents"]["count"] for x in r["routes"]) == 50
+    assert "assigned" in r["provenance"]["demo"]
+
+
+def test_streets_endpoint_returns_points():
+    d = c.get("/api/streets", params={"lat": 12.9758, "lng": 77.6000, "r": 1000}).json()
+    assert len(d["points"]) > 5
+
+
+import shutil as _sh, subprocess as _sp  # noqa: E402
+
+
+def test_assignment_is_deterministic_and_spaced():
+    if _sh.which("node") is None:
+        return
+    js = Path(__file__).resolve().parents[1] / "static" / "assign.js"
+    data = Path(__file__).resolve().parents[1] / "static" / "demo_incidents.json"
+    script = f"""global.window={{}};const A=require({json.dumps(str(js))});const d=require({json.dumps(str(data))}).sites;
+const pts=[];for(let i=0;i<50;i++)for(let j=0;j<50;j++)pts.push([12.97+(i-25)*0.0003,77.6+(j-25)*0.0003]);
+const a=A.around(d,{{lat:12.97,lng:77.6}},pts),b=A.around(d,{{lat:12.97,lng:77.6}},pts);
+let m=1e9;for(const x of a)for(const y of a)if(x!==y)m=Math.min(m,Math.hypot((x.lat-y.lat)*111000,(x.lng-y.lng)*108500));
+console.log(JSON.stringify({{n:a.length,same:JSON.stringify(a)===JSON.stringify(b),minsep:m,top:a[0].risk>=a[a.length-1].risk}}));"""
+    r = json.loads(_sp.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert r["n"] >= 10 and r["same"] and r["minsep"] >= 115 and r["top"]
