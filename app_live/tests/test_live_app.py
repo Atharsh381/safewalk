@@ -185,3 +185,26 @@ let m=1e9;for(const x of a)for(const y of a)if(x!==y)m=Math.min(m,Math.hypot((x.
 console.log(JSON.stringify({{n:a.length,same:JSON.stringify(a)===JSON.stringify(b),minsep:m,top:a[0].risk>=a[a.length-1].risk}}));"""
     r = json.loads(_sp.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
     assert r["n"] >= 10 and r["same"] and r["minsep"] >= 115 and r["top"]
+
+
+def test_safest_route_goes_around_risk_spots():
+    """High-risk sites on the fastest route: the safest route must walk around every avoidable one (go-around
+    search), and must report honestly any spot no street can avoid within the detour limit."""
+    from app_live.offline_router import graph
+    a, b = (12.9756, 77.6066), (12.9763, 77.5929)
+    fast = graph().routes(a, b, k=1)[0]["coords"]
+    n = len(fast)
+    site = lambda i, f: {"id": f"t{i}", "lat": fast[int(n * f)][0], "lng": fast[int(n * f)][1], "risk": 20, "n": 30, "level": "high"}
+    body = {"origin": {"lat": a[0], "lng": a[1]}, "destination": {"lat": b[0], "lng": b[1]}}
+    # avoidable: two sites mid-route
+    r = c.post("/api/route", json=dict(body, incidents=[site(1, 0.5), site(2, 0.65)])).json()
+    safest, fastest = r["routes"][0], min(r["routes"], key=lambda x: x["distance"])
+    assert safest["label"] == "Safest" and safest["safety"]["incidents"]["high"] == 0
+    assert safest["still_passes"] == {"incidents": 0, "hotspots": 0}
+    assert fastest["safety"]["incidents"]["high"] == 2
+    # adding a site at a near-bottleneck: fewest possible, and the unavoidable one is reported
+    r = c.post("/api/route", json=dict(body, incidents=[site(0, 0.35), site(1, 0.5), site(2, 0.65)])).json()
+    safest, fastest = r["routes"][0], min(r["routes"], key=lambda x: x["distance"])
+    assert safest["safety"]["incidents"]["high"] < fastest["safety"]["incidents"]["high"]
+    assert safest["still_passes"]["incidents"] == safest["safety"]["incidents"]["high"]
+    assert safest["distance"] - fastest["distance"] <= 1000

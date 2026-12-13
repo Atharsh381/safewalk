@@ -130,6 +130,7 @@ def _pip(x: float, y: float, poly: List[Tuple[float, float]]) -> bool:
 class Features:
     def __init__(self, overpass: dict, proj: Proj):
         self.proj = proj
+        self.raw = list(overpass.get("elements", []))   # kept so more streets can be merged in (go-around routes)
         self.ways, self.lamps, self.pois = GridIndex(40), GridIndex(40), GridIndex(60)
         self.transit, self.cctv, self.help = GridIndex(100), GridIndex(60), GridIndex(100)
         self.police: List[Tuple[float, float, dict]] = []
@@ -321,6 +322,31 @@ def incident_field(sites: list, proj: Proj, sigma: float = 120.0):
     return E
 
 
+PASS_M = 60.0     # a route "passes through" an incident site if it comes within 60 m (about one block)
+
+
+def is_hot(s: dict) -> bool:
+    """Same rule as the map's risk hotspots: low score AND known negative evidence (or a community report)."""
+    strong = [r for r in s["neg"] if not r.startswith("No shops")]
+    return bool(strong or s["report_ids"]) and s["base"] < 0.5
+
+
+def route_hotspots(rows: list) -> list:
+    """Risk hotspots the route walks through: consecutive flagged samples merged into one spot (its worst point)."""
+    out, cur = [], None
+    for r in rows:
+        if is_hot(r):
+            if cur is None or r["base"] < cur["base"]:
+                cur = r
+        elif cur is not None:
+            out.append(cur); cur = None
+    if cur is not None:
+        out.append(cur)
+    return [{"lat": round(r["p"][0], 6), "lng": round(r["p"][1], 6), "at_m": round(r["d"]),
+             "level": "high" if r["base"] < 0.35 else "medium",
+             "reasons": [n for n in r["neg"] if not n.startswith("No shops")] or ["Community report (unverified)"]} for r in out]
+
+
 def incident_penalty(e: float) -> float:
     return 0.6 * (1 - math.exp(-e / 2))
 
@@ -336,7 +362,8 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
         x, y = pr.xy(p)
         s = sample_factors(F, x, y, when, reps)
         s["inc"] = E(x, y) if E else 0.0
-        s["score"] = score_sample(s) * (1 - incident_penalty(s["inc"])); s["d"], s["w"], s["p"] = d, w, p   # proportional: never floors at 0
+        s["base"] = score_sample(s)
+        s["score"] = s["base"] * (1 - incident_penalty(s["inc"])); s["d"], s["w"], s["p"] = d, w, p   # proportional: never floors at 0
         rows.append(s)
     L = sum(r["w"] for r in rows) or 1.0
     avg = lambda k: sum(r["w"] * (r["f"][k] if r["f"][k] is not None else 0) for r in rows) / L
@@ -381,12 +408,14 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
         for st in incidents:
             sx, sy = pr.xy((st["lat"], st["lng"]))
             dmin = min(math.hypot(sx - pr.xy(r["p"])[0], sy - pr.xy(r["p"])[1]) for r in rows)
-            if dmin <= 100:
+            if dmin <= PASS_M:
                 passed.append({"id": st["id"], "n": st["n"], "level": st["level"], "lat": st["lat"], "lng": st["lng"],
                                "at_m": round(min(rows, key=lambda r: math.hypot(sx - pr.xy(r["p"])[0], sy - pr.xy(r["p"])[1]))["d"])})
         passed.sort(key=lambda q: q["at_m"])
+    hot = route_hotspots(rows)
     return {
         "score": round(100 * sum(r["w"] * r["score"] for r in rows) / L),
+        "hotspots": hot, "hotspots_high": sum(h["level"] == "high" for h in hot),
         "incidents": {"sites": passed, "count": sum(q["n"] for q in passed), "high": sum(q["level"] == "high" for q in passed),
                       "exposure": round(sum(r["w"] * r["inc"] for r in rows) / 1000, 2)} if incidents else None,
         "factors": {k: round(100 * avg(k)) for k in FACTORS},

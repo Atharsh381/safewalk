@@ -15,7 +15,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -220,6 +220,81 @@ def _candidates(a, b, sites=None) -> tuple:
     return keep, router
 
 
+def _via_route(points) -> List[dict]:
+    """One walking route through waypoints: OSRM, or the offline graph when OSRM is unreachable."""
+    try:
+        return sources.osrm_routes(list(points), False)
+    except sources.SourceError:
+        g = graph()
+        if g and all(g.covers(p) for p in points):
+            r = g.via(points)
+            return [r] if r else []
+        return []
+
+
+def _blockers(item) -> List[dict]:
+    """Spots the route walks through that a safer route should go around: demo incident sites (high/medium)
+    first, by risk, then high-level risk hotspots from street data."""
+    s = item["safety"] or {}
+    inc = [dict(q, kind="incident") for q in ((s.get("incidents") or {}).get("sites") or []) if q["level"] != "low"]
+    inc.sort(key=lambda q: (q["level"] != "high", -q["n"]))
+    hot = [dict(h, kind="hotspot") for h in (s.get("hotspots") or []) if h["level"] == "high"]
+    return inc + hot
+
+
+GO_AROUND = ((120, 250), "ring150", "ring300", (500,))   # per attempt at the same spot: sideways offsets (m) or a ring
+GO_ROUNDS = 4
+
+
+def _avoid_around(coords, spots, pr, offsets=(250,)) -> List[list]:
+    """Waypoint lists for go-around routes: beside each spot, perpendicular to the route's direction there
+    (both sides, each offset), plus one route that sidesteps ALL the spots on the same side."""
+    xy = [pr.xy(p) for p in coords]
+    cum = [0.0]
+    for k in range(1, len(xy)):
+        cum.append(cum[-1] + math.hypot(xy[k][0] - xy[k - 1][0], xy[k][1] - xy[k - 1][1]))
+
+    def anchor(at):   # a point of this route at distance `at`: keeps the rest of the route as it is
+        if at < 150 or at > cum[-1] - 150:
+            return []
+        k = next(k for k in range(len(cum)) if cum[k] >= at)
+        return [coords[k]]
+    if isinstance(offsets, str):   # ring: 8 waypoints around the spot, direction-free (junctions, bends)
+        rad = float(offsets[4:]); out = []
+        for sp in spots:
+            sx, sy = pr.xy((sp["lat"], sp["lng"]))
+            i = min(range(len(xy)), key=lambda k: (xy[k][0] - sx) ** 2 + (xy[k][1] - sy) ** 2)
+            for t in range(8):
+                ang = t * math.pi / 4
+                out.append(anchor(cum[i] - rad - 250) + [pr.ll(sx + rad * math.cos(ang), sy + rad * math.sin(ang))] + anchor(cum[i] + rad + 250))
+        return out
+    out, side_pts = [], {(o, sd): [] for o in offsets for sd in (1, -1)}
+    for sp in spots:
+        sx, sy = pr.xy((sp["lat"], sp["lng"]))
+        i = min(range(len(xy)), key=lambda k: (xy[k][0] - sx) ** 2 + (xy[k][1] - sy) ** 2)
+        j0, j1 = max(0, i - 3), min(len(xy) - 1, i + 3)
+        dx, dy = xy[j1][0] - xy[j0][0], xy[j1][1] - xy[j0][1]
+        L = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / L, dx / L
+        tx, ty = dx / L, dy / L
+        for off in offsets:
+            for side in (1, -1):
+                v = pr.ll(sx + side * nx * off, sy + side * ny * off)
+                pre = pr.ll(sx - tx * 200 + side * nx * off, sy - ty * 200 + side * ny * off)   # leave the route BEFORE the spot
+                post = pr.ll(sx + tx * 200 + side * nx * off, sy + ty * 200 + side * ny * off)
+                out.append(anchor(cum[i] - 200 - off) + [pre, post] + anchor(cum[i] + 200 + off)); side_pts[(off, side)].append((i, v))
+    if len(spots) > 1:
+        out += [[v for _, v in sorted(pts)] for pts in side_pts.values()]
+    return out
+
+
+def _rank_key(r):
+    """Safest = walks through the fewest risk spots, then the best score, then the shortest."""
+    s = r["safety"]; inc = (s.get("incidents") or {}).get("sites") or []
+    return (sum(q["level"] == "high" for q in inc), sum(q["level"] == "medium" for q in inc),
+            s.get("hotspots_high", 0), -s["score"], r["distance"])
+
+
 def _gmaps_url(a, b, coords) -> str:
     """Google Maps walking directions that follow our route: up to 3 via-points along it."""
     L = path_length(coords)
@@ -300,23 +375,68 @@ def route(req: RouteReq, phase: str = "full"):
         if sites:
             F, scoring_error = Features({"elements": []}, Proj(a[0], a[1])), "Street data unavailable: scored on demo incidents only."
 
-    out = []
-    for i, r in enumerate(cands):
+    def make(r, i):
         item = {"id": i, "coords": [[round(p[0], 6), round(p[1], 6)] for p in r["coords"]],
                 "distance": round(r["distance"]), "duration": round(r["distance"] / 1.3),   # 4.7 km/h walking
                 "steps": r.get("steps", []), "google_maps_url": _gmaps_url(a, b, r["coords"]),
                 "offline": bool(r.get("offline"))}
         item["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None) if F else None
-        out.append(item)
+        return item
 
+    out = [make(r, i) for i, r in enumerate(cands)]
     fastest = min(out, key=lambda r: r["distance"])
+    budget = max(req.max_detour, 0.5) if sites else req.max_detour
+    extra_m = max(budget * fastest["distance"], 1000 if sites else 300)    # short walks: allow a fixed extra distance
+    rerouted = 0
+    if F and not scoring_error:
+        # Go-around search: while the best route still walks through a risk spot, ask the router for routes
+        # that pass beside those spots, score them, and re-rank. Up to 3 rounds.
+        pr = Proj(a[0], a[1])
+        attempts: Dict[tuple, int] = {}
+        for _ in range(GO_ROUNDS):
+            ok = [r for r in out if r["distance"] - fastest["distance"] <= extra_m] or [fastest]
+            best = min(ok, key=_rank_key)
+            spots = [sp for sp in _blockers(best) if attempts.get((round(sp["lat"], 4), round(sp["lng"], 4)), 0) < len(GO_AROUND)][:3]
+            if not spots:
+                break
+            vias = []
+            for sp in spots:
+                k = (round(sp["lat"], 4), round(sp["lng"], 4))
+                vias += _avoid_around(best["coords"], [sp], pr, GO_AROUND[attempts.get(k, 0)])
+                attempts[k] = attempts.get(k, 0) + 1
+            if len(spots) > 1:
+                vias += _avoid_around(best["coords"], spots, pr, (250,))[-2:]   # sidestep all of them on one side
+            jobs = [_pool.submit(_via_route, [a, *v, b]) for v in vias]
+            new = []
+            for j in jobs:
+                try:
+                    new += j.result()
+                except Exception:
+                    pass
+            new = [r for r in new if r["distance"] - fastest["distance"] <= extra_m
+                   and not any(overlap_ratio(r["coords"], k["coords"]) > 0.9 and overlap_ratio(k["coords"], r["coords"]) > 0.9 for k in out)]
+            if not new:
+                continue
+            try:
+                extra = sources.overpass_features([simplify(r["coords"], 12) for r in new], radius_m=60)
+                seen = {(e.get("type"), e.get("id")) for e in F.raw}
+                F = Features({"elements": F.raw + [e for e in extra.get("elements", []) if (e.get("type"), e.get("id")) not in seen]}, pr)
+            except sources.SourceError:
+                pass
+            rerouted += len(new)
+            for r in new:
+                out.append(make(r, len(out)))
+            for r in out[:-len(new)]:
+                r["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None)
+
     for r in out:
         r["detour"] = round(r["distance"] / fastest["distance"] - 1, 3)
     if F:
-        budget = max(req.max_detour, 0.5) if sites else req.max_detour
-        extra_m = max(budget * fastest["distance"], 1000 if sites else 300)    # short walks: allow a fixed extra distance
         ok = [r for r in out if r["distance"] - fastest["distance"] <= extra_m] or [fastest]
-        safest = max(ok, key=lambda r: (r["safety"]["score"], -((r["safety"].get("incidents") or {}).get("count", 0)), -r["distance"]))
+        safest = min(ok, key=_rank_key)
+        left = _blockers(safest)
+        safest["still_passes"] = {"incidents": sum(q["kind"] == "incident" for q in left),
+                                  "hotspots": sum(q["kind"] == "hotspot" for q in left)}
         rest = [r for r in out if r is not safest and r is not fastest]
         balanced = max(rest, key=lambda r: r["safety"]["score"] - 60 * r["detour"], default=None)
         if balanced and balanced["safety"]["score"] <= fastest["safety"]["score"]:
@@ -334,7 +454,7 @@ def route(req: RouteReq, phase: str = "full"):
         for r in order:
             r.setdefault("label", "Alternative"); r["reasons"] = []
 
-    return {"routes": order, "when": when.isoformat(), "night": 19 <= when.hour or when.hour < 6,
+    return {"routes": order, "when": when.isoformat(), "rerouted_candidates": rerouted, "night": 19 <= when.hour or when.hour < 6,
             "scoring_error": scoring_error,
             "reports_considered": len(reports),
             "provenance": {

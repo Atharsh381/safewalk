@@ -161,12 +161,21 @@
     for (const st of sites) { const [x, y] = pr.xy([st.lat, st.lng]); g.addPoint(x, y, st); }
     return (x, y) => { let t = 0; for (const [px, py, st] of g.near(x, y, r)) { const d2 = (px - x) ** 2 + (py - y) ** 2; if (d2 <= r * r) t += st.risk * Math.exp(-d2 / two); } return t; };
   }
+  const PASS_M = 60;      // a route "passes through" an incident site within 60 m (about one block)
+  const isHot = s => (s.neg.some(r => !r.startsWith("No shops")) || s.report_ids.length > 0) && s.base < 0.5;
+  function routeHotspots(rows) {           // risk hotspots the route walks through, one per consecutive run (its worst point)
+    const out = []; let cur = null;
+    for (const r of rows) { if (isHot(r)) { if (!cur || r.base < cur.base) cur = r; } else if (cur) { out.push(cur); cur = null; } }
+    if (cur) out.push(cur);
+    return out.map(r => { const rs = r.neg.filter(n => !n.startsWith("No shops"));
+      return { lat: +r.p[0].toFixed(6), lng: +r.p[1].toFixed(6), at_m: Math.round(r.d), level: r.base < 0.35 ? "high" : "medium", reasons: rs.length ? rs : ["Community report (unverified)"] }; });
+  }
   const incidentPenalty = e => 0.6 * (1 - Math.exp(-e / 2));
   function scoreSample(s) { const W = s.night ? W_NIGHT : W_DAY; let t = 0; for (const k in W) t += W[k] * (s.f[k] !== null ? s.f[k] : 0.5); return Math.max(0, Math.min(1, t - s.report_penalty)); }
   function scoreRoute(coords, F, when, reports = [], incidents = null) {
     const reps = reports.map(r => [...F.pr.xy([r.lat, r.lng]), r]), E = incidents && incidents.length ? incidentField(incidents, F.pr) : null;
     const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); s.inc = E ? E(x, y) : 0;
-      s.score = scoreSample(s) * (1 - incidentPenalty(s.inc)); s.d = d; s.w = w; s.p = p; return s; });
+      s.base = scoreSample(s); s.score = s.base * (1 - incidentPenalty(s.inc)); s.d = d; s.w = w; s.p = p; return s; });
     const L = rows.reduce((a, r) => a + r.w, 0) || 1, avg = k => rows.reduce((a, r) => a + r.w * (r.f[k] !== null ? r.f[k] : 0), 0) / L;
     const known = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.w : 0), 0) / L, night = isNight(when.hour);
     const share = pred => Math.round(100 * rows.reduce((a, r) => a + (pred(r) ? r.w : 0), 0) / L);
@@ -182,11 +191,12 @@
     if (E) { const passed = [];
       for (const st of incidents) { const [sx, sy] = F.pr.xy([st.lat, st.lng]); let dmin = Infinity, at = 0;
         for (const r of rows) { const [rx, ry] = F.pr.xy(r.p), d = Math.hypot(sx - rx, sy - ry); if (d < dmin) { dmin = d; at = r.d; } }
-        if (dmin <= 100) passed.push({ id: st.id, n: st.n, level: st.level, lat: st.lat, lng: st.lng, at_m: Math.round(at) }); }
+        if (dmin <= PASS_M) passed.push({ id: st.id, n: st.n, level: st.level, lat: st.lat, lng: st.lng, at_m: Math.round(at) }); }
       passed.sort((a, b) => a.at_m - b.at_m);
       inc = { sites: passed, count: passed.reduce((a, q) => a + q.n, 0), high: passed.filter(q => q.level === "high").length,
         exposure: Math.round(rows.reduce((a, r) => a + r.w * r.inc, 0) / 1000 * 100) / 100 }; }
-    return { score: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L), incidents: inc,
+    const hot = routeHotspots(rows);
+    return { score: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L), hotspots: hot, hotspots_high: hot.filter(h => h.level === "high").length, incidents: inc,
       factors: Object.fromEntries(FACTORS.map(k => [k, Math.round(100 * avg(k))])),
       coverage: { light: Math.round(100 * known("light")), walk: Math.round(100 * known("walk")), traffic: Math.round(100 * known("traffic")) },
       dark_stretches: dark, isolated_stretches: isolated, unsafe_stretches: unsafe, reports_on_route: [...new Set(rows.flatMap(r => r.report_ids))].sort((a, b) => a - b),
@@ -284,6 +294,37 @@
     return (items || []).slice(0, 150).map(s => ({ id: String(s.id || "").slice(0, 40), lat: +s.lat, lng: +s.lng, risk: Math.max(0, Math.min(50, +s.risk || 0)),
       n: Math.trunc(+s.n || 1), level: ["high", "medium", "low"].includes(s.level) ? s.level : "low" })).filter(s => isFinite(s.lat) && isFinite(s.lng));
   }
+  async function viaRoute(pts) { try { return await osrm(pts, false); } catch (e) { return []; } }
+  function blockers(item) {              // spots a safer route should go around: demo sites (high/medium) by risk, then high hotspots
+    const s = item.safety || {}, inc = ((s.incidents || {}).sites || []).filter(q => q.level !== "low").map(q => ({ ...q, kind: "incident" }));
+    inc.sort((p, q) => (p.level !== "high") - (q.level !== "high") || q.n - p.n);
+    return inc.concat((s.hotspots || []).filter(h => h.level === "high").map(h => ({ ...h, kind: "hotspot" })));
+  }
+  const GO_AROUND = [[120, 250], "ring150", "ring300", [500]];   // per attempt at the same spot: sideways offsets (m) or a ring
+  function avoidAround(coords, spots, pr, offsets = [250]) {   // waypoint lists: beside each spot + one sidestepping all on one side
+    const xy = coords.map(p => pr.xy(p)), out = [], sides = new Map(), cum = [0];
+    for (let k = 1; k < xy.length; k++) cum.push(cum[k - 1] + Math.hypot(xy[k][0] - xy[k - 1][0], xy[k][1] - xy[k - 1][1]));
+    const anchor = at => at < 150 || at > cum[cum.length - 1] - 150 ? [] : [coords[cum.findIndex(c => c >= at)]];   // keeps the rest of the route
+    const nearest = (sx, sy) => { let i = 0, bd = Infinity; xy.forEach(([x, y], k) => { const d = (x - sx) ** 2 + (y - sy) ** 2; if (d < bd) { bd = d; i = k; } }); return i; };
+    if (typeof offsets === "string") { const rad = +offsets.slice(4);   // ring: 8 waypoints around the spot, direction-free (junctions, bends)
+      for (const sp of spots) { const [sx, sy] = pr.xy([sp.lat, sp.lng]), i = nearest(sx, sy);
+        for (let t = 0; t < 8; t++) { const ang = t * Math.PI / 4; out.push(anchor(cum[i] - rad - 250).concat([pr.ll(sx + rad * Math.cos(ang), sy + rad * Math.sin(ang))], anchor(cum[i] + rad + 250))); } }
+      return out; }
+    for (const sp of spots) { const [sx, sy] = pr.xy([sp.lat, sp.lng]); let i = 0, bd = Infinity;
+      xy.forEach(([x, y], k) => { const d = (x - sx) ** 2 + (y - sy) ** 2; if (d < bd) { bd = d; i = k; } });
+      const j0 = Math.max(0, i - 3), j1 = Math.min(xy.length - 1, i + 3), dx = xy[j1][0] - xy[j0][0], dy = xy[j1][1] - xy[j0][1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const tx = dx / L, ty = dy / L;
+      for (const off of offsets) for (const side of [1, -1]) { const v = pr.ll(sx + side * nx * off, sy + side * ny * off), k = off + ":" + side;
+        out.push(anchor(cum[i] - 200 - off).concat([pr.ll(sx - tx * 200 + side * nx * off, sy - ty * 200 + side * ny * off), pr.ll(sx + tx * 200 + side * nx * off, sy + ty * 200 + side * ny * off)], anchor(cum[i] + 200 + off))); if (!sides.has(k)) sides.set(k, []); sides.get(k).push([i, v]); } }
+    if (spots.length > 1) for (const pts of sides.values()) out.push(pts.sort((p, q) => p[0] - q[0]).map(p => p[1]));
+    return out;
+  }
+  function rankKey(r) { const s = r.safety, inc = (s.incidents || {}).sites || [];
+    return [inc.filter(q => q.level === "high").length, inc.filter(q => q.level === "medium").length, s.hotspots_high || 0, -s.score, r.distance]; }
+  const lessKey = (x, y) => { const a = rankKey(x), b = rankKey(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+  const bestOf = list => list.reduce((x, y) => lessKey(y, x) ? y : x);
+  const aroundQ = rs => "[out:json][timeout:40];(" + rs.map(r => BLOCK.replaceAll("{A}", `(around:60,${simplify(r.coords, 12).map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",")})`)).join("") + ");out body geom;";
+
   async function route(body, phase) {
     const a = [body.origin.lat, body.origin.lng], b = [body.destination.lat, body.destination.lng], crow = haversine(a, b);
     if (crow < 30) return [400, { detail: "Start and destination are the same place." }];
@@ -303,21 +344,45 @@
     for (const r of routes) { if (r.distance > base * 1.8) continue;
       if (keep.some(k => overlapRatio(r.coords, k.coords) > 0.88 && overlapRatio(k.coords, r.coords) > 0.88)) continue; keep.push(r); if (keep.length >= 6) break; }
     let F = null, err = null, counts = {}, reports = [];
-    try { const q = "[out:json][timeout:40];(" + keep.map(r => BLOCK.replaceAll("{A}", `(around:60,${simplify(r.coords, 12).map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",")})`)).join("") + ");out body geom;";
-      F = Features(await overpass(q), Proj(a[0], a[1])); counts = F.counts;
+    let raw = [];
+    try { raw = (await overpass(aroundQ(keep))).elements || [];
+      F = Features({ elements: raw }, Proj(a[0], a[1])); counts = F.counts;
       if (API) { const la = keep.flatMap(r => r.coords.map(p => p[0])), lo = keep.flatMap(r => r.coords.map(p => p[1]));
         try { reports = (await (await fetch0(`${API}/api/reports?s=${Math.min(...la) - .003}&w=${Math.min(...lo) - .003}&n=${Math.max(...la) + .003}&e=${Math.max(...lo) + .003}`)).json()).reports || []; } catch (x) {} } }
     catch (e) { err = `OpenStreetMap feature service unavailable (${e.message}). Routes are shown without safety scores.`;
       if (sites.length) { F = Features({ elements: [] }, Proj(a[0], a[1])); err = "Street data unavailable: scored on demo incidents only."; } }
-    const out = keep.map((r, i) => ({ id: i, coords: r.coords.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), distance: Math.round(r.distance),
-      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports, sites.length ? sites : null) : null }));
-    const fastest = out.reduce((x, y) => x.distance <= y.distance ? x : y); out.forEach(r => r.detour = +(r.distance / fastest.distance - 1).toFixed(3));
+    const make = (r, i) => ({ id: i, coords: r.coords.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), distance: Math.round(r.distance),
+      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports, sites.length ? sites : null) : null });
+    const out = keep.map(make);
+    const fastest = out.reduce((x, y) => x.distance <= y.distance ? x : y);
+    const budget = sites.length ? Math.max(body.max_detour ?? 0.35, 0.5) : (body.max_detour ?? 0.35), extraM = Math.max(budget * fastest.distance, sites.length ? 1000 : 300);
+    const within = () => { const ok = out.filter(r => r.distance - fastest.distance <= extraM); return ok.length ? ok : [fastest]; };
+    let rerouted = 0;
+    if (F && !err) {   // go-around search: while the best route walks through a risk spot, route beside those spots and re-rank (3 rounds)
+      const pr = Proj(a[0], a[1]);
+      const tries = new Map(), tag = sp => sp.lat.toFixed(4) + "," + sp.lng.toFixed(4);
+      for (let round = 0; round < 4; round++) {
+        const best = bestOf(within()), spots = blockers(best).filter(sp => (tries.get(tag(sp)) || 0) < GO_AROUND.length).slice(0, 3);
+        if (!spots.length) break;
+        let vias = [];
+        for (const sp of spots) { const t = tries.get(tag(sp)) || 0; vias = vias.concat(avoidAround(best.coords, [sp], pr, GO_AROUND[t])); tries.set(tag(sp), t + 1); }
+        if (spots.length > 1) vias = vias.concat(avoidAround(best.coords, spots, pr, [250]).slice(-2));
+        const got = (await Promise.all(vias.map(v => viaRoute([a, ...v, b])))).flat();
+        const fresh = [];
+        for (const r of got) { if (r.distance - fastest.distance > extraM) continue;
+          if (out.concat(fresh).some(k => overlapRatio(r.coords, k.coords) > 0.9 && overlapRatio(k.coords, r.coords) > 0.9)) continue; fresh.push(r); }
+        if (!fresh.length) continue;
+        try { const ids = new Set(raw.map(e => e.type + e.id)); raw = raw.concat(((await overpass(aroundQ(fresh))).elements || []).filter(e => !ids.has(e.type + e.id))); F = Features({ elements: raw }, pr); } catch (e) {}
+        rerouted += fresh.length;
+        out.forEach(r => r.safety = scoreRoute(r.coords, F, when, reports, sites.length ? sites : null));
+        fresh.forEach(r => out.push(make(r, out.length)));
+      }
+    }
+    out.forEach(r => r.detour = +(r.distance / fastest.distance - 1).toFixed(3));
     let order;
-    if (F) { const budget = sites.length ? Math.max(body.max_detour ?? 0.35, 0.5) : (body.max_detour ?? 0.35),
-        extraM = Math.max(budget * fastest.distance, sites.length ? 1000 : 300), ok = out.filter(r => r.distance - fastest.distance <= extraM); const pool = ok.length ? ok : [fastest];
-      const key = r => [r.safety.score, -(r.safety.incidents ? r.safety.incidents.count : 0), -r.distance];
-      const better = (y, x) => { const a = key(y), b = key(x); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
-      const safest = pool.reduce((x, y) => better(y, x) ? y : x);
+    if (F) {
+      const safest = bestOf(within()), left = blockers(safest);
+      safest.still_passes = { incidents: left.filter(q => q.kind === "incident").length, hotspots: left.filter(q => q.kind === "hotspot").length };
       const rest = out.filter(r => r !== safest && r !== fastest);
       let balanced = rest.length ? rest.reduce((x, y) => (y.safety.score - 60 * y.detour > x.safety.score - 60 * x.detour) ? y : x) : null;
       if (balanced && balanced.safety.score <= fastest.safety.score) balanced = null;
@@ -325,7 +390,7 @@
       out.forEach(r => r.reasons = r !== fastest ? explain(r, fastest) : []);
       order = [safest].concat(balanced ? [balanced] : [], fastest !== safest ? [fastest] : []); }
     else { fastest.label = "Fastest"; order = [fastest].concat(out.filter(r => r !== fastest).slice(0, 2)); order.forEach(r => { r.label = r.label || "Alternative"; r.reasons = []; }); }
-    return [200, { routes: order, when: when.iso, night: isNight(when.hour), scoring_error: err, reports_considered: reports.length,
+    return [200, { routes: order, rerouted_candidates: rerouted, when: when.iso, night: isNight(when.hour), scoring_error: err, reports_considered: reports.length,
       provenance: { router: "FOSSGIS OSRM (foot profile, OpenStreetMap data)", features: F ? "OpenStreetMap via Overpass API" : null, feature_counts: counts,
         reports: API ? "Community reports from PedSafe users: unverified" : "Community reports: not connected in this build", not_used: "No crime-incident records: Bengaluru police do not publish geocoded incident data.",
         demo: sites.length ? "DEMO incidents: research-model detections on UCF-Crime videos assigned to real Bengaluru camera positions. Simulated, not real events." : null } }];
@@ -400,5 +465,5 @@
     } catch (e) { res = [500, { detail: String(e.message || e) }]; }
     return new Response(JSON.stringify(res[1]), { status: res[0], headers: { "Content-Type": "application/json" } });
   };
-  window.PedSafeStatic = { scoreRoute, Features, Proj, openAt, samplePath, explain, hotspots, incidentField, avoidPoints };   // used by the parity test
+  window.PedSafeStatic = { scoreRoute, Features, Proj, openAt, samplePath, explain, hotspots, incidentField, avoidPoints, route };   // used by the parity test
 })();

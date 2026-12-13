@@ -249,6 +249,8 @@ function drawRoutes(fit) {
   else S.map.line("r-p0", r.coords, { color: "#2563eb", weight: 7, z: 7 });
   if (r.safety) r.safety.dark_stretches.forEach((d, k) => S.map.marker("r-d" + k, d, "alert", { popup: `<b>Poorly lit stretch</b><br>${d.length_m} m with no mapped street lighting.` }));
   if (r.safety && r.safety.unsafe_stretches) r.safety.unsafe_stretches.forEach((d, k) => S.map.marker("r-u" + k, d, "alert", { popup: `<b>Risky stretch</b><br>${d.length_m} m: underpass, isolated land after dark, or busy road without footpath.` }));
+  if (r.safety && r.safety.hotspots) r.safety.hotspots.forEach((h, k) => S.map.marker("r-h" + k, h, "alert", { popup: `<b>${h.level === "high" ? "High-risk" : "Risk"} hotspot on this route</b><br>${h.reasons.map(esc).join("<br>")}` }));
+  if (r.safety && r.safety.incidents && r.label && r.label.startsWith("Safest")) r.safety.incidents.sites.filter(q => q.level !== "low").forEach((q, k) => S.map.marker("r-i" + k, q, "alert", { popup: `<b>Unavoidable demo incident site</b><br>${q.n} simulated incident${q.n > 1 ? "s" : ""}: no street around it within the detour limit.` }));
   if (fit) S.map.fit(rs.flatMap(x => x.coords), padding());
 }
 function ring(score) {
@@ -264,6 +266,8 @@ function results() {
       if (s.unsafe_stretches && s.unsafe_stretches.length) tags.push(`<span class="tag bad">${s.unsafe_stretches.length} risky stretch${s.unsafe_stretches.length > 1 ? "es" : ""}</span>`);
       if (s.incidents && s.incidents.sites.length) tags.push(`<span class="tag bad">${s.incidents.sites.length} incident site${s.incidents.sites.length > 1 ? "s" : ""} · ${s.incidents.count} incidents</span>`);
       else if (s.incidents) tags.push(`<span class="tag">no incident sites</span>`);
+      if (s.hotspots && s.hotspots.length) tags.push(`<span class="tag bad">${s.hotspots.length} risk hotspot${s.hotspots.length > 1 ? "s" : ""}</span>`);
+      else if (s.hotspots) tags.push(`<span class="tag">no risk hotspots</span>`);
       if (s.reports_on_route.length) tags.push(`<span class="tag bad">${s.reports_on_route.length} report${s.reports_on_route.length > 1 ? "s" : ""}</span>`); }
     const extra = Math.round((x.duration - fast.duration) / 60);
     return `<button class="rcard" aria-pressed="${i === S.sel}" data-i="${i}">${s ? ring(s.score) : '<div class="ringS"><b>–</b></div>'}
@@ -276,6 +280,9 @@ function results() {
     .map(([k, v]) => `<div class="bar"><span>${k}</span><i><s style="width:${v}%"></s></i><em>${v}</em></div>`).join("") : "";
   const warn = [];
   if (d.scoring_error) warn.push(esc(d.scoring_error));
+  const sp = r.still_passes;
+  if (sp && (sp.incidents || sp.hotspots)) warn.push(`<b>No way around ${sp.incidents + sp.hotspots === 1 ? "one spot" : `${sp.incidents + sp.hotspots} spots`}.</b> Every street option within the detour limit passes ${[sp.incidents ? `${sp.incidents} incident site${sp.incidents > 1 ? "s" : ""}` : "", sp.hotspots ? `${sp.hotspots} high-risk hotspot${sp.hotspots > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and ")} (⚠ on the map). This route passes the fewest; stay alert there.`);
+  else if (sp && r.label === "Safest" && d.routes.some(x => x.safety && ((x.safety.incidents && x.safety.incidents.high) || x.safety.hotspots_high))) warn.push(`<b>Goes around every high-risk spot</b> on the faster routes${d.rerouted_candidates ? ` (checked ${d.rerouted_candidates} extra go-around route${d.rerouted_candidates > 1 ? "s" : ""})` : ""}.`);
   if (s && s.coverage.light < 40) warn.push(`Lighting is mapped for only ${s.coverage.light}% of this route. Unknown stretches are scored as neutral, not safe.`);
   if (s && s.unsafe_stretches && s.unsafe_stretches.length) warn.push(`${s.unsafe_stretches.length} stretch${s.unsafe_stretches.length > 1 ? "es" : ""} through an underpass, isolated land after dark, or a busy road with no footpath.`);
   if (s && s.dark_stretches.length) warn.push(`${s.dark_stretches.length} stretch${s.dark_stretches.length > 1 ? "es" : ""} with no mapped lighting (red dots). Keep to the lit side, stay alert.`);
@@ -311,7 +318,7 @@ function demoCompare(d) {
   const fi = fast.safety.incidents, si = safe.safety.incidents, extra = Math.max(0, Math.round((safe.duration - fast.duration) / 60));
   const cut = fi.count ? Math.round(100 * (1 - si.count / fi.count)) : 0;
   return `<div class="cmpbox"><div class="bad"><small>Fastest route</small><b>${fi.count}</b><small>simulated incidents at ${fi.sites.length} site${fi.sites.length !== 1 ? "s" : ""}${fi.high ? `, ${fi.high} high-risk` : ""}</small></div>
-    <div class="good"><small>${safe === fast ? "Same route" : "Safest route"}</small><b>${si.count}</b><small>${safe === fast ? "no safer alternative found" : `${cut}% fewer, +${extra} min walk`}</small></div></div>
+    <div class="good"><small>${safe === fast ? "Same route" : "Safest route"}</small><b>${si.count}</b><small>${safe === fast ? (si.count ? "no street around these spots within +1 km" : "already avoids every site") : `${cut}% fewer, +${extra} min walk`}</small></div></div>
     <p class="note" style="margin-top:6px"><b style="color:#991b1b">DEMO DATA:</b> incident counts are simulated from the research dataset, not real events. <a href="#" onclick="return false" class="howlnk">How it works</a></p>`;
 }
 function clearRoute() { document.body.classList.remove("results"); $("sheet").classList.remove("half"); S.res = null; S.map.removePrefix("r-"); S.map.remove("pTo"); S.map.remove("pFrom"); S.to = null; $("to").value = ""; }
@@ -730,7 +737,8 @@ function howItWorks() {
     <li><b>Street evidence every 20 m.</b> Nine factors from OpenStreetMap: lighting, footpath, people around (open shops at this hour), openness, traffic safety, CCTV, police, 24×7 help, transit. Night and day use different weights.</li>
     <li><b>Incident risk field.</b> Each incident site spreads risk around it: severity of the crime × model confidence, fading with distance (Gaussian, σ = 120 m).</li>
     <li><b>Route score.</b> Average of the per-point safety along the route, minus the incident penalty and nearby community reports.</li>
-    <li><b>Choose and explain.</b> Safest route within a detour budget (35% or 300 m, whichever is more; 50% or 1 km when incidents are on) vs the fastest one, with the reasons in plain words. Hotspots on the map use the same evidence.</li>
+    <li><b>Go around risk spots.</b> If the best route still passes within 60 m of a high/medium incident site or through a high-risk hotspot, PedSafe asks the router for routes that pass 230 m and 450 m to either side of that spot, scores them, and repeats (up to 3 rounds).</li>
+    <li><b>Choose and explain.</b> Within a detour budget (35% or 300 m, whichever is more; 50% or 1 km when incidents are on), the safest route is the one that walks through the fewest high-risk spots, then medium ones, then has the best score. If no street goes around a spot, the app says so and marks it ⚠. Hotspots on the map use the same evidence.</li>
    </ol>
    <div class="formula">point safety  s = Σ wₖ·fₖ  (unknown fₖ = 0.5)<br>incident field E(p) = Σ riskᵢ · exp(−dᵢ² / 2σ²)<br>penalty       = 0.6 · (1 − e^(−E/2))<br>route score   = mean over route of (s − reports) · (1 − penalty)</div>
    <h3>Demo incident data</h3>

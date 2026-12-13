@@ -69,6 +69,21 @@ class Graph:
             path.append(prev[path[-1]])
         return path[::-1]
 
+    def via(self, points) -> Optional[dict]:
+        """Shortest walking path through the given waypoints (used for 'go around this spot' candidates)."""
+        snaps = [self.snap(p) for p in points]
+        if not all(snaps):
+            return None
+        nodes: List[str] = []
+        for (u, _), (v, _) in zip(snaps, snaps[1:]):
+            p = self._dijkstra(u, v, {}) if u != v else [u]
+            if not p:
+                return None
+            nodes += p if not nodes else p[1:]
+        coords = [tuple(points[0])] + [self.ll[n] for n in nodes] + [tuple(points[-1])]
+        dist = sum(haversine(coords[i], coords[i + 1]) for i in range(len(coords) - 1))
+        return {"coords": coords, "distance": dist, "duration": dist / 1.3, "steps": [], "offline": True}
+
     def routes(self, a, b, k: int = 4, risk=None) -> List[dict]:
         """k alternatives by the penalty method; with `risk` (a function x,y -> incident field) the first
         alternative is risk-weighted so a route around incident sites is always among the candidates."""

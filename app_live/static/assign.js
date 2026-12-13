@@ -8,7 +8,7 @@
        denser close to it.
      - alongRoutes(dataset, routes, a, b): sites placed on street points of the candidate walking routes,
        denser along the direct start->destination corridor (where incidents on busy through-streets cluster),
-       never within 200 m of the start or destination.
+       weighted toward the fastest (busiest) route and never within 200 m of the start or destination.
 
    Placement is deterministic (seeded by the rounded coordinates), keeps sites >= 120 m apart, and gives the
    highest-risk records to the highest-weight positions. Coordinates are [lat, lng]. */
@@ -60,10 +60,12 @@ window.PedSafeAssign = (function () {
   function alongRoutes(dataset, routes, a, b) {
     const xy = proj(a.lat, a.lng), B = xy([b.lat, b.lng]), L2 = B[0] ** 2 + B[1] ** 2 || 1, L = Math.sqrt(L2);
     const cands = thin(routes.flatMap(r => r.coords), xy);
+    const main = new Set(thin(routes[0] ? routes[0].coords : [], xy).map(p => xy(p).map(v => Math.round(v / 40)).join(",")));
     const weights = cands.map(p => { const [x, y] = xy(p), t = (x * B[0] + y * B[1]) / L2, d = Math.abs(x * B[1] - y * B[0]) / L,
       fromEnds = Math.min(Math.hypot(x, y), Math.hypot(x - B[0], y - B[1]));
       if (fromEnds < 200) return 0;                                   // nobody can avoid an incident at their own doorstep
-      return Math.exp(-((d / 180) ** 2)) * (t > 0.08 && t < 0.92 ? 1 : 0.15) + 0.02; });
+      const onMain = main.has([x, y].map(v => Math.round(v / 40)).join(",")) ? 1 : 0.35;   // busiest (fastest) route carries most
+      return (Math.exp(-((d / 180) ** 2)) * (t > 0.08 && t < 0.92 ? 1 : 0.15) + 0.02) * onMain; });
     const k = Math.max(6, Math.min(30, Math.round(L / 1000 * 5)));
     return build(dataset, cands, weights, Math.min(k, cands.length),
       `rt:${a.lat.toFixed(3)},${a.lng.toFixed(3)}>${b.lat.toFixed(3)},${b.lng.toFixed(3)}`, xy, "along the route corridor");
