@@ -162,3 +162,8 @@ h3 .conf{margin-left:6px}
 .dbars s{display:block;height:100%;border-radius:3px}.dbars em{font-style:normal;text-align:right;color:#374151;font-weight:600}
 
 .cmpbox b .of{font-size:13px;font-weight:600;opacity:.7;margin-left:2px}
+
+.cmpbox .of{font-size:14px;font-weight:600;opacity:.7;margin-left:1px}
+.cmpbox small.what{margin:-2px 0 4px;opacity:.8}
+.cmpbox b.n{display:inline;font-size:inherit}
+.cmpbox div > small{display:block;line-height:1.35}.cmpbox div > small + small{margin-top:3px}
