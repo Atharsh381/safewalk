@@ -1,0 +1,177 @@
+{
+ "source": "Streetception perceived-safety ratings (Milias et al., AGILE 2023; zenodo 7712811; MIT)",
+ "n_streets": 751,
+ "n_ratings": 7985,
+ "factors": [
+  "light",
+  "walk",
+  "people",
+  "open",
+  "traffic"
+ ],
+ "cv": {
+  "folds": 5,
+  "repeats": 5,
+  "results": {
+   "paired_vs_expert": {
+    "nnls": {
+     "r2_gain_mean": 0.0086,
+     "r2_gain_sd": 0.0222,
+     "folds_better": 17,
+     "folds": 25,
+     "t": 1.93
+    },
+    "blend": {
+     "r2_gain_mean": 0.0096,
+     "r2_gain_sd": 0.0097,
+     "folds_better": 20,
+     "folds": 25,
+     "t": 4.97
+    },
+    "mlp": {
+     "r2_gain_mean": -0.0183,
+     "r2_gain_sd": 0.0693,
+     "folds_better": 14,
+     "folds": 25,
+     "t": -1.32
+    }
+   },
+   "mean": {
+    "rmse": {
+     "mean": 0.1252,
+     "sd": 0.0065
+    },
+    "mae": {
+     "mean": 0.0988,
+     "sd": 0.0054
+    },
+    "r2": {
+     "mean": -0.0048,
+     "sd": 0.0058
+    },
+    "spearman": {
+     "mean": 0.0222,
+     "sd": 0.0894
+    }
+   },
+   "expert": {
+    "rmse": {
+     "mean": 0.1096,
+     "sd": 0.0059
+    },
+    "mae": {
+     "mean": 0.0871,
+     "sd": 0.0049
+    },
+    "r2": {
+     "mean": 0.2279,
+     "sd": 0.0636
+    },
+    "spearman": {
+     "mean": 0.4329,
+     "sd": 0.0517
+    }
+   },
+   "nnls": {
+    "rmse": {
+     "mean": 0.109,
+     "sd": 0.0057
+    },
+    "mae": {
+     "mean": 0.0867,
+     "sd": 0.0047
+    },
+    "r2": {
+     "mean": 0.2364,
+     "sd": 0.0612
+    },
+    "spearman": {
+     "mean": 0.4397,
+     "sd": 0.0516
+    }
+   },
+   "blend": {
+    "rmse": {
+     "mean": 0.1089,
+     "sd": 0.0058
+    },
+    "mae": {
+     "mean": 0.0866,
+     "sd": 0.0048
+    },
+    "r2": {
+     "mean": 0.2375,
+     "sd": 0.0624
+    },
+    "spearman": {
+     "mean": 0.4387,
+     "sd": 0.0509
+    }
+   },
+   "mlp": {
+    "rmse": {
+     "mean": 0.1106,
+     "sd": 0.0059
+    },
+    "mae": {
+     "mean": 0.087,
+     "sd": 0.0051
+    },
+    "r2": {
+     "mean": 0.2096,
+     "sd": 0.0948
+    },
+    "spearman": {
+     "mean": 0.4329,
+     "sd": 0.0673
+    }
+   }
+  }
+ },
+ "shares": {
+  "expert": {
+   "light": 0.3333,
+   "walk": 0.1333,
+   "people": 0.2667,
+   "open": 0.16,
+   "traffic": 0.1067
+  },
+  "learned_nnls": {
+   "light": 0.1954,
+   "walk": 0.0766,
+   "people": 0.3491,
+   "open": 0.2398,
+   "traffic": 0.1392
+  },
+  "blend": {
+   "light": 0.2644,
+   "walk": 0.1049,
+   "people": 0.3079,
+   "open": 0.1999,
+   "traffic": 0.1229
+  }
+ },
+ "weights_day": {
+  "light": 0.03,
+  "walk": 0.0913,
+  "people": 0.2679,
+  "open": 0.1739,
+  "traffic": 0.1069,
+  "cctv": 0.08,
+  "police": 0.1,
+  "help247": 0.05,
+  "transit": 0.1
+ },
+ "weights_night": {
+  "light": 0.1983,
+  "walk": 0.0787,
+  "people": 0.2309,
+  "open": 0.1499,
+  "traffic": 0.0922,
+  "cctv": 0.08,
+  "police": 0.07,
+  "help247": 0.05,
+  "transit": 0.05
+ },
+ "note": "Factor values come from coding the raters' written reasons, so this measures which factors people cite as driving their safety judgement. It is not yet a validation of map-derived scores."
+}

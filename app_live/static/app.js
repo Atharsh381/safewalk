@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("ps_" + k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("ps_" + k, JSON.stringify(v)); } catch (e) {} } };
-const S = { cfg: null, map: null, me: null, from: null, to: null, when: null, res: null, sel: 0, nav: null, share: null,
+const S = { skipAsk: new Set(), cfg: null, map: null, me: null, from: null, to: null, when: null, res: null, sel: 0, nav: null, share: null,
   pick: null, reports: {}, showReports: true, layers: Object.assign({ hot: true, reports: true, lights: false, help: false, cctv: false }, store.get("layers", {}), { demo: false }), checkin: null, settings: store.get("settings", { myName: "", caller: "Amma" }),
   contacts: store.get("contacts", []) };
 const STATIC = !!window.PEDSAFE_STATIC;   // GitHub Pages build: no server (no shared reports / live links)
@@ -206,7 +206,7 @@ async function plan() {
     <div style="height:6px;background:var(--soft);border-radius:3px;margin-top:16px;overflow:hidden"><i style="display:block;height:100%;width:40%;background:var(--brand);animation:ld 1.1s infinite ease-in-out"></i></div>`);
   S.map.marker("pFrom", from, "start"); S.map.marker("pTo", S.to, "end");
   if (S.layers.demo) { S.audits = null; S.map.remove("demo-audits"); }    // re-placed along the routes below
-  const base = { origin: from, destination: S.to, when: S.when, max_detour: 0.35, demo: !!S.layers.demo };
+  const base = { origin: from, destination: S.to, when: S.when, max_detour: 0.35, demo: !!S.layers.demo, observations: obsList() };
   const post = (q, body) => fetch("/api/route" + q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.detail || "Routing failed"); return d; });
   const fullFirst = S.layers.demo ? null : post("", base).catch(() => null);   // start scoring early when no demo assignment is needed
@@ -270,6 +270,10 @@ function drawRoutes(fit) {
   if (r.safety && r.safety.hotspots) r.safety.hotspots.forEach((h, k) => S.map.marker("r-h" + k, h, "alert", { popup: `<b>${h.level === "high" ? "High-risk" : "Risk"} hotspot on this route</b><br>${h.reasons.map(esc).join("<br>")}` }));
   if (r.safety && r.safety.incidents && r.label && r.label.startsWith("Safest")) r.safety.incidents.sites.filter(q => q.level !== "low").forEach((q, k) => S.map.marker("r-i" + k, q, "alert", { popup: `<b>Unavoidable demo incident site</b><br>${q.n} simulated incident${q.n > 1 ? "s" : ""}: no street around it within the detour limit.` }));
   if (S.audits) drawAudits();                                  // audit points stay visible on top of the route lines
+  const asks = !S.res.quick && S.sel === 0 ? (rs[0].ask || []).filter(q => !S.skipAsk.has(askKey(q))).slice(0, 2) : [];
+  if (asks.length) S.map.dots("ask-pts", asks, { color: () => "#2563eb", radius: () => 8, opacity: 1, stroke: 3, above: true,
+    popup: q => `<div class="pop"><b style="color:#2563eb">${esc(q.question)}</b><small>${esc(q.effect)}</small><br><small>Answer in the panel below.</small></div>` });
+  else S.map.remove("ask-pts");
   if (fit) S.map.fit(rs.flatMap(x => x.coords), padding());
 }
 // ================================================================== safety dashboard
@@ -283,13 +287,45 @@ function dashboard(s, title, extra = "") {
     <div class="dtiles"><div><b>${s.score_mean}</b><small>average</small></div><div><b>${s.score_worst20}</b><small>worst 20%</small></div>${extra}</div>
     ${dashBars(s.factors)}</div>`;
 }
+// ---- decision-aware questions: the walker's own answers, kept only on this device (90 days)
+const OBS_DAYS = 90;
+function obsList() { const cut = Date.now() - OBS_DAYS * 864e5; return (store.get("obs", []) || []).filter(o => o.t > cut); }
+function answerAsk(q, value) {
+  const t = Date.now(), list = obsList().filter(o => !(o.factor === q.factor && q.points.some(p => dist(p, [o.lat, o.lng]) < 30)));
+  q.points.forEach((p, i) => list.push({ id: `u${t}_${i}`, lat: p[0], lng: p[1], factor: q.factor, value, t }));
+  store.set("obs", list.slice(-300));
+  toast("Thanks! Re-checking the routes with your answer…");
+  plan();
+}
+const askKey = q => `${q.factor}:${q.lat.toFixed(4)},${q.lng.toFixed(4)}`;
+function askBox(d, r) {
+  if (d.quick || d.auditing || r !== d.routes[0]) return "";
+  const qs = (r.ask || []).filter(q => !S.skipAsk.has(askKey(q))).slice(0, 2);
+  const n = obsList().length;
+  if (!qs.length) return n ? `<p class="note">Using ${n} answer${n > 1 ? "s" : ""} you gave about streets near your walks. <a href="#" id="obsClear">Clear my answers</a></p>` : "";
+  return `<div class="askbox"><h3>Help pick the safest route <small>1 tap</small></h3>
+    <p class="note" style="margin:0 0 6px">Street data is missing here, and your answer would change which route we recommend.</p>
+    ${qs.map((q, i) => { const other = d.routes.find(x => x.id === q.route_id);
+      return `<div class="askq"><b>${esc(q.question)}</b>
+      <small>${q.length_m} m stretch ${q.on === "recommended" ? "on the recommended route" : `on the ${esc((other && other.label || "other").toLowerCase())} route`}, ${q.from_m < 50 ? "right at the start" : km(q.from_m) + " from the start"}. <a href="#" data-askshow="${i}">Show on map</a></small>
+      <small>${esc(q.effect)}</small>
+      <div class="row"><button class="btn" data-ask="${i}" data-v="1">Yes</button><button class="btn" data-ask="${i}" data-v="0">No</button><button class="btn" data-ask="${i}" data-v="skip">Not sure</button></div></div>`; }).join("")}
+    <p class="note" style="margin-top:6px">Answers stay on this phone and only change your own routes.${n ? ` ${n} saved · <a href="#" id="obsClear">clear</a>` : ""}</p></div>`;
+}
+function wireAsk(d, r) {
+  const qs = (r.ask || []).filter(q => !S.skipAsk.has(askKey(q))).slice(0, 2), body = $("sheetBody");
+  body.querySelectorAll("[data-ask]").forEach(b => b.onclick = () => { const q = qs[+b.dataset.ask]; if (!q) return;
+    if (b.dataset.v === "skip") { S.skipAsk.add(askKey(q)); results(); drawRoutes(false); } else answerAsk(q, +b.dataset.v); });
+  body.querySelectorAll("[data-askshow]").forEach(a => a.onclick = e => { e.preventDefault(); const q = qs[+a.dataset.askshow]; if (q) S.map.center({ lat: q.lat, lng: q.lng }, 17); });
+  if ($("obsClear")) $("obsClear").onclick = e => { e.preventDefault(); store.set("obs", []); toast("Your answers were cleared."); plan(); };
+}
 let areaSeq = 0;
 async function loadArea(p) {
   const box = $("areaBox"); if (!box || !p) return;
   const seq = ++areaSeq; box.innerHTML = `<div class="dash"><p class="sub"><span class="spin"></span> Scoring streets within 300 m of ${esc(p.name || "here")}…</p></div>`;
   try {
     const r = await fetch("/api/area", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lat: p.lat, lng: p.lng, when: S.when, radius: 300, incidents: S.layers.demo ? S.demoSites : null, audits: S.layers.demo ? S.audits : null }) });
+      body: JSON.stringify({ lat: p.lat, lng: p.lng, when: S.when, radius: 300, incidents: S.layers.demo ? S.demoSites : null, audits: S.layers.demo ? S.audits : null, observations: obsList() }) });
     const d = await r.json(); if (seq !== areaSeq || !$("areaBox")) return; if (!r.ok) throw new Error(d.detail);
     $("areaBox").innerHTML = dashboard(d, `Area safety · 300 m around ${p.name || "here"}${d.night ? " · night" : ""}`,
       `<div><b>${d.hotspots}</b><small>risk spots</small></div>`) + `<p class="note">${d.points} street points scored (40 m grid)${S.layers.demo && (S.audits || S.demoSites) ? " · includes demo data" : ""}. Plan a walk to compare routes.</p>`;
@@ -334,6 +370,7 @@ function results() {
     <p class="sub">${d.quick ? "Walking routes found." : (d.night ? "Night-time scoring: lighting and open shops weigh more." : "Daytime scoring: footpaths and activity weigh more.") + " " + new Date(d.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</p>
     ${s && s.score_range ? dashboard(s, `${r.label || "Route"} · ${mins(r.duration)} · ${km(r.distance)}`, r !== fast && fast.safety ? `<div><b style="color:${s.score >= fast.safety.score ? BAND.good : BAND.poor}">${s.score >= fast.safety.score ? "+" : ""}${s.score - fast.safety.score}</b><small>vs fastest (${fast.safety.score})</small></div>` : `<div><b>${(s.hotspots || []).length}</b><small>risk spots on route</small></div>`) : ""}
     ${demoCompare(d)}
+    ${askBox(d, r)}
     ${cards}
     ${r.reasons && r.reasons.length ? `<h3>Why this route</h3><ul class="why">${r.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     ${warn.map(w => `<div class="warnbox">${w}</div>`).join("")}
@@ -351,6 +388,7 @@ function results() {
       ${esc(d.provenance.reports)}: ${d.reports_considered} near these routes.<br>${esc(d.provenance.not_used)}</p></details>
     <p class="note"><a href="#" id="back">← New search</a></p>`);
   $("sheetBody").querySelectorAll(".rcard").forEach(b => b.onclick = () => { S.sel = +b.dataset.i; drawRoutes(false); results(); });
+  wireAsk(d, r);
   $("go").onclick = () => startNav(false);
   $("shareRoute").onclick = () => shareText(`I'm walking to ${S.to.name}. My route (${mins(r.duration)}): ${r.google_maps_url}`);
   $("back").onclick = e => { e.preventDefault(); clearRoute(); home(); };
@@ -370,7 +408,7 @@ function demoCompare(d) {
       : box("good", "Safest route", safe, si, `${cut}% fewer incidents, +${extra} min walk`)}</div>
     <p class="note" style="margin-top:6px"><b style="color:#991b1b">DEMO DATA:</b> incident counts are simulated from the research dataset, not real events. <a href="#" onclick="return false" class="howlnk">How it works</a></p>`;
 }
-function clearRoute() { document.body.classList.remove("results"); $("sheet").classList.remove("half"); S.res = null; S.map.removePrefix("r-"); S.map.remove("pTo"); S.map.remove("pFrom"); S.to = null; $("to").value = ""; }
+function clearRoute() { document.body.classList.remove("results"); $("sheet").classList.remove("half"); S.res = null; S.map.removePrefix("r-"); S.map.remove("ask-pts"); S.map.remove("pTo"); S.map.remove("pFrom"); S.to = null; $("to").value = ""; }
 
 // ================================================================== navigation
 function prep(route) {
@@ -805,6 +843,10 @@ function howItWorks() {
     <li><b>Choose and explain.</b> Within a detour budget (35% or 300 m, whichever is more; 50% or 1 km when incidents are on), the safest route is the one that walks through the fewest high-risk spots, then medium ones, then has the best score. If no street goes around a spot, the app says so and marks it ⚠. Hotspots on the map use the same evidence.</li>
    </ol>
    <div class="formula">point safety  s = Σ wₖ·fₖ  (unknown fₖ = 0.5)<br>incident field E(p) = Σ riskᵢ · exp(−dᵢ² / 2σ²)<br>penalty       = 0.6 · (1 − e^(−E/2))<br>point score   = (s − reports) · (1 − penalty)<br>route score   = ½ · mean + ½ · CVaR₂₀  (mean of the worst 20% of route length)<br>range         = same score with unknown fₖ = 0.25 … 0.75<br>incident risk = Empirical Bayes: n̂ = w·μ + (1−w)·n,  w = 1/(1+μ/φ)</div>
+   <h3>Weights learned from people (new)</h3>
+   <p class="sub">The factor weights were fitted to <b>751 streets rated by 403 people</b> (Streetception): non-negative least squares on the factors people cited, blended 50/50 with the expert (Safetipin) weights. In 5-fold cross-validation repeated 5 times, the blend explains slightly more of people's ratings than the expert weights alone (R² 0.228 → 0.237, better in 20 of 25 folds). A small neural network (10→16→1) did <i>not</i> do better, so the app keeps the explainable weighted sum. People weighted <b>people around</b> and <b>openness</b> more, and footpaths less, than the experts.</p>
+   <h3>Questions that change the decision (new)</h3>
+   <p class="sub">Where street data is missing (lighting at night, footpaths), PedSafe works out, for each 60–250 m stretch, the route score if the answer were bad or good. It asks you <b>only</b> about stretches where your answer would change which route it recommends (the value of information), at most two at a time. Your yes/no answer replaces the unknown value within 50 m, stays on your phone, and the routes are re-checked straight away.</p>
    <h3>Research behind the score</h3>
    <ul class="why"><li><b>Risk-averse scoring (CVaR).</b> From risk-averse shortest-path routing (Gavriel, Hanasusanto &amp; Kuhn, IEEE CDC 2012; CVaR routing, IJCAI 2026): a walk is taken once, so the worst stretches matter more than the average.</li>
    <li><b>Empirical Bayes incident risk.</b> The Highway Safety Manual method for hotspot identification (Hauer et al.; recent comparisons favour it, e.g. Khattak et al., Sustainability 2024): blends a site's own count with the mean of similar sites to correct regression to the mean.</li>

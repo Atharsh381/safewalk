@@ -35,25 +35,28 @@ def scene():
                "f": {"light": 0.1, "walk": 0.2, "people": None, "open": 0.25, "traffic": 0.5}},
               {"id": "S2", "lat": c[5][0], "lng": c[5][1], "safety": 0.9,
                "f": {"light": 0.9, "walk": 0.8, "people": 0.8, "open": None, "traffic": 0.7}}]
-    return c, osm, reports, incidents, audits
+    obs = [{"id": "o1", "lat": c[40][0], "lng": c[40][1], "factor": "light", "value": 0.0},
+           {"id": "o2", "lat": c[48][0], "lng": c[48][1], "factor": "walk", "value": 1.0}]
+    return c, osm, reports, incidents, audits, obs
 
 
-def py_results(c, osm, reports, incidents, audits):
-    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share", "cctv_share", "reports_on_route", "incidents", "hotspots", "hotspots_high", "score_mean", "score_worst20", "score_range", "confidence", "audits"]
+def py_results(c, osm, reports, incidents, audits, obs):
+    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share", "cctv_share", "reports_on_route", "incidents", "hotspots", "hotspots_high", "score_mean", "score_worst20", "score_range", "confidence", "audits", "unknowns", "observations_used"]
     out = {}
     for name, w in (("night", datetime(2026, 12, 12, 22, 0)), ("day", datetime(2026, 12, 14, 11, 0))):
         F = Features(osm, Proj(12.97, 77.59))
-        s = score_route(c, F, w, reports, incidents=incidents, audits=audits)
+        s = score_route(c, F, w, reports, incidents=incidents, audits=audits, observations=obs)
         out[name] = {k: s[k] for k in keys} | {k: len(s[k]) for k in ("dark_stretches", "isolated_stretches", "unsafe_stretches")}
-        out[name]["area"] = area_score(F, (12.9705, 77.596), w, reports, 250, incidents=incidents, audits=audits)
+        out[name]["area"] = area_score(F, (12.9705, 77.596), w, reports, 250, incidents=incidents, audits=audits, observations=obs)
         out[name]["hot"] = [[h["lat"], h["lng"], h["score"], h["level"], h["reasons"]] for h in hotspots(F, (12.9700, 77.5895, 12.9710, 77.6020), w, reports)]
     return out
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 def test_js_matches_python():
-    c, osm, reports, incidents, audits = scene()
-    py = py_results(c, osm, reports, incidents, audits)
+    c, osm, reports, incidents, audits, obs = scene()
+    py = py_results(c, osm, reports, incidents, audits, obs)
+    assert py["night"]["observations_used"] == 2
     assert py["night"]["audits"] == {"points": 2, "poor": 1, "good": 1}
     assert py["night"]["area"] and py["night"]["area"]["points"] > 0
     assert py["night"]["incidents"]["count"] == 17 and py["night"]["incidents"]["high"] == 1
@@ -61,14 +64,14 @@ def test_js_matches_python():
     assert py["night"]["hotspots"], "the route walks through at least one hotspot at night"
     assert py["night"]["unsafe_stretches"] >= 1 and py["night"]["cctv_share"] > 0
     data = Path(tempfile.mkdtemp()) / "d.json"
-    data.write_text(json.dumps({"osm": osm, "coords": c, "reports": reports, "incidents": incidents, "audits": audits}))
+    data.write_text(json.dumps({"osm": osm, "coords": c, "reports": reports, "incidents": incidents, "audits": audits, "obs": obs}))
     script = f"""global.window={{fetch:()=>{{}}}};global.location={{href:"http://x/",origin:"http://x"}};
 require({json.dumps(str(JS))});const S=window.PedSafeStatic,d=require({json.dumps(str(data))});
 const W={{night:{{hour:22,wd:5,minute:1320}},day:{{hour:11,wd:0,minute:660}}}};const o={{}};
-const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route","incidents","hotspots","hotspots_high","score_mean","score_worst20","score_range","confidence","audits"];
-for(const k in W){{const F=S.Features(d.osm,S.Proj(12.97,77.59));const s=S.scoreRoute(d.coords,F,W[k],d.reports,d.incidents,d.audits);o[k]={{}};
+const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route","incidents","hotspots","hotspots_high","score_mean","score_worst20","score_range","confidence","audits","unknowns","observations_used"];
+for(const k in W){{const F=S.Features(d.osm,S.Proj(12.97,77.59));const s=S.scoreRoute(d.coords,F,W[k],d.reports,d.incidents,d.audits,d.obs);o[k]={{}};
 for(const q of K)o[k][q]=s[q];for(const q of ["dark_stretches","isolated_stretches","unsafe_stretches"])o[k][q]=s[q].length;
-o[k].area=S.areaScore(F,[12.9705,77.596],W[k],d.reports,250,40,d.incidents,d.audits);o[k].hot=S.hotspots(F,[12.9700,77.5895,12.9710,77.6020],W[k],d.reports).map(h=>[h.lat,h.lng,h.score,h.level,h.reasons]);}}
+o[k].area=S.areaScore(F,[12.9705,77.596],W[k],d.reports,250,40,d.incidents,d.audits,d.obs);o[k].hot=S.hotspots(F,[12.9700,77.5895,12.9710,77.6020],W[k],d.reports).map(h=>[h.lat,h.lng,h.score,h.level,h.reasons]);}}
 console.log(JSON.stringify(o));"""
     js = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
     assert js == py

@@ -167,3 +167,7 @@ h3 .conf{margin-left:6px}
 .cmpbox small.what{margin:-2px 0 4px;opacity:.8}
 .cmpbox b.n{display:inline;font-size:inherit}
 .cmpbox div > small{display:block;line-height:1.35}.cmpbox div > small + small{margin-top:3px}
+.askbox{border:2px solid #2563eb;background:#eff6ff;border-radius:16px;padding:10px 12px;margin:10px 0}
+.askbox h3{margin:0 0 4px;color:#1e3a8a;font-size:15px}.askbox h3 small{font-weight:600;color:#2563eb;margin-left:6px;font-size:12px}
+.askq{background:#fff;border-radius:12px;padding:8px 10px;margin-top:6px}.askq b{display:block;font-size:14px}
+.askq small{display:block;color:#475569;margin-top:2px;line-height:1.35}.askq .row{margin-top:8px;gap:6px}.askq .btn{flex:1;padding:8px 6px;min-height:0}

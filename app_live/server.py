@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from . import sources, store
 from .geo import Proj, haversine, overlap_ratio, path_length, simplify
 from .offline_router import graph
-from .scoring import FACTORS, Features, area_score, explain, hotspots, score_route
+from .scoring import ASK_FACTORS, FACTORS, Features, area_score, explain, hotspots, score_route
 
 HERE = Path(__file__).resolve().parent
 IST = ZoneInfo("Asia/Kolkata")
@@ -141,6 +141,7 @@ class RouteReq(BaseModel):
     demo: bool = False                  # include the simulated incident layer (research dataset)
     incidents: Optional[List[dict]] = None   # demo sites assigned by the client (static/assign.js)
     audits: Optional[List[dict]] = None      # demo street-audit points assigned by the client (real ratings, simulated place)
+    observations: Optional[List[dict]] = None   # the walker's own yes/no answers (lit? footpath?), kept on their device
 
 
 def _via_points(a, b) -> List[tuple]:
@@ -337,6 +338,45 @@ def _clean_audits(items: list) -> list:
     return out
 
 
+def _clean_obs(items: list) -> list:
+    out = []
+    for o in (items or [])[:300]:
+        try:
+            if o["factor"] in ("light", "walk") and o["value"] in (0, 1, 0.0, 1.0):
+                out.append({"id": str(o.get("id", ""))[:40], "lat": float(o["lat"]), "lng": float(o["lng"]),
+                            "factor": o["factor"], "value": float(o["value"])})
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _ask(safest, others) -> List[dict]:
+    """Decision-aware questions: unknown stretches whose answer would change which route is recommended.
+    For the recommended route: would a BAD answer drop it below the runner-up?  For the runner-up: would a
+    GOOD answer lift it above the recommended one?  Biggest swing first, at most 3."""
+    if not others or not safest.get("safety"):
+        return []
+    runner = min(others, key=_rank_key)
+    def key_with(r, score):
+        k = list(_rank_key(r)); k[-2] = -score; return tuple(k)
+    asks = []
+    for u in safest["safety"].get("unknowns", []):
+        if key_with(safest, u["if_bad"]) > _rank_key(runner):
+            asks.append(dict(u, route_id=safest["id"], on="recommended", swing=u["if_good"] - u["if_bad"],
+                             effect=f"If not, the {(runner.get('label') or 'other').lower()} route ({runner['safety']['score']}) would be safer than this one ({u['if_bad']})."))
+    for u in runner["safety"].get("unknowns", []):
+        if key_with(runner, u["if_good"]) < _rank_key(safest):
+            tie = u["if_good"] == safest["safety"]["score"]
+            asks.append(dict(u, route_id=runner["id"], on="alternative", swing=u["if_good"] - u["if_bad"],
+                             effect=f"If yes, the {(runner.get('label') or 'other').lower()} route " + (
+                                 f"would be just as safe ({u['if_good']}) and shorter, so we'd recommend it." if tie else
+                                 f"({u['if_good']}) would beat the current pick ({safest['safety']['score']}).")))
+    asks.sort(key=lambda q: -q["swing"])
+    for q in asks:
+        q["question"] = ASK_FACTORS[q["factor"]]
+    return asks[:3]
+
+
 def _quick(a, b) -> tuple:
     try:
         return sources.osrm_routes([a, b], True), "FOSSGIS OSRM (foot profile, OpenStreetMap data)"
@@ -367,6 +407,7 @@ def route(req: RouteReq, phase: str = "full"):
 
     sites = _clean_sites(req.incidents) if req.incidents else (demo_sites() if req.demo else [])
     audits = _clean_audits(req.audits) if req.audits else []
+    obs = _clean_obs(req.observations) if req.observations else []
     if phase == "quick":                 # fast first answer: walking routes only, no scoring
         rs, router = _quick(a, b)
         rs.sort(key=lambda r: r["distance"])
@@ -395,7 +436,7 @@ def route(req: RouteReq, phase: str = "full"):
                 "distance": round(r["distance"]), "duration": round(r["distance"] / 1.3),   # 4.7 km/h walking
                 "steps": r.get("steps", []), "google_maps_url": _gmaps_url(a, b, r["coords"]),
                 "offline": bool(r.get("offline"))}
-        item["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None, audits=audits or None) if F else None
+        item["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None, audits=audits or None, observations=obs or None) if F else None
         return item
 
     out = [make(r, i) for i, r in enumerate(cands)]
@@ -442,7 +483,7 @@ def route(req: RouteReq, phase: str = "full"):
             for r in new:
                 out.append(make(r, len(out)))
             for r in out[:-len(new)]:
-                r["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None, audits=audits or None)
+                r["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None, audits=audits or None, observations=obs or None)
 
     for r in out:
         r["detour"] = round(r["distance"] / fastest["distance"] - 1, 3)
@@ -463,6 +504,15 @@ def route(req: RouteReq, phase: str = "full"):
         for r in out:
             r["reasons"] = explain(r, fastest) if r is not fastest else []
         order = [safest] + ([balanced] if balanced else []) + ([fastest] if fastest is not safest else [])
+        others = [r for r in ok if r is not safest]
+        if others:
+            runner = min(others, key=_rank_key)
+            if runner not in order:                    # show the runner-up if an answer could make it the pick
+                runner.setdefault("label", "Alternative")
+                runner["reasons"] = explain(runner, fastest) if runner is not fastest else []
+                if _ask(safest, [runner]):
+                    order.append(runner)
+        safest["ask"] = _ask(safest, [r for r in order if r is not safest and r in ok])   # only routes the user can see
     else:
         fastest["label"] = "Fastest"
         order = [fastest] + [r for r in out if r is not fastest][:2]
@@ -525,6 +575,7 @@ class AreaReq(BaseModel):
     radius: float = Field(300, ge=100, le=600)
     incidents: Optional[List[dict]] = None
     audits: Optional[List[dict]] = None
+    observations: Optional[List[dict]] = None
 
 
 @app.post("/api/area")
@@ -544,7 +595,8 @@ def area(req: AreaReq):
             elements += r.get("elements", [])
     F = Features({"elements": elements}, Proj(req.lat, req.lng))
     out = area_score(F, (req.lat, req.lng), t, store.active_reports(s, w, n, e), req.radius,
-                     incidents=_clean_sites(req.incidents) or None, audits=_clean_audits(req.audits) or None)
+                     incidents=_clean_sites(req.incidents) or None, audits=_clean_audits(req.audits) or None,
+                     observations=_clean_obs(req.observations) or None)
     if out is None:
         raise HTTPException(404, "No mapped streets near this place.")
     return {**out, "incomplete": any(r is None for r in res)}

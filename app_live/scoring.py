@@ -43,10 +43,15 @@ ISOLATED_LAND = {("leisure", "park"), ("leisure", "garden"), ("landuse", "constr
 REPORT_WEIGHT = {"harassment": 0.35, "theft": 0.3, "isolated": 0.2, "lighting": 0.2, "dogs": 0.15,
                  "footpath": 0.1, "traffic": 0.15, "other": 0.1}
 FACTORS = ["light", "walk", "people", "open", "traffic", "cctv", "police", "help247", "transit"]
-WEIGHTS_DAY = {"light": .03, "walk": .20, "people": .18, "open": .08, "traffic": .18, "cctv": .08, "police": .10,
-               "help247": .05, "transit": .10}
-WEIGHTS_NIGHT = {"light": .25, "walk": .10, "people": .20, "open": .12, "traffic": .08, "cctv": .08, "police": .07,
-                 "help247": .05, "transit": .05}
+# Expert prior (Safetipin audit factors), kept for reference and as the prior in tools/learn_weights.py
+EXPERT_WEIGHTS_DAY = {"light": .03, "walk": .20, "people": .18, "open": .08, "traffic": .18, "cctv": .08, "police": .10,
+                      "help247": .05, "transit": .10}
+EXPERT_WEIGHTS_NIGHT = {"light": .25, "walk": .10, "people": .20, "open": .12, "traffic": .08, "cctv": .08, "police": .07,
+                        "help247": .05, "transit": .05}
+# Deployed: expert prior blended 50/50 with weights learned from 751 human-rated streets (Streetception);
+# output of tools/learn_weights.py (app_live/learned_weights.json). 5-fold x5 CV: R2 0.228 -> 0.237, better in 20/25 folds.
+WEIGHTS_DAY = {"light": 0.03, "walk": 0.0913, "people": 0.2679, "open": 0.1739, "traffic": 0.1069, "cctv": 0.08, "police": 0.1, "help247": 0.05, "transit": 0.1}
+WEIGHTS_NIGHT = {"light": 0.1983, "walk": 0.0787, "people": 0.2309, "open": 0.1499, "traffic": 0.0922, "cctv": 0.08, "police": 0.07, "help247": 0.05, "transit": 0.05}
 
 
 def is_night(hour: int) -> bool:
@@ -337,6 +342,72 @@ def apply_audit(s: dict, g, x: float, y: float) -> None:
     s["audit"] = best["safety"]; s["audit_id"] = best["id"]
 
 
+OBS_NEG = {"light": "Walker answer: not lit", "walk": "Walker answer: no usable footpath"}
+
+
+def obs_index(obs: list, proj: Proj):
+    g = GridIndex(AUDIT_R)
+    for o in obs or []:
+        g.add_point(*proj.xy((o["lat"], o["lng"])), o)
+    return g
+
+
+def apply_obs(s: dict, g, x: float, y: float) -> None:
+    """A walker's own yes/no answer (e.g. "is this street lit?") overrides that one factor within 50 m."""
+    best = {}
+    for px, py, o in g.near(x, y, AUDIT_R):
+        d = (px - x) ** 2 + (py - y) ** 2
+        if d <= AUDIT_R * AUDIT_R and (o["factor"] not in best or d < best[o["factor"]][0]):
+            best[o["factor"]] = (d, o)
+    for k, (_, o) in best.items():
+        if k in s["f"]:
+            s["f"][k] = o["value"]
+            if o["value"] <= 0.3 and (k != "light" or s["night"]):
+                s["neg"].append(OBS_NEG[k])
+            s.setdefault("obs_ids", []).append(o["id"])
+
+
+ASK_FACTORS = {"light": "Is this street well lit at night?", "walk": "Is there a usable footpath here?"}
+ASK_MIN_M = 60.0     # a question is about one street-sized piece: 60-250 m of unknown data
+ASK_MAX_M = 250.0
+
+
+def unknown_stretches(rows: list, night: bool, limit: int = 12) -> list:
+    """Street-sized pieces (60-250 m) where a key factor is unknown, with the route score if the answer were bad
+    or good, and the points (every 80 m) one answer should cover. Lighting only matters at night."""
+    ws = [r["w"] for r in rows]
+    out = []
+    for k in (("light", "walk") if night else ("walk",)):
+        i = 0
+        while i < len(rows):
+            if rows[i]["f"][k] is not None:
+                i += 1; continue
+            j, L = i, 0.0
+            while j < len(rows) and rows[j]["f"][k] is None and L + rows[j]["w"] <= ASK_MAX_M:
+                L += rows[j]["w"]; j += 1
+            if j == i:                                   # a single sample longer than the cap
+                L += rows[j]["w"]; j += 1
+            run = range(i, j)
+            if L >= ASK_MIN_M:
+                res = {}
+                for v, name in ((0.0, "if_bad"), (1.0, "if_good")):
+                    vals = [r["score"] for r in rows]
+                    for t in run:
+                        r2 = dict(rows[t]); r2["f"] = dict(rows[t]["f"]); r2["f"][k] = v
+                        vals[t] = score_sample(r2) * rows[t]["kinc"]
+                    res[name] = round(100 * risk_averse(vals, ws))
+                mid = rows[(i + j - 1) // 2]
+                pts, last = [], None
+                for t in run:
+                    if last is None or rows[t]["d"] - last >= 80:
+                        pts.append([round(rows[t]["p"][0], 6), round(rows[t]["p"][1], 6)]); last = rows[t]["d"]
+                out.append({"factor": k, "from_m": round(rows[i]["d"]), "to_m": round(rows[j - 1]["d"]), "length_m": round(L),
+                            "lat": round(mid["p"][0], 6), "lng": round(mid["p"][1], 6), "points": pts, **res})
+            i = j
+    out.sort(key=lambda u: -(u["if_good"] - u["if_bad"]))
+    return out[:limit]
+
+
 CVAR_ALPHA = 0.20   # the worst 20% of the route's length
 CVAR_LAMBDA = 0.5   # route score = (1 - lambda) * mean + lambda * CVaR
 
@@ -403,7 +474,8 @@ def _score_block(rows: list, L: float) -> dict:
 
 
 def area_score(F: Features, center: Tuple[float, float], when: datetime, reports: list, radius: float = 300.0,
-               step: float = 40.0, incidents: Optional[list] = None, audits: Optional[list] = None) -> Optional[dict]:
+               step: float = 40.0, incidents: Optional[list] = None, audits: Optional[list] = None,
+               observations: Optional[list] = None) -> Optional[dict]:
     """Safety score of the streets around a place: every mapped street point on a 40 m grid within `radius`,
     scored like a route (same factors, audits, incidents; risk-averse mean + worst 20%, range, confidence)."""
     pr = F.proj
@@ -411,6 +483,7 @@ def area_score(F: Features, center: Tuple[float, float], when: datetime, reports
     reps = [(*pr.xy((r["lat"], r["lng"])), r) for r in reports]
     E = incident_field(incidents, pr) if incidents else None
     AG = audit_index(audits, pr) if audits else None
+    OG = obs_index(observations, pr) if observations else None
     rows = []
     n = int(radius // step)
     for i in range(-n, n + 1):
@@ -421,6 +494,8 @@ def area_score(F: Features, center: Tuple[float, float], when: datetime, reports
             smp = sample_factors(F, x, y, when, reps)
             if AG is not None:
                 apply_audit(smp, AG, x, y)
+            if OG is not None:
+                apply_obs(smp, OG, x, y)
             k = 1 - incident_penalty(E(x, y) if E else 0.0)
             smp["base"] = score_sample(smp); smp["score"] = smp["base"] * k
             smp["lo"], smp["hi"] = score_sample(smp, 0.25) * k, score_sample(smp, 0.75) * k
@@ -459,20 +534,24 @@ def incident_penalty(e: float) -> float:
 
 # ------------------------------------------------------------------------- route scoring
 def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: datetime, reports: list,
-                step: float = 20.0, incidents: Optional[list] = None, audits: Optional[list] = None) -> dict:
+                step: float = 20.0, incidents: Optional[list] = None, audits: Optional[list] = None,
+                observations: Optional[list] = None) -> dict:
     pr = F.proj
     reps = [(*pr.xy((r["lat"], r["lng"])), r) for r in reports]
     E = incident_field(incidents, pr) if incidents else None
     AG = audit_index(audits, pr) if audits else None
+    OG = obs_index(observations, pr) if observations else None
     rows = []
     for p, d, w in sample_path(coords, step):
         x, y = pr.xy(p)
         s = sample_factors(F, x, y, when, reps)
         if AG is not None:
             apply_audit(s, AG, x, y)
+        if OG is not None:
+            apply_obs(s, OG, x, y)
         s["inc"] = E(x, y) if E else 0.0
         s["base"] = score_sample(s)
-        k = 1 - incident_penalty(s["inc"])
+        k = 1 - incident_penalty(s["inc"]); s["kinc"] = k
         s["score"] = s["base"] * k; s["d"], s["w"], s["p"] = d, w, p   # proportional: never floors at 0
         s["lo"], s["hi"] = score_sample(s, 0.25) * k, score_sample(s, 0.75) * k
         rows.append(s)
@@ -529,6 +608,8 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
         if r.get("audit_id"):
             au[r["audit_id"]] = r["audit"]
     return {
+        "unknowns": unknown_stretches(rows, is_night(when.hour)),
+        "observations_used": len({i for r in rows for i in r.get("obs_ids", [])}),
         "audits": {"points": len(au), "poor": sum(v < 0.45 for v in au.values()),
                    "good": sum(v >= 0.7 for v in au.values())} if audits else None,
         **_score_block(rows, L),

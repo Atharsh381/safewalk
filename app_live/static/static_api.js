@@ -64,8 +64,9 @@
   const ISO_LAND = [["leisure", "park"], ["leisure", "garden"], ["landuse", "construction"], ["landuse", "brownfield"], ["landuse", "greenfield"],
     ["landuse", "forest"], ["landuse", "grass"], ["landuse", "meadow"], ["natural", "wood"], ["natural", "scrub"]];
   const FACTORS = ["light", "walk", "people", "open", "traffic", "cctv", "police", "help247", "transit"];
-  const W_DAY = { light: .03, walk: .20, people: .18, open: .08, traffic: .18, cctv: .08, police: .10, help247: .05, transit: .10 };
-  const W_NIGHT = { light: .25, walk: .10, people: .20, open: .12, traffic: .08, cctv: .08, police: .07, help247: .05, transit: .05 };
+  // learned from 751 human-rated streets, blended with the expert prior (tools/learn_weights.py; same as scoring.py)
+  const W_DAY = { light: 0.03, walk: 0.0913, people: 0.2679, open: 0.1739, traffic: 0.1069, cctv: 0.08, police: 0.1, help247: 0.05, transit: 0.1 };
+  const W_NIGHT = { light: 0.1983, walk: 0.0787, people: 0.2309, open: 0.1499, traffic: 0.0922, cctv: 0.08, police: 0.07, help247: 0.05, transit: 0.05 };
   const SIDEWALK = ["both", "left", "right", "yes", "separate"];
   const isNight = h => h >= 19 || h < 6;
   const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -163,13 +164,13 @@
   }
   const PASS_M = 60;      // a route "passes through" an incident site within 60 m (about one block)
   const isHot = s => (s.neg.some(r => !r.startsWith("No shops")) || s.report_ids.length > 0) && s.base < 0.5;
-  function areaScore(F, center, when, reports = [], radius = 300, step = 40, incidents = null, audits = null) {
-    const pr = F.pr, [cx, cy] = pr.xy(center), reps = reports.map(r => [...pr.xy([r.lat, r.lng]), r]);
+  function areaScore(F, center, when, reports = [], radius = 300, step = 40, incidents = null, audits = null, observations = null) {
+    const pr = F.pr, [cx, cy] = pr.xy(center), reps = reports.map(r => [...pr.xy([r.lat, r.lng]), r]), OG = observations && observations.length ? obsIndex(observations, pr) : null;
     const E = incidents && incidents.length ? incidentField(incidents, pr) : null, AG = audits && audits.length ? auditIndex(audits, pr) : null, rows = [], n = Math.floor(radius / step);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
       const x = cx + i * step, y = cy + j * step;
       if ((i * step) ** 2 + (j * step) ** 2 > radius * radius || !F.nearestWay(x, y, 20)) continue;
-      const s = sampleFactors(F, x, y, when, reps); if (AG) applyAudit(s, AG, x, y);
+      const s = sampleFactors(F, x, y, when, reps); if (AG) applyAudit(s, AG, x, y); if (OG) applyObs(s, OG, x, y);
       const k = 1 - incidentPenalty(E ? E(x, y) : 0); s.base = scoreSample(s); s.score = s.base * k; s.lo = scoreSample(s, 0.25) * k; s.hi = scoreSample(s, 0.75) * k; s.w = 1; rows.push(s); }
     if (!rows.length) return null;
     const L = rows.length, avg = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.f[k] : 0), 0) / L, known = k => rows.filter(r => r.f[k] !== null).length / L;
@@ -206,10 +207,44 @@
     const width = Math.round(100 * hi) - Math.round(100 * lo);
     return { score: Math.round(100 * riskAverse(sc, ws)), score_mean: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L), score_worst20: Math.round(100 * cvarLow(sc, ws)),
       score_range: [Math.round(100 * lo), Math.round(100 * hi)], confidence: width <= 8 ? "high" : width <= 16 ? "medium" : "low" }; }
-  function scoreRoute(coords, F, when, reports = [], incidents = null, audits = null) {
+  const OBS_NEG = { light: "Walker answer: not lit", walk: "Walker answer: no usable footpath" };
+  const ASK_FACTORS = { light: "Is this street well lit at night?", walk: "Is there a usable footpath here?" }, ASK_MIN_M = 60, ASK_MAX_M = 250;
+  function obsIndex(obs, pr) { const g = Grid(AUDIT_R); for (const o of obs) { const [x, y] = pr.xy([o.lat, o.lng]); g.addPoint(x, y, o); } return g; }
+  function applyObs(s, g, x, y) {            // a walker's own yes/no answer overrides that one factor within 50 m
+    const best = {};
+    for (const [px, py, o] of g.near(x, y, AUDIT_R)) { const d = (px - x) ** 2 + (py - y) ** 2; if (d <= AUDIT_R * AUDIT_R && (!best[o.factor] || d < best[o.factor][0])) best[o.factor] = [d, o]; }
+    for (const k of Object.keys(best)) { const o = best[k][1]; if (!(k in s.f)) continue; s.f[k] = o.value;
+      if (o.value <= 0.3 && (k !== "light" || s.night)) s.neg.push(OBS_NEG[k]); (s.obs_ids = s.obs_ids || []).push(o.id); }
+  }
+  function unknownStretches(rows, night, limit = 12) {   // street-sized pieces (60-250 m) with an unknown key factor
+    const ws = rows.map(r => r.w), out = [];
+    for (const k of night ? ["light", "walk"] : ["walk"]) {
+      let i = 0;
+      while (i < rows.length) {
+        if (rows[i].f[k] !== null) { i++; continue; }
+        let j = i, L = 0;
+        while (j < rows.length && rows[j].f[k] === null && L + rows[j].w <= ASK_MAX_M) { L += rows[j].w; j++; }
+        if (j === i) { L += rows[j].w; j++; }
+        if (L >= ASK_MIN_M) {
+          const res = {};
+          for (const [v, name] of [[0, "if_bad"], [1, "if_good"]]) { const vals = rows.map(r => r.score);
+            for (let t = i; t < j; t++) { const r2 = { ...rows[t], f: { ...rows[t].f, [k]: v } }; vals[t] = scoreSample(r2) * rows[t].kinc; }
+            res[name] = Math.round(100 * riskAverse(vals, ws)); }
+          const mid = rows[Math.floor((i + j - 1) / 2)], pts = []; let last = null;
+          for (let t = i; t < j; t++) if (last === null || rows[t].d - last >= 80) { pts.push([+rows[t].p[0].toFixed(6), +rows[t].p[1].toFixed(6)]); last = rows[t].d; }
+          out.push({ factor: k, from_m: Math.round(rows[i].d), to_m: Math.round(rows[j - 1].d), length_m: Math.round(L), lat: +mid.p[0].toFixed(6), lng: +mid.p[1].toFixed(6), points: pts, ...res });
+        }
+        i = j;
+      }
+    }
+    out.sort((a, b) => (b.if_good - b.if_bad) - (a.if_good - a.if_bad));
+    return out.slice(0, limit);
+  }
+  function scoreRoute(coords, F, when, reports = [], incidents = null, audits = null, observations = null) {
     const reps = reports.map(r => [...F.pr.xy([r.lat, r.lng]), r]), E = incidents && incidents.length ? incidentField(incidents, F.pr) : null, AG = audits && audits.length ? auditIndex(audits, F.pr) : null;
-    const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); if (AG) applyAudit(s, AG, x, y); s.inc = E ? E(x, y) : 0;
-      s.base = scoreSample(s); const k = 1 - incidentPenalty(s.inc); s.score = s.base * k; s.lo = scoreSample(s, 0.25) * k; s.hi = scoreSample(s, 0.75) * k; s.d = d; s.w = w; s.p = p; return s; });
+    const OG = observations && observations.length ? obsIndex(observations, F.pr) : null;
+    const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); if (AG) applyAudit(s, AG, x, y); if (OG) applyObs(s, OG, x, y); s.inc = E ? E(x, y) : 0;
+      s.base = scoreSample(s); const k = 1 - incidentPenalty(s.inc); s.kinc = k; s.score = s.base * k; s.lo = scoreSample(s, 0.25) * k; s.hi = scoreSample(s, 0.75) * k; s.d = d; s.w = w; s.p = p; return s; });
     const L = rows.reduce((a, r) => a + r.w, 0) || 1, avg = k => rows.reduce((a, r) => a + r.w * (r.f[k] !== null ? r.f[k] : 0), 0) / L;
     const known = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.w : 0), 0) / L, night = isNight(when.hour);
     const share = pred => Math.round(100 * rows.reduce((a, r) => a + (pred(r) ? r.w : 0), 0) / L);
@@ -231,7 +266,7 @@
         exposure: Math.round(rows.reduce((a, r) => a + r.w * r.inc, 0) / 1000 * 100) / 100 }; }
     const hot = routeHotspots(rows), au = new Map(); rows.forEach(r => { if (r.audit_id) au.set(r.audit_id, r.audit); });
     const av = [...au.values()];
-    return { ...scoreBlock(rows, L), audits: AG ? { points: av.length, poor: av.filter(v => v < 0.45).length, good: av.filter(v => v >= 0.7).length } : null, hotspots: hot, hotspots_high: hot.filter(h => h.level === "high").length, incidents: inc,
+    return { ...scoreBlock(rows, L), unknowns: unknownStretches(rows, isNight(when.hour)), observations_used: new Set(rows.flatMap(r => r.obs_ids || [])).size, audits: AG ? { points: av.length, poor: av.filter(v => v < 0.45).length, good: av.filter(v => v >= 0.7).length } : null, hotspots: hot, hotspots_high: hot.filter(h => h.level === "high").length, incidents: inc,
       factors: Object.fromEntries(FACTORS.map(k => [k, Math.round(100 * avg(k))])),
       coverage: { light: Math.round(100 * known("light")), walk: Math.round(100 * known("walk")), traffic: Math.round(100 * known("traffic")) },
       dark_stretches: dark, isolated_stretches: isolated, unsafe_stretches: unsafe, reports_on_route: [...new Set(rows.flatMap(r => r.report_ids))].sort((a, b) => a - b),
@@ -325,6 +360,23 @@
   function istNow(iso) {                 // the hour/day that matters is local time in India
     const d = iso ? new Date(iso) : new Date(); const ist = new Date(d.getTime() + (330 + d.getTimezoneOffset()) * 60000);
     return { hour: ist.getHours(), wd: (ist.getDay() + 6) % 7, minute: ist.getHours() * 60 + ist.getMinutes(), iso: d.toISOString() }; }
+  function cleanObs(items) {
+    return (items || []).slice(0, 300).filter(o => o && ["light", "walk"].includes(o.factor) && (o.value === 0 || o.value === 1))
+      .map(o => ({ id: String(o.id || "").slice(0, 40), lat: +o.lat, lng: +o.lng, factor: o.factor, value: +o.value })).filter(o => isFinite(o.lat) && isFinite(o.lng));
+  }
+  function cmpKey(a, b) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; }
+  function ask(safest, others) {             // decision-aware questions: unknown stretches whose answer would change the pick
+    if (!others.length || !safest.safety) return [];
+    const runner = others.reduce((x, y) => lessKey(y, x) ? y : x), keyWith = (r, sc) => { const k = rankKey(r); k[k.length - 2] = -sc; return k; }, out = [];
+    const name = r => (r.label || "other").toLowerCase();
+    for (const u of safest.safety.unknowns || []) if (cmpKey(keyWith(safest, u.if_bad), rankKey(runner)) > 0)
+      out.push({ ...u, route_id: safest.id, on: "recommended", swing: u.if_good - u.if_bad, effect: `If not, the ${name(runner)} route (${runner.safety.score}) would be safer than this one (${u.if_bad}).` });
+    for (const u of runner.safety.unknowns || []) if (cmpKey(keyWith(runner, u.if_good), rankKey(safest)) < 0) {
+      const tie = u.if_good === safest.safety.score;
+      out.push({ ...u, route_id: runner.id, on: "alternative", swing: u.if_good - u.if_bad, effect: `If yes, the ${name(runner)} route ` + (tie ? `would be just as safe (${u.if_good}) and shorter, so we'd recommend it.` : `(${u.if_good}) would beat the current pick (${safest.safety.score}).`) }); }
+    out.sort((a, b) => b.swing - a.swing); out.forEach(q => q.question = ASK_FACTORS[q.factor]);
+    return out.slice(0, 3);
+  }
   function cleanAudits(items) {
     return (items || []).slice(0, 400).map(a => { try { const f = {}; for (const k of ["light", "walk", "people", "open", "traffic"]) { const v = a.f ? a.f[k] : null; f[k] = v === null || v === undefined ? null : Math.max(0, Math.min(1, +v)); }
       return { id: String(a.id || "").slice(0, 40), lat: +a.lat, lng: +a.lng, safety: Math.max(0, Math.min(1, +a.safety)), f }; } catch (e) { return null; } })
@@ -369,7 +421,7 @@
     const a = [body.origin.lat, body.origin.lng], b = [body.destination.lat, body.destination.lng], crow = haversine(a, b);
     if (crow < 30) return [400, { detail: "Start and destination are the same place." }];
     if (crow > 10000) return [400, { detail: `That is ${(crow / 1000).toFixed(1)} km in a straight line. PedSafe plans walks up to 10 km from the start.` }];
-    const when = istNow(body.when), sites = body.incidents ? cleanSites(body.incidents) : body.demo ? await demoSites() : [], audits = cleanAudits(body.audits);
+    const when = istNow(body.when), sites = body.incidents ? cleanSites(body.incidents) : body.demo ? await demoSites() : [], audits = cleanAudits(body.audits), obs = cleanObs(body.observations);
     if (phase === "quick") {
       let rs; try { rs = await osrm([a, b], true); } catch (e) { return [503, { detail: "The walking-route service is unreachable. Please try again in a minute." }]; }
       rs.sort((x, y) => x.distance - y.distance);
@@ -392,7 +444,7 @@
     catch (e) { err = `OpenStreetMap feature service unavailable (${e.message}). Routes are shown without safety scores.`;
       if (sites.length || audits.length) { F = Features({ elements: [] }, Proj(a[0], a[1])); err = "Street data unavailable: scored on demo data only."; } }
     const make = (r, i) => ({ id: i, coords: r.coords.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), distance: Math.round(r.distance),
-      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports, sites.length ? sites : null, audits.length ? audits : null) : null });
+      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports, sites.length ? sites : null, audits.length ? audits : null, obs.length ? obs : null) : null });
     const out = keep.map(make);
     const fastest = out.reduce((x, y) => x.distance <= y.distance ? x : y);
     const budget = sites.length ? Math.max(body.max_detour ?? 0.35, 0.5) : (body.max_detour ?? 0.35), extraM = Math.max(budget * fastest.distance, sites.length ? 1000 : 300);
@@ -414,7 +466,7 @@
         if (!fresh.length) continue;
         try { const ids = new Set(raw.map(e => e.type + e.id)); raw = raw.concat(((await overpass(aroundQ(fresh))).elements || []).filter(e => !ids.has(e.type + e.id))); F = Features({ elements: raw }, pr); } catch (e) {}
         rerouted += fresh.length;
-        out.forEach(r => r.safety = scoreRoute(r.coords, F, when, reports, sites.length ? sites : null, audits.length ? audits : null));
+        out.forEach(r => r.safety = scoreRoute(r.coords, F, when, reports, sites.length ? sites : null, audits.length ? audits : null, obs.length ? obs : null));
         fresh.forEach(r => out.push(make(r, out.length)));
       }
     }
@@ -428,7 +480,11 @@
       if (balanced && balanced.safety.score <= fastest.safety.score) balanced = null;
       safest.label = safest !== fastest ? "Safest" : "Safest & fastest"; if (!fastest.label) fastest.label = "Fastest"; if (balanced) balanced.label = "Balanced";
       out.forEach(r => r.reasons = r !== fastest ? explain(r, fastest) : []);
-      order = [safest].concat(balanced ? [balanced] : [], fastest !== safest ? [fastest] : []); }
+      order = [safest].concat(balanced ? [balanced] : [], fastest !== safest ? [fastest] : []);
+      const okSet = within(), others = okSet.filter(r => r !== safest);
+      if (others.length) { const runner = others.reduce((x, y) => lessKey(y, x) ? y : x);
+        if (!order.includes(runner) && ask(safest, [runner]).length) { runner.label = runner.label || "Alternative"; runner.reasons = runner !== fastest ? explain(runner, fastest) : []; order.push(runner); } }
+      safest.ask = ask(safest, order.filter(r => r !== safest && okSet.includes(r))); }
     else { fastest.label = "Fastest"; order = [fastest].concat(out.filter(r => r !== fastest).slice(0, 2)); order.forEach(r => { r.label = r.label || "Alternative"; r.reasons = []; }); }
     return [200, { routes: order, rerouted_candidates: rerouted, when: when.iso, night: isNight(when.hour), scoring_error: err, reports_considered: reports.length,
       provenance: { router: "FOSSGIS OSRM (foot profile, OpenStreetMap data)", features: F ? "OpenStreetMap via Overpass API" : null, feature_counts: counts,
@@ -473,7 +529,7 @@
     const res = await Promise.allSettled(jobs), ok = res.filter(r => r.status === "fulfilled");
     if (!ok.length) return [503, { detail: "OpenStreetMap feature service is unavailable right now." }];
     const F = Features({ elements: ok.flatMap(r => r.value.elements || []) }, Proj(lat, lng));
-    const out = areaScore(F, [lat, lng], when, [], radius, 40, cleanSites(body.incidents), cleanAudits(body.audits));
+    const out = areaScore(F, [lat, lng], when, [], radius, 40, cleanSites(body.incidents), cleanAudits(body.audits), cleanObs(body.observations));
     return out ? [200, { ...out, incomplete: ok.length < res.length }] : [404, { detail: "No mapped streets near this place." }];
   }
   async function hot(p) {

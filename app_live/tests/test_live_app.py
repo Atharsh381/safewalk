@@ -263,3 +263,40 @@ def test_area_safety_score():
     good = [{"id": "g", "lat": 12.9756, "lng": 77.6066, "safety": 0.95, "f": {"light": 0.9, "walk": 0.9, "people": 0.9, "open": 0.9, "traffic": 0.9}}]
     d2 = c.post("/api/area", json={"lat": 12.9756, "lng": 77.6066, "when": "2026-12-12T22:00:00", "audits": good}).json()
     assert d2["score"] >= d["score"]
+
+
+def test_deployed_weights_are_the_learned_ones():
+    """Weights in both engines = output of tools/learn_weights.py; each set sums to 1."""
+    from app_live.scoring import WEIGHTS_DAY, WEIGHTS_NIGHT
+    L = json.loads((Path(__file__).resolve().parents[1] / "learned_weights.json").read_text())
+    assert L["weights_day"] == WEIGHTS_DAY and L["weights_night"] == WEIGHTS_NIGHT
+    assert abs(sum(WEIGHTS_DAY.values()) - 1) < 1e-3 and abs(sum(WEIGHTS_NIGHT.values()) - 1) < 1e-3
+    js = (STATIC / "static_api.js").read_text()
+    for name, W in (("W_DAY", WEIGHTS_DAY), ("W_NIGHT", WEIGHTS_NIGHT)):
+        line = next(l for l in js.splitlines() if f"const {name} =" in l)
+        for k, v in W.items():
+            assert f"{k}: {v}" in line
+    cv = L["cv"]["results"]
+    assert cv["blend"]["r2"]["mean"] >= cv["expert"]["r2"]["mean"] and cv["paired_vs_expert"]["blend"]["folds_better"] >= 13
+
+
+def test_decision_aware_questions_change_the_pick():
+    """At night with unknown lighting, the app asks only questions whose answer flips the recommendation;
+    answering 'no' to a question about the recommended route makes another route win (or lowers its score)."""
+    body = {"origin": {"lat": 12.9720, "lng": 77.6080}, "destination": {"lat": 12.9790, "lng": 77.5960}, "when": "2026-12-12T22:00:00"}
+    d = c.post("/api/route", json=body).json()
+    best = d["routes"][0]
+    assert best["ask"], "expected at least one decision-relevant question"
+    for q in best["ask"]:
+        assert q["factor"] in ("light", "walk") and 60 <= q["length_m"] <= 250 and q["points"]
+        assert q["if_bad"] <= best["safety"]["score"] <= q["if_good"] or q["on"] == "alternative"
+    q = next((q for q in best["ask"] if q["on"] == "recommended"), None)
+    if q:
+        obs = [{"id": f"o{i}", "lat": p[0], "lng": p[1], "factor": q["factor"], "value": 0} for i, p in enumerate(q["points"])]
+        d2 = c.post("/api/route", json=dict(body, observations=obs)).json()
+        changed = [r["coords"] for r in d2["routes"]][0] != best["coords"]
+        assert changed or d2["routes"][0]["safety"]["score"] < best["safety"]["score"]
+        assert sum(r["safety"]["observations_used"] for r in d2["routes"]) >= 1
+    # daytime: lighting is never asked about
+    d3 = c.post("/api/route", json=dict(body, when="2026-12-14T11:00:00")).json()
+    assert all(q["factor"] != "light" for q in d3["routes"][0].get("ask", []))
