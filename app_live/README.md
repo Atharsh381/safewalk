@@ -25,6 +25,16 @@ Everything shown to the user comes from a named, real source, or is clearly labe
 * **Nearby help**: police, hospitals, clinics, pharmacies, fuel stations from OpenStreetMap with call / walk-here buttons.
 * Installable (web manifest); trusted contacts stay on the phone (localStorage).
 
+## Demo incidents (for presentations)
+The **Run demo** button and the **Demo incidents** chip load `static/demo_incidents.json`, built by
+`python tools/build_demo_incidents.py` from the project's research dataset: 3,576 crime detections of the
+3D-CNN on UCF-Crime test videos, grouped into 505 incidents at 98 of 921 real Bengaluru camera positions.
+The videos were *assigned* to cameras, so these are **simulated incidents**; the app shows a "DEMO DATA"
+label whenever they are visible. They feed a risk field (severity x confidence, Gaussian sigma = 120 m) that
+lowers route scores, and extra route candidates are generated around incident sites. Demo trip (10 pm):
+fastest route passes 113 simulated incidents at 9 sites, the safest 3, for about +9% distance.
+Walks are limited to 10 km from the start.
+
 ## Run
 ```bash
 pip install -r requirements-live.txt

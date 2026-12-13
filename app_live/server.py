@@ -8,6 +8,7 @@ Optional env:  PEDSAFE_DATA_DIR      where community reports are stored (use a p
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import time
@@ -32,7 +33,7 @@ from .scoring import FACTORS, Features, explain, hotspots, score_route
 HERE = Path(__file__).resolve().parent
 IST = ZoneInfo("Asia/Kolkata")
 CENTER = {"lat": 12.9716, "lng": 77.5946, "name": "Bengaluru"}
-MAX_WALK_M = 12_000
+MAX_WALK_M = 10_000
 HELPLINES = [
     {"number": "112", "label": "Emergency (police, fire, ambulance)"},
     {"number": "100", "label": "Police"},
@@ -101,6 +102,11 @@ def config() -> dict:
             "report_categories": store.CATEGORIES}
 
 
+@app.get("/api/demo-incidents")
+def demo_incidents():
+    return FileResponse(DEMO, media_type="application/json")
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True, "time": time.time()}
@@ -132,6 +138,7 @@ class RouteReq(BaseModel):
     destination: LL
     when: Optional[str] = None          # ISO local time; default now (IST)
     max_detour: float = Field(0.35, ge=0.0, le=1.0)
+    demo: bool = False                  # include the simulated incident layer (research dataset)
 
 
 def _via_points(a, b) -> List[tuple]:
@@ -149,9 +156,38 @@ def _via_points(a, b) -> List[tuple]:
     return out
 
 
-def _candidates(a, b) -> tuple:
+DEMO = HERE / "static" / "demo_incidents.json"
+
+
+def demo_sites() -> list:
+    try:
+        return json.loads(DEMO.read_text())["sites"]
+    except Exception:
+        return []
+
+
+def _avoid_points(a, b, sites) -> List[tuple]:
+    """Risk-aware candidates: for incident sites near the direct line, ask the router to go around them."""
+    pr = Proj(a[0], a[1]); ax, ay = pr.xy(a); bx, by = pr.xy(b)
+    dx, dy = bx - ax, by - ay; L2 = dx * dx + dy * dy or 1.0; L = math.sqrt(L2); nx, ny = -dy / L, dx / L
+    near = []
+    for st in sites:
+        if st["level"] == "low":
+            continue
+        sx, sy = pr.xy((st["lat"], st["lng"]))
+        t = ((sx - ax) * dx + (sy - ay) * dy) / L2
+        if 0.05 < t < 0.95 and abs((sx - ax) * nx + (sy - ay) * ny) < 300:
+            near.append((st["risk"], sx, sy))
+    out = []
+    for _, sx, sy in sorted(near, reverse=True)[:2]:
+        for side in (1, -1):
+            out.append(pr.ll(sx + side * nx * 380, sy + side * ny * 380))
+    return out
+
+
+def _candidates(a, b, sites=None) -> tuple:
     jobs = [_pool.submit(sources.osrm_routes, [a, b], True)]
-    jobs += [_pool.submit(sources.osrm_routes, [a, v, b], False) for v in _via_points(a, b)]
+    jobs += [_pool.submit(sources.osrm_routes, [a, v, b], False) for v in _via_points(a, b) + (_avoid_points(a, b, sites) if sites else [])]
     routes, errors = [], []
     for j in jobs:
         try:
@@ -162,7 +198,8 @@ def _candidates(a, b) -> tuple:
     if not routes:
         g = graph()
         if g and g.covers(a) and g.covers(b):
-            routes = g.routes(a, b)
+            from .scoring import incident_field
+            routes = g.routes(a, b, risk=incident_field(sites, g.proj) if sites else None)
             router = "Offline: cached OpenStreetMap network of central Bengaluru (approximate geometry)"
         if not routes:
             raise HTTPException(503, "The walking-route service is unreachable and this trip is outside the offline "
@@ -216,7 +253,8 @@ def route(req: RouteReq):
         except ValueError:
             raise HTTPException(400, "when must be an ISO date-time")
 
-    cands, router = _candidates(a, b)
+    sites = demo_sites() if req.demo else []
+    cands, router = _candidates(a, b, sites)
     lats = [p[0] for r in cands for p in r["coords"]]; lngs = [p[1] for r in cands for p in r["coords"]]
     pad = 0.003
     reports = store.active_reports(min(lats) - pad, min(lngs) - pad, max(lats) + pad, max(lngs) + pad)
@@ -228,6 +266,8 @@ def route(req: RouteReq):
         feat_meta = {"fetched": osm.get("_fetched"), **F.counts}
     except sources.SourceError as e:
         F, scoring_error = None, f"OpenStreetMap feature service unavailable ({e}). Routes are shown without safety scores."
+        if sites:
+            F, scoring_error = Features({"elements": []}, Proj(a[0], a[1])), "Street data unavailable: scored on demo incidents only."
 
     out = []
     for i, r in enumerate(cands):
@@ -235,14 +275,15 @@ def route(req: RouteReq):
                 "distance": round(r["distance"]), "duration": round(r["distance"] / 1.3),   # 4.7 km/h walking
                 "steps": r.get("steps", []), "google_maps_url": _gmaps_url(a, b, r["coords"]),
                 "offline": bool(r.get("offline"))}
-        item["safety"] = score_route(r["coords"], F, when, reports) if F else None
+        item["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None) if F else None
         out.append(item)
 
     fastest = min(out, key=lambda r: r["distance"])
     for r in out:
         r["detour"] = round(r["distance"] / fastest["distance"] - 1, 3)
     if F:
-        ok = [r for r in out if r["detour"] <= req.max_detour] or [fastest]
+        budget = max(req.max_detour, 0.5) if sites else req.max_detour
+        ok = [r for r in out if r["detour"] <= budget] or [fastest]
         safest = max(ok, key=lambda r: (r["safety"]["score"], -r["distance"]))
         rest = [r for r in out if r is not safest and r is not fastest]
         balanced = max(rest, key=lambda r: r["safety"]["score"] - 60 * r["detour"], default=None)
@@ -270,6 +311,8 @@ def route(req: RouteReq):
                 "feature_counts": feat_meta,
                 "reports": "Community reports from PedSafe users: unverified",
                 "not_used": "No crime-incident records: Bengaluru police do not publish geocoded incident data.",
+                "demo": "DEMO incidents: research-model detections on UCF-Crime videos assigned to real Bengaluru camera "
+                        "positions. Simulated, not real events." if sites else None,
             }}
 
 

@@ -156,10 +156,17 @@
     for (const [rx, ry, rep] of reps) if ((rx - x) ** 2 + (ry - y) ** 2 <= 1600) { pen += (REPORT_W[rep.category] || 0.1) * Math.min(1, 0.5 + 0.25 * (rep.confirms || 1)); hits.push(rep.id); }
     return { f, neg, report_penalty: Math.min(0.5, pen), report_ids: hits, hw, night };
   }
+  function incidentField(sites, pr, sigma = 120) {
+    const g = Grid(3 * sigma), two = 2 * sigma * sigma, r = 3 * sigma;
+    for (const st of sites) { const [x, y] = pr.xy([st.lat, st.lng]); g.addPoint(x, y, st); }
+    return (x, y) => { let t = 0; for (const [px, py, st] of g.near(x, y, r)) { const d2 = (px - x) ** 2 + (py - y) ** 2; if (d2 <= r * r) t += st.risk * Math.exp(-d2 / two); } return t; };
+  }
+  const incidentPenalty = e => 0.6 * (1 - Math.exp(-e / 2));
   function scoreSample(s) { const W = s.night ? W_NIGHT : W_DAY; let t = 0; for (const k in W) t += W[k] * (s.f[k] !== null ? s.f[k] : 0.5); return Math.max(0, Math.min(1, t - s.report_penalty)); }
-  function scoreRoute(coords, F, when, reports = []) {
-    const reps = reports.map(r => [...F.pr.xy([r.lat, r.lng]), r]);
-    const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); s.score = scoreSample(s); s.d = d; s.w = w; s.p = p; return s; });
+  function scoreRoute(coords, F, when, reports = [], incidents = null) {
+    const reps = reports.map(r => [...F.pr.xy([r.lat, r.lng]), r]), E = incidents && incidents.length ? incidentField(incidents, F.pr) : null;
+    const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); s.inc = E ? E(x, y) : 0;
+      s.score = Math.max(0, scoreSample(s) - incidentPenalty(s.inc)); s.d = d; s.w = w; s.p = p; return s; });
     const L = rows.reduce((a, r) => a + r.w, 0) || 1, avg = k => rows.reduce((a, r) => a + r.w * (r.f[k] !== null ? r.f[k] : 0), 0) / L;
     const known = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.w : 0), 0) / L, night = isNight(when.hour);
     const share = pred => Math.round(100 * rows.reduce((a, r) => a + (pred(r) ? r.w : 0), 0) / L);
@@ -171,7 +178,15 @@
     const unsafe = runs(r => r.f.open <= 0.2 || (r.f.traffic !== null && r.f.traffic <= 0.2), 40);
     const band = r => r.score >= 0.62 ? "good" : r.score >= 0.45 ? "ok" : "poor"; const pieces = []; let cur = null;
     for (const r of rows) { const b = band(r); if (cur && cur.band === b) cur.coords.push(r.p); else { if (cur) cur.coords.push(r.p); cur = { band: b, coords: [r.p] }; pieces.push(cur); } }
-    return { score: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L),
+    let inc = null;
+    if (E) { const passed = [];
+      for (const st of incidents) { const [sx, sy] = F.pr.xy([st.lat, st.lng]); let dmin = Infinity, at = 0;
+        for (const r of rows) { const [rx, ry] = F.pr.xy(r.p), d = Math.hypot(sx - rx, sy - ry); if (d < dmin) { dmin = d; at = r.d; } }
+        if (dmin <= 100) passed.push({ id: st.id, n: st.n, level: st.level, lat: st.lat, lng: st.lng, at_m: Math.round(at) }); }
+      passed.sort((a, b) => a.at_m - b.at_m);
+      inc = { sites: passed, count: passed.reduce((a, q) => a + q.n, 0), high: passed.filter(q => q.level === "high").length,
+        exposure: Math.round(rows.reduce((a, r) => a + r.w * r.inc, 0) / 1000 * 100) / 100 }; }
+    return { score: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L), incidents: inc,
       factors: Object.fromEntries(FACTORS.map(k => [k, Math.round(100 * avg(k))])),
       coverage: { light: Math.round(100 * known("light")), walk: Math.round(100 * known("walk")), traffic: Math.round(100 * known("traffic")) },
       dark_stretches: dark, isolated_stretches: isolated, unsafe_stretches: unsafe, reports_on_route: [...new Set(rows.flatMap(r => r.report_ids))].sort((a, b) => a - b),
@@ -189,6 +204,8 @@
       const nd = b[key].length, nf = f[key].length; if (nf > nd) out.push(`Avoids ${nf - nd} ${word}${nf - nd > 1 && word.endsWith("stretch") ? "es" : ""} on the shortest route.`); }
     const rf = f.reports_on_route.length, rb = b.reports_on_route.length;
     if (rf > rb) out.push(`Avoids ${rf - rb} community-reported unsafe spot${rf - rb > 1 ? "s" : ""} (unverified reports).`);
+    if (b.incidents && f.incidents && f.incidents.count > b.incidents.count) { const bi = b.incidents, fi = f.incidents;
+      out.unshift(`Passes ${bi.sites.length} incident site${bi.sites.length !== 1 ? "s" : ""} (${bi.count} incidents) instead of ${fi.sites.length} (${fi.count} incidents) on the fastest route [demo data].`); }
     return out.length ? out : ["Slightly better lighting, footpaths or activity overall (see the factor bars)."];
   }
   const NEG_ORDER = ["Underpass / tunnel", "Street is mapped as unlit", "Busy road without footpath", "No footpath (mapped)", "No shops or eateries nearby: likely deserted at night"];
@@ -235,6 +252,16 @@
   }
   const API = (window.PEDSAFE_API || "").replace(/\/$/, "");   // optional server for shared reports & live sharing
 
+  let demoP = null;
+  const demoSites = () => (demoP = demoP || fetch0(new URL("static/demo_incidents.json", location.href)).then(r => r.json()).then(d => d.sites).catch(() => { demoP = null; return []; }));
+  function avoidPoints(a, b, sites) {
+    const pr = Proj(a[0], a[1]), [ax, ay] = pr.xy(a), [bx, by] = pr.xy(b), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, L = Math.sqrt(L2), nx = -dy / L, ny = dx / L, near = [];
+    for (const st of sites) { if (st.level === "low") continue; const [sx, sy] = pr.xy([st.lat, st.lng]), t = ((sx - ax) * dx + (sy - ay) * dy) / L2;
+      if (t > 0.05 && t < 0.95 && Math.abs((sx - ax) * nx + (sy - ay) * ny) < 300) near.push([st.risk, sx, sy]); }
+    near.sort((p, q) => q[0] - p[0] || q[1] - p[1] || q[2] - p[2]);
+    return near.slice(0, 2).flatMap(([, sx, sy]) => [1, -1].map(side => pr.ll(sx + side * nx * 380, sy + side * ny * 380)));
+  }
+
   // ------------------------------------------------------------------ server.py
   function viaPoints(a, b) { const pr = Proj(a[0], a[1]), [ax, ay] = pr.xy(a), [bx, by] = pr.xy(b), d = Math.hypot(bx - ax, by - ay);
     if (d < 300) return []; const nx = -(by - ay) / d, ny = (bx - ax) / d;
@@ -249,9 +276,9 @@
   async function route(body) {
     const a = [body.origin.lat, body.origin.lng], b = [body.destination.lat, body.destination.lng], crow = haversine(a, b);
     if (crow < 30) return [400, { detail: "Start and destination are the same place." }];
-    if (crow > 12000) return [400, { detail: `That is ${(crow / 1000).toFixed(1)} km in a straight line, too far to walk.` }];
-    const when = istNow(body.when);
-    const jobs = [osrm([a, b], true)].concat(viaPoints(a, b).map(v => osrm([a, v, b], false)));
+    if (crow > 10000) return [400, { detail: `That is ${(crow / 1000).toFixed(1)} km in a straight line. PedSafe plans walks up to 10 km from the start.` }];
+    const when = istNow(body.when), sites = body.demo ? await demoSites() : [];
+    const jobs = [osrm([a, b], true)].concat(viaPoints(a, b).concat(sites.length ? avoidPoints(a, b, sites) : []).map(v => osrm([a, v, b], false)));
     let routes = []; (await Promise.allSettled(jobs)).forEach(r => { if (r.status === "fulfilled") routes = routes.concat(r.value); });
     if (!routes.length) return [503, { detail: "The walking-route service is unreachable. Please try again in a minute." }];
     routes.sort((x, y) => x.distance - y.distance); const base = routes[0].distance, keep = [];
@@ -262,12 +289,13 @@
       F = Features(await overpass(q), Proj(a[0], a[1])); counts = F.counts;
       if (API) { const la = keep.flatMap(r => r.coords.map(p => p[0])), lo = keep.flatMap(r => r.coords.map(p => p[1]));
         try { reports = (await (await fetch0(`${API}/api/reports?s=${Math.min(...la) - .003}&w=${Math.min(...lo) - .003}&n=${Math.max(...la) + .003}&e=${Math.max(...lo) + .003}`)).json()).reports || []; } catch (x) {} } }
-    catch (e) { err = `OpenStreetMap feature service unavailable (${e.message}). Routes are shown without safety scores.`; }
+    catch (e) { err = `OpenStreetMap feature service unavailable (${e.message}). Routes are shown without safety scores.`;
+      if (sites.length) { F = Features({ elements: [] }, Proj(a[0], a[1])); err = "Street data unavailable: scored on demo incidents only."; } }
     const out = keep.map((r, i) => ({ id: i, coords: r.coords.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), distance: Math.round(r.distance),
-      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports) : null }));
+      duration: Math.round(r.distance / 1.3), steps: r.steps, google_maps_url: gmapsUrl(a, b, r.coords), offline: false, safety: F ? scoreRoute(r.coords, F, when, reports, sites.length ? sites : null) : null }));
     const fastest = out.reduce((x, y) => x.distance <= y.distance ? x : y); out.forEach(r => r.detour = +(r.distance / fastest.distance - 1).toFixed(3));
     let order;
-    if (F) { const ok = out.filter(r => r.detour <= (body.max_detour ?? 0.35)); const pool = ok.length ? ok : [fastest];
+    if (F) { const budget = sites.length ? Math.max(body.max_detour ?? 0.35, 0.5) : (body.max_detour ?? 0.35), ok = out.filter(r => r.detour <= budget); const pool = ok.length ? ok : [fastest];
       const safest = pool.reduce((x, y) => (y.safety.score > x.safety.score || (y.safety.score === x.safety.score && y.distance < x.distance)) ? y : x);
       const rest = out.filter(r => r !== safest && r !== fastest);
       let balanced = rest.length ? rest.reduce((x, y) => (y.safety.score - 60 * y.detour > x.safety.score - 60 * x.detour) ? y : x) : null;
@@ -278,7 +306,8 @@
     else { fastest.label = "Fastest"; order = [fastest].concat(out.filter(r => r !== fastest).slice(0, 2)); order.forEach(r => { r.label = r.label || "Alternative"; r.reasons = []; }); }
     return [200, { routes: order, when: when.iso, night: isNight(when.hour), scoring_error: err, reports_considered: reports.length,
       provenance: { router: "FOSSGIS OSRM (foot profile, OpenStreetMap data)", features: F ? "OpenStreetMap via Overpass API" : null, feature_counts: counts,
-        reports: API ? "Community reports from PedSafe users: unverified" : "Community reports: not connected in this build", not_used: "No crime-incident records: Bengaluru police do not publish geocoded incident data." } }];
+        reports: API ? "Community reports from PedSafe users: unverified" : "Community reports: not connected in this build", not_used: "No crime-incident records: Bengaluru police do not publish geocoded incident data.",
+        demo: sites.length ? "DEMO incidents: research-model detections on UCF-Crime videos assigned to real Bengaluru camera positions. Simulated, not real events." : null } }];
   }
   async function search(p) {
     const url = `${PHOTON}/api/?q=${encodeURIComponent(p.get("q"))}&lat=${p.get("lat")}&lon=${p.get("lng")}&limit=12&lang=en`;
@@ -330,11 +359,12 @@
       else if (path === "/api/route") res = await route(JSON.parse(opts.body));
       else if (path === "/api/help") res = await help(u.searchParams);
       else if (path === "/api/hotspots") res = await hot(u.searchParams);
+      else if (path === "/api/demo-incidents") return fetch0(new URL("static/demo_incidents.json", location.href));
       else if (API && (path.startsWith("/api/reports") || path.startsWith("/api/share"))) return fetch0(API + path + u.search, opts);
       else if (path === "/api/reports") res = [200, { reports: [] }];
       else res = [404, { detail: "Not available in the GitHub Pages version. Use the server version for community reports and live sharing." }];
     } catch (e) { res = [500, { detail: String(e.message || e) }]; }
     return new Response(JSON.stringify(res[1]), { status: res[0], headers: { "Content-Type": "application/json" } });
   };
-  window.PedSafeStatic = { scoreRoute, Features, Proj, openAt, samplePath, explain, hotspots };   // used by the parity test
+  window.PedSafeStatic = { scoreRoute, Features, Proj, openAt, samplePath, explain, hotspots, incidentField, avoidPoints };   // used by the parity test
 })();

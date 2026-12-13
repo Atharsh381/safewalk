@@ -24,6 +24,7 @@ evidence (unlit, deserted at night, no footpath on a busy road, underpass, isola
 """
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -301,16 +302,41 @@ def score_sample(s: dict) -> float:
     return max(0.0, min(1.0, tot - s["report_penalty"]))
 
 
+# ------------------------------------------------------------------------- demo incident field
+def incident_field(sites: list, proj: Proj, sigma: float = 120.0):
+    """Risk from (demo) incident sites: E(p) = sum_s risk_s * exp(-d^2 / 2 sigma^2), within 3 sigma."""
+    g = GridIndex(3 * sigma)
+    for st in sites:
+        x, y = proj.xy((st["lat"], st["lng"]))
+        g.add_point(x, y, st)
+    two_s2, r = 2 * sigma * sigma, 3 * sigma
+
+    def E(x: float, y: float) -> float:
+        tot = 0.0
+        for px, py, st in g.near(x, y, r):
+            d2 = (px - x) ** 2 + (py - y) ** 2
+            if d2 <= r * r:
+                tot += st["risk"] * math.exp(-d2 / two_s2)
+        return tot
+    return E
+
+
+def incident_penalty(e: float) -> float:
+    return 0.6 * (1 - math.exp(-e / 2))
+
+
 # ------------------------------------------------------------------------- route scoring
 def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: datetime, reports: list,
-                step: float = 20.0) -> dict:
+                step: float = 20.0, incidents: Optional[list] = None) -> dict:
     pr = F.proj
     reps = [(*pr.xy((r["lat"], r["lng"])), r) for r in reports]
+    E = incident_field(incidents, pr) if incidents else None
     rows = []
     for p, d, w in sample_path(coords, step):
         x, y = pr.xy(p)
         s = sample_factors(F, x, y, when, reps)
-        s["score"] = score_sample(s); s["d"], s["w"], s["p"] = d, w, p
+        s["inc"] = E(x, y) if E else 0.0
+        s["score"] = max(0.0, score_sample(s) - incident_penalty(s["inc"])); s["d"], s["w"], s["p"] = d, w, p
         rows.append(s)
     L = sum(r["w"] for r in rows) or 1.0
     avg = lambda k: sum(r["w"] * (r["f"][k] if r["f"][k] is not None else 0) for r in rows) / L
@@ -350,8 +376,19 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
             cur = {"band": b, "coords": [r["p"]]}
             pieces.append(cur)
 
+    passed = []
+    if incidents:
+        for st in incidents:
+            sx, sy = pr.xy((st["lat"], st["lng"]))
+            dmin = min(math.hypot(sx - pr.xy(r["p"])[0], sy - pr.xy(r["p"])[1]) for r in rows)
+            if dmin <= 100:
+                passed.append({"id": st["id"], "n": st["n"], "level": st["level"], "lat": st["lat"], "lng": st["lng"],
+                               "at_m": round(min(rows, key=lambda r: math.hypot(sx - pr.xy(r["p"])[0], sy - pr.xy(r["p"])[1]))["d"])})
+        passed.sort(key=lambda q: q["at_m"])
     return {
         "score": round(100 * sum(r["w"] * r["score"] for r in rows) / L),
+        "incidents": {"sites": passed, "count": sum(q["n"] for q in passed), "high": sum(q["level"] == "high" for q in passed),
+                      "exposure": round(sum(r["w"] * r["inc"] for r in rows) / 1000, 2)} if incidents else None,
         "factors": {k: round(100 * avg(k)) for k in FACTORS},
         "coverage": {k: round(100 * known(k)) for k in ("light", "walk", "traffic")},
         "dark_stretches": dark, "isolated_stretches": isolated, "unsafe_stretches": unsafe,
@@ -387,6 +424,11 @@ def explain(best: dict, fastest: dict) -> List[str]:
     rf, rb = len(f["reports_on_route"]), len(b["reports_on_route"])
     if rf > rb:
         out.append(f"Avoids {rf - rb} community-reported unsafe spot{'s' if rf - rb > 1 else ''} (unverified reports).")
+    if b.get("incidents") and f.get("incidents"):
+        bi, fi = b["incidents"], f["incidents"]
+        if fi["count"] > bi["count"]:
+            out.insert(0, f"Passes {len(bi['sites'])} incident site{'s' if len(bi['sites']) != 1 else ''} ({bi['count']} incidents) instead of "
+                          f"{len(fi['sites'])} ({fi['count']} incidents) on the fastest route [demo data].")
     return out or ["Slightly better lighting, footpaths or activity overall (see the factor bars)."]
 
 

@@ -69,12 +69,27 @@ class Graph:
             path.append(prev[path[-1]])
         return path[::-1]
 
-    def routes(self, a, b, k: int = 4) -> List[dict]:
+    def routes(self, a, b, k: int = 4, risk=None) -> List[dict]:
+        """k alternatives by the penalty method; with `risk` (a function x,y -> incident field) the first
+        alternative is risk-weighted so a route around incident sites is always among the candidates."""
         sa, sb = self.snap(a), self.snap(b)
         if not sa or not sb:
             return []
         penalty: Dict[Tuple[str, str], float] = {}
         out, seen = [], set()
+        if risk is not None:
+            rp: Dict[Tuple[str, str], float] = {}
+            for u, nbrs in self.adj.items():
+                ux, uy = self.proj.xy(self.ll[u])
+                for v, _ in nbrs:
+                    vx, vy = self.proj.xy(self.ll[v])
+                    rp[(u, v)] = 1 + 3.0 * risk((ux + vx) / 2, (uy + vy) / 2)
+            p = self._dijkstra(sa[0], sb[0], rp)
+            if p:
+                coords = [tuple(a)] + [self.ll[n] for n in p] + [tuple(b)]
+                dist = sum(haversine(coords[i], coords[i + 1]) for i in range(len(coords) - 1))
+                out.append({"coords": coords, "distance": dist, "duration": dist / 1.3, "steps": [], "offline": True})
+                seen.add(tuple(p))
         for _ in range(k + 2):
             p = self._dijkstra(sa[0], sb[0], penalty)
             if not p:
