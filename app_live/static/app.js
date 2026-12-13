@@ -362,9 +362,12 @@ function demoCompare(d) {
   const fast = d.routes.reduce((a, b) => a.distance < b.distance ? a : b), safe = d.routes[0];
   if (!fast.safety || !fast.safety.incidents) return "";
   const fi = fast.safety.incidents, si = safe.safety.incidents, extra = Math.max(0, Math.round((safe.duration - fast.duration) / 60));
-  const cut = fi.count ? Math.round(100 * (1 - si.count / fi.count)) : 0;
-  return `<div class="cmpbox"><div class="bad"><small>Fastest route</small><b>${fi.count}</b><small>simulated incidents at ${fi.sites.length} site${fi.sites.length !== 1 ? "s" : ""}${fi.high ? `, ${fi.high} high-risk` : ""}</small></div>
-    <div class="good"><small>${safe === fast ? "Same route" : "Safest route"}</small><b>${si.count}</b><small>${safe === fast ? (si.count ? "no street around these spots within +1 km" : "already avoids every site") : `${cut}% fewer, +${extra} min walk`}</small></div></div>
+  const cut = fi.count ? Math.round(100 * (1 - si.count / fi.count)) : 0, same = safe === fast;
+  const inc = (x, n) => `${x.count} simulated incident${x.count !== 1 ? "s" : ""}${n ? ` at ${x.sites.length} site${x.sites.length !== 1 ? "s" : ""}` : ""}`;
+  return `<div class="cmpbox"><div class="bad"><small>Fastest route · safety score</small><b>${fast.safety.score}<span class="of">/100</span></b>
+      <small>${inc(fi, true)}${fi.high ? `, ${fi.high} high-risk` : ""}</small></div>
+    <div class="good"><small>${same ? "Same route" : "Safest route"} · safety score</small><b>${safe.safety.score}<span class="of">/100</span></b>
+      <small>${same ? (si.count ? `${inc(si)} · no street around them within +1 km` : "no incident sites on it") : `${inc(si)} (${cut}% fewer) · +${extra} min walk`}</small></div></div>
     <p class="note" style="margin-top:6px"><b style="color:#991b1b">DEMO DATA:</b> incident counts are simulated from the research dataset, not real events. <a href="#" onclick="return false" class="howlnk">How it works</a></p>`;
 }
 function clearRoute() { document.body.classList.remove("results"); $("sheet").classList.remove("half"); S.res = null; S.map.removePrefix("r-"); S.map.remove("pTo"); S.map.remove("pFrom"); S.to = null; $("to").value = ""; }

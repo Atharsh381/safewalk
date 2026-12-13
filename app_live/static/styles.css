@@ -160,3 +160,5 @@ h3 .conf{margin-left:6px}
 .dbars{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.dbars div{display:grid;grid-template-columns:92px 1fr 24px;align-items:center;gap:6px;font-size:12px}
 .dbars span{color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbars i{height:6px;background:#eef0f3;border-radius:3px;overflow:hidden;display:block}
 .dbars s{display:block;height:100%;border-radius:3px}.dbars em{font-style:normal;text-align:right;color:#374151;font-weight:600}
+
+.cmpbox b .of{font-size:13px;font-weight:600;opacity:.7;margin-left:2px}
