@@ -402,6 +402,41 @@ def _score_block(rows: list, L: float) -> dict:
             "confidence": "high" if width <= 8 else "medium" if width <= 16 else "low"}
 
 
+def area_score(F: Features, center: Tuple[float, float], when: datetime, reports: list, radius: float = 300.0,
+               step: float = 40.0, incidents: Optional[list] = None, audits: Optional[list] = None) -> Optional[dict]:
+    """Safety score of the streets around a place: every mapped street point on a 40 m grid within `radius`,
+    scored like a route (same factors, audits, incidents; risk-averse mean + worst 20%, range, confidence)."""
+    pr = F.proj
+    cx, cy = pr.xy(center)
+    reps = [(*pr.xy((r["lat"], r["lng"])), r) for r in reports]
+    E = incident_field(incidents, pr) if incidents else None
+    AG = audit_index(audits, pr) if audits else None
+    rows = []
+    n = int(radius // step)
+    for i in range(-n, n + 1):
+        for j in range(-n, n + 1):
+            x, y = cx + i * step, cy + j * step
+            if (i * step) ** 2 + (j * step) ** 2 > radius * radius or F.nearest_way(x, y, 20) is None:
+                continue
+            smp = sample_factors(F, x, y, when, reps)
+            if AG is not None:
+                apply_audit(smp, AG, x, y)
+            k = 1 - incident_penalty(E(x, y) if E else 0.0)
+            smp["base"] = score_sample(smp); smp["score"] = smp["base"] * k
+            smp["lo"], smp["hi"] = score_sample(smp, 0.25) * k, score_sample(smp, 0.75) * k
+            smp["w"] = 1.0
+            rows.append(smp)
+    if not rows:
+        return None
+    L = float(len(rows))
+    avg = lambda k: sum((r["f"][k] if r["f"][k] is not None else 0.0) for r in rows) / L
+    known = lambda k: sum(r["f"][k] is not None for r in rows) / L
+    return {**_score_block(rows, L), "points": len(rows), "radius_m": radius,
+            "hotspots": sum(is_hot(r) for r in rows), "night": is_night(when.hour),
+            "factors": {k: round(100 * avg(k)) for k in FACTORS},
+            "coverage": {k: round(100 * known(k)) for k in ("light", "walk", "traffic")}}
+
+
 def route_hotspots(rows: list) -> list:
     """Risk hotspots the route walks through: consecutive flagged samples merged into one spot (its worst point)."""
     out, cur = [], None

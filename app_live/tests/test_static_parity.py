@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app_live.geo import Proj  # noqa
-from app_live.scoring import Features, hotspots, score_route  # noqa
+from app_live.scoring import Features, area_score, hotspots, score_route  # noqa
 
 JS = Path(__file__).resolve().parents[1] / "static" / "static_api.js"
 
@@ -45,6 +45,7 @@ def py_results(c, osm, reports, incidents, audits):
         F = Features(osm, Proj(12.97, 77.59))
         s = score_route(c, F, w, reports, incidents=incidents, audits=audits)
         out[name] = {k: s[k] for k in keys} | {k: len(s[k]) for k in ("dark_stretches", "isolated_stretches", "unsafe_stretches")}
+        out[name]["area"] = area_score(F, (12.9705, 77.596), w, reports, 250, incidents=incidents, audits=audits)
         out[name]["hot"] = [[h["lat"], h["lng"], h["score"], h["level"], h["reasons"]] for h in hotspots(F, (12.9700, 77.5895, 12.9710, 77.6020), w, reports)]
     return out
 
@@ -54,6 +55,7 @@ def test_js_matches_python():
     c, osm, reports, incidents, audits = scene()
     py = py_results(c, osm, reports, incidents, audits)
     assert py["night"]["audits"] == {"points": 2, "poor": 1, "good": 1}
+    assert py["night"]["area"] and py["night"]["area"]["points"] > 0
     assert py["night"]["incidents"]["count"] == 17 and py["night"]["incidents"]["high"] == 1
     assert py["night"]["hot"], "the scene must contain hotspots at night"
     assert py["night"]["hotspots"], "the route walks through at least one hotspot at night"
@@ -66,7 +68,7 @@ const W={{night:{{hour:22,wd:5,minute:1320}},day:{{hour:11,wd:0,minute:660}}}};c
 const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route","incidents","hotspots","hotspots_high","score_mean","score_worst20","score_range","confidence","audits"];
 for(const k in W){{const F=S.Features(d.osm,S.Proj(12.97,77.59));const s=S.scoreRoute(d.coords,F,W[k],d.reports,d.incidents,d.audits);o[k]={{}};
 for(const q of K)o[k][q]=s[q];for(const q of ["dark_stretches","isolated_stretches","unsafe_stretches"])o[k][q]=s[q].length;
-o[k].hot=S.hotspots(F,[12.9700,77.5895,12.9710,77.6020],W[k],d.reports).map(h=>[h.lat,h.lng,h.score,h.level,h.reasons]);}}
+o[k].area=S.areaScore(F,[12.9705,77.596],W[k],d.reports,250,40,d.incidents,d.audits);o[k].hot=S.hotspots(F,[12.9700,77.5895,12.9710,77.6020],W[k],d.reports).map(h=>[h.lat,h.lng,h.score,h.level,h.reasons]);}}
 console.log(JSON.stringify(o));"""
     js = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
     assert js == py

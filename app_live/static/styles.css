@@ -150,3 +150,13 @@ h3 .conf{margin-left:6px}
 .scorebox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
 .scorebox div{background:#f6f7f9;border-radius:12px;padding:10px;text-align:center}
 .scorebox b{display:block;font-size:20px}.scorebox small{color:#5b6472;font-size:11.5px;line-height:1.25;display:block}
+
+.dash{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.dhead{display:flex;gap:12px;align-items:center}.dhead small{display:block;color:#5b6472;font-size:12px}
+.dhead b{display:block;font-size:18px;margin:1px 0}.dhead .conf{display:block}
+.dtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 8px}
+.dtiles div{background:#f6f7f9;border-radius:12px;padding:8px;text-align:center}.dtiles b{display:block;font-size:19px}
+.dtiles small{color:#5b6472;font-size:11.5px;line-height:1.2;display:block}
+.dbars{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.dbars div{display:grid;grid-template-columns:92px 1fr 24px;align-items:center;gap:6px;font-size:12px}
+.dbars span{color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbars i{height:6px;background:#eef0f3;border-radius:3px;overflow:hidden;display:block}
+.dbars s{display:block;height:100%;border-radius:3px}.dbars em{font-style:normal;text-align:right;color:#374151;font-weight:600}

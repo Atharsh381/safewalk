@@ -251,3 +251,15 @@ console.log(JSON.stringify(A.auditsAlong(ds, rs, rs[0], {{lat:12.9756,lng:77.606
     best = d2["routes"][0]
     assert best["safety"]["audits"]["poor"] == 0
     assert not [h for h in best["safety"]["hotspots"] if any(r.startswith("Audit") for r in h["reasons"])]
+
+
+def test_area_safety_score():
+    r = c.post("/api/area", json={"lat": 12.9756, "lng": 77.6066, "when": "2026-12-12T22:00:00"})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["points"] >= 5 and 0 <= d["score"] <= 100
+    assert d["score_range"][0] <= d["score"] <= d["score_range"][1] and d["score_worst20"] <= d["score_mean"]
+    assert set(d["factors"]) >= {"light", "walk", "people", "open", "traffic", "cctv"}
+    good = [{"id": "g", "lat": 12.9756, "lng": 77.6066, "safety": 0.95, "f": {"light": 0.9, "walk": 0.9, "people": 0.9, "open": 0.9, "traffic": 0.9}}]
+    d2 = c.post("/api/area", json={"lat": 12.9756, "lng": 77.6066, "when": "2026-12-12T22:00:00", "audits": good}).json()
+    assert d2["score"] >= d["score"]

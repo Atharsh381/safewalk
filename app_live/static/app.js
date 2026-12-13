@@ -69,8 +69,9 @@ function locate(center, ask) {
 }
 function onPos(p, simulated) {
   if (S.nav && S.nav.sim && !simulated) return;        // during a demo walk ignore real GPS
-  S.me = p;
+  const first = !S.me; S.me = p;
   S.map.marker("me", p, "me", { title: simulated ? "Simulated position" : "You" });
+  if (first && !S.from && !S.res && $("areaBox")) loadArea({ lat: p.lat, lng: p.lng, name: "your location" });
   if (S._centerOnFix) { S._centerOnFix = false; S.map.center(p, 16); }
   if (!$("from").value && !S.from) $("from").placeholder = "Your location";
   if (S.nav) navUpdate(p);
@@ -127,7 +128,7 @@ function setPlace(f, p) {
   S[f] = p; $(f).value = p.name;
   S.map.marker(f === "from" ? "pFrom" : "pTo", p, f === "from" ? "start" : "end");
   if (S.to && (S.from || S.me)) plan();
-  else { S.map.center(p, 16); if (S.layers.demo) assignAround(p); }
+  else { S.map.center(p, 16); if (S.layers.demo) assignAround(p); else if (f === "from") loadArea(p); }
 }
 async function named(p) { try { const r = await (await fetch(`/api/reverse?lat=${p.lat}&lng=${p.lng}`)).json(); return r.name; } catch (e) { return `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`; } }
 
@@ -164,6 +165,7 @@ function home() {
   const lines = (S.cfg.helplines || []).map(h => `<a class="line" href="tel:${h.number}"><b>${h.number}</b>${esc(h.label)}</a>`).join("");
   sheet(`<h2>${night ? "Getting home tonight?" : "Where are you walking?"}</h2>
    <p class="sub">Routes are scored from real street-lighting, footpath and open-shop data (OpenStreetMap), plus unverified reports from other walkers.</p>
+   <div id="areaBox"></div>
    <button class="btn brand block" id="runDemo" style="margin-top:12px">Run demo: dangerous fastest route vs safest route</button>
    ${S.checkin ? `<div class="warnbox">Check-in timer running: <b id="ciLeft"></b> left. <button class="chip" id="ciDone">I'm safe</button></div>` : ""}
    <div class="grid">
@@ -178,6 +180,8 @@ function home() {
    ${installTile()}
    <p class="note"><a href="#" id="how">How PedSafe works</a> · <a href="#" id="about">Data sources</a> · <a href="privacy.html">Privacy</a></p>`);
   if ($("install")) $("install").onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; home(); };
+  const here = S.from || (S.me ? { lat: S.me.lat, lng: S.me.lng, name: "your location" } : null);
+  if (here) loadArea(here); else $("areaBox").innerHTML = `<div class="dash"><p class="sub"><b>Safety score:</b> choose a start point (or allow location) to see how safe the streets around it are.</p></div>`;
   $("tShare").onclick = () => STATIC ? sendLocation() : S.share ? shareSheet() : startShare("walking");
   $("tTimer").onclick = checkinSheet; $("tFake").onclick = fakeSheet;
   $("tHelp").onclick = () => helpSheet(S.me || S.map.getCenter());
@@ -268,6 +272,29 @@ function drawRoutes(fit) {
   if (S.audits) drawAudits();                                  // audit points stay visible on top of the route lines
   if (fit) S.map.fit(rs.flatMap(x => x.coords), padding());
 }
+// ================================================================== safety dashboard
+const bandOf = v => v >= 62 ? "good" : v >= 45 ? "ok" : "poor", BANDLBL = { good: "Safer", ok: "Mixed", poor: "Risky" };
+const DASHF = ["light", "walk", "people", "open", "traffic", "cctv"];
+function dashBars(f) { return `<div class="dbars">${DASHF.map(k => `<div><span>${FNAME[k]}</span><i><s style="width:${f[k]}%;background:${BAND[bandOf(f[k])]}"></s></i><em>${f[k]}</em></div>`).join("")}</div>`; }
+function dashboard(s, title, extra = "") {
+  const b = bandOf(s.score);
+  return `<div class="dash"><div class="dhead">${ring(s.score)}<div><small>${esc(title)}</small><b style="color:${BAND[b]}">${BANDLBL[b]} · ${s.score}/100</b>
+      <span class="conf ${s.confidence}">${s.confidence} confidence · range ${s.score_range[0]}–${s.score_range[1]}</span></div></div>
+    <div class="dtiles"><div><b>${s.score_mean}</b><small>average</small></div><div><b>${s.score_worst20}</b><small>worst 20%</small></div>${extra}</div>
+    ${dashBars(s.factors)}</div>`;
+}
+let areaSeq = 0;
+async function loadArea(p) {
+  const box = $("areaBox"); if (!box || !p) return;
+  const seq = ++areaSeq; box.innerHTML = `<div class="dash"><p class="sub"><span class="spin"></span> Scoring streets within 300 m of ${esc(p.name || "here")}…</p></div>`;
+  try {
+    const r = await fetch("/api/area", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat: p.lat, lng: p.lng, when: S.when, radius: 300, incidents: S.layers.demo ? S.demoSites : null, audits: S.layers.demo ? S.audits : null }) });
+    const d = await r.json(); if (seq !== areaSeq || !$("areaBox")) return; if (!r.ok) throw new Error(d.detail);
+    $("areaBox").innerHTML = dashboard(d, `Area safety · 300 m around ${p.name || "here"}${d.night ? " · night" : ""}`,
+      `<div><b>${d.hotspots}</b><small>risk spots</small></div>`) + `<p class="note">${d.points} street points scored (40 m grid)${S.layers.demo && (S.audits || S.demoSites) ? " · includes demo data" : ""}. Plan a walk to compare routes.</p>`;
+  } catch (e) { if (seq === areaSeq && $("areaBox")) $("areaBox").innerHTML = `<div class="dash"><p class="sub">Area safety score unavailable here: ${esc(e.message || "")}</p></div>`; }
+}
 function ring(score) {
   const c = score >= 62 ? BAND.good : score >= 45 ? BAND.ok : BAND.poor, L = 2 * Math.PI * 24;
   return `<div class="ringS"><svg width="56" height="56"><circle cx="28" cy="28" r="24" fill="none" stroke="#eef0f3" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - score / 100)}"/></svg><b>${score}</b></div>`;
@@ -305,16 +332,15 @@ function results() {
   if (s && s.dark_stretches.length) warn.push(`${s.dark_stretches.length} stretch${s.dark_stretches.length > 1 ? "es" : ""} with no mapped lighting (red dots). Keep to the lit side, stay alert.`);
   sheet(`${d.quick ? `<div class="warnbox" style="margin-top:0"><span class="spin"></span> Scoring safety along each route…</div>` : d.auditing ? `<div class="warnbox" style="margin-top:0"><span class="spin"></span> Adding street-audit points (lighting, footpath, people)…</div>` : ""}<h2>To ${esc(S.to.name)}</h2>
     <p class="sub">${d.quick ? "Walking routes found." : (d.night ? "Night-time scoring: lighting and open shops weigh more." : "Daytime scoring: footpaths and activity weigh more.") + " " + new Date(d.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</p>
+    ${s && s.score_range ? dashboard(s, `${r.label || "Route"} · ${mins(r.duration)} · ${km(r.distance)}`, r !== fast && fast.safety ? `<div><b style="color:${s.score >= fast.safety.score ? BAND.good : BAND.poor}">${s.score >= fast.safety.score ? "+" : ""}${s.score - fast.safety.score}</b><small>vs fastest (${fast.safety.score})</small></div>` : `<div><b>${(s.hotspots || []).length}</b><small>risk spots on route</small></div>`) : ""}
     ${demoCompare(d)}
     ${cards}
     ${r.reasons && r.reasons.length ? `<h3>Why this route</h3><ul class="why">${r.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     ${warn.map(w => `<div class="warnbox">${w}</div>`).join("")}
     <div class="row" style="margin-top:14px"><button class="btn pri" id="go">Start walking</button><a class="btn" href="${esc(r.google_maps_url)}" target="_blank" rel="noopener">Open in Google Maps</a></div>
     <button class="btn block" id="shareRoute" style="margin-top:8px">Send route to a contact</button>
-    ${s && s.score_range ? `<h3>Safety score ${s.score} <small class="conf ${s.confidence}">${s.confidence} confidence</small></h3>
-      <div class="scorebox"><div><b>${s.score_mean}</b><small>average along the route</small></div><div><b>${s.score_worst20}</b><small>worst 20% of the route</small></div><div><b>${s.score_range[0]}–${s.score_range[1]}</b><small>likely range (unmapped data)</small></div></div>
-      <p class="note">Score = ½ average + ½ worst 20%, so one dangerous stretch can't hide behind a long safe one. The range shows how much the score could move if the unmapped streets turn out better or worse.</p>` : ""}
-    ${s ? `<h3>Safety factors (0–100)</h3><div class="bars">${bars}</div>
+    ${s && s.score_range ? `<p class="note">Safety score = ½ average + ½ worst 20% of the route, so one dangerous stretch can't hide behind a long safe one. The range shows how much it could move if unmapped streets turn out better or worse.</p>` : ""}
+    ${s ? `<h3>All safety factors (0–100)</h3><div class="bars">${bars}</div>
       <p class="note">Data coverage: lighting known for ${s.coverage.light}% of the route, footpath for ${s.coverage.walk}%, road type for ${s.coverage.traffic}%. ${s.cctv_share}% of the route is within 40 m of a mapped CCTV camera.</p>` : ""}
     <p class="note"><a href="#" id="how2">How is this calculated?</a></p>
     <div class="legend">${d.routes.some(x => x.safety && x.safety.incidents)
@@ -742,6 +768,7 @@ async function assignAround(p) {
     S.demoSites = PedSafeAssign.around(demoData.sites, p, d.points); drawDemoSites();
     try { const au = await ensureAudits(); if (!S.res) { S.audits = PedSafeAssign.auditsAround(au.audits, p, d.points); drawAudits(); } } catch (e) {}
     toast(`${S.demoSites.length} demo incident sites and ${S.audits ? S.audits.length : 0} street-audit points assigned near here (simulated).`);
+    loadArea(p);
   } catch (e) { toast("Couldn't load streets here to place demo incidents. Try again in a moment."); }
 }
 async function loadDemo(skipAround) {

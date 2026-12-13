@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from . import sources, store
 from .geo import Proj, haversine, overlap_ratio, path_length, simplify
 from .offline_router import graph
-from .scoring import FACTORS, Features, explain, hotspots, score_route
+from .scoring import FACTORS, Features, area_score, explain, hotspots, score_route
 
 HERE = Path(__file__).resolve().parent
 IST = ZoneInfo("Asia/Kolkata")
@@ -516,6 +516,38 @@ def risk_hotspots(s: float, w: float, n: float, e: float, when: Optional[str] = 
     return {"hotspots": hotspots(F, (s, w, n, e), t, reps), "points": pts[:1500], "night": 19 <= t.hour or t.hour < 6,
             "factors": FACTORS, "incomplete": failed > 0,
             "source": "OpenStreetMap contributors (Overpass API). Environment evidence, not crime records."}
+
+
+class AreaReq(BaseModel):
+    lat: float
+    lng: float
+    when: Optional[str] = None
+    radius: float = Field(300, ge=100, le=600)
+    incidents: Optional[List[dict]] = None
+    audits: Optional[List[dict]] = None
+
+
+@app.post("/api/area")
+def area(req: AreaReq):
+    """Safety score of the streets within `radius` of a place (the dashboard's area score)."""
+    t = _when(req.when)
+    d = req.radius / 111000.0; dl = d / max(0.2, math.cos(math.radians(req.lat)))
+    s, n, w, e = req.lat - d, req.lat + d, req.lng - dl, req.lng + dl
+    tiles = [(ty, tx) for ty in range(int(math.floor(s / sources.TILE)), int(math.floor(n / sources.TILE)) + 1)
+             for tx in range(int(math.floor(w / sources.TILE)), int(math.floor(e / sources.TILE)) + 1)]
+    elements = []
+    res = list(_pool.map(lambda k: _safe_tile(*k), tiles))
+    if all(r is None for r in res):
+        raise HTTPException(503, "OpenStreetMap feature service is unavailable right now.")
+    for r in res:
+        if r is not None:
+            elements += r.get("elements", [])
+    F = Features({"elements": elements}, Proj(req.lat, req.lng))
+    out = area_score(F, (req.lat, req.lng), t, store.active_reports(s, w, n, e), req.radius,
+                     incidents=_clean_sites(req.incidents) or None, audits=_clean_audits(req.audits) or None)
+    if out is None:
+        raise HTTPException(404, "No mapped streets near this place.")
+    return {**out, "incomplete": any(r is None for r in res)}
 
 
 @app.get("/api/streets")

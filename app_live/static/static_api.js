@@ -163,6 +163,20 @@
   }
   const PASS_M = 60;      // a route "passes through" an incident site within 60 m (about one block)
   const isHot = s => (s.neg.some(r => !r.startsWith("No shops")) || s.report_ids.length > 0) && s.base < 0.5;
+  function areaScore(F, center, when, reports = [], radius = 300, step = 40, incidents = null, audits = null) {
+    const pr = F.pr, [cx, cy] = pr.xy(center), reps = reports.map(r => [...pr.xy([r.lat, r.lng]), r]);
+    const E = incidents && incidents.length ? incidentField(incidents, pr) : null, AG = audits && audits.length ? auditIndex(audits, pr) : null, rows = [], n = Math.floor(radius / step);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+      const x = cx + i * step, y = cy + j * step;
+      if ((i * step) ** 2 + (j * step) ** 2 > radius * radius || !F.nearestWay(x, y, 20)) continue;
+      const s = sampleFactors(F, x, y, when, reps); if (AG) applyAudit(s, AG, x, y);
+      const k = 1 - incidentPenalty(E ? E(x, y) : 0); s.base = scoreSample(s); s.score = s.base * k; s.lo = scoreSample(s, 0.25) * k; s.hi = scoreSample(s, 0.75) * k; s.w = 1; rows.push(s); }
+    if (!rows.length) return null;
+    const L = rows.length, avg = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.f[k] : 0), 0) / L, known = k => rows.filter(r => r.f[k] !== null).length / L;
+    return { ...scoreBlock(rows, L), points: rows.length, radius_m: radius, hotspots: rows.filter(isHot).length, night: isNight(when.hour),
+      factors: Object.fromEntries(FACTORS.map(k => [k, Math.round(100 * avg(k))])),
+      coverage: { light: Math.round(100 * known("light")), walk: Math.round(100 * known("walk")), traffic: Math.round(100 * known("traffic")) } };
+  }
   function routeHotspots(rows) {           // risk hotspots the route walks through, one per consecutive run (its worst point)
     const out = []; let cur = null;
     for (const r of rows) { if (isHot(r)) { if (!cur || r.base < cur.base) cur = r; } else if (cur) { out.push(cur); cur = null; } }
@@ -452,6 +466,16 @@
           if (!seen.has(k)) { seen.add(k); pts.push([+q.lat.toFixed(6), +q.lon.toFixed(6)]); } } } }
     return pts.length ? [200, { points: pts.slice(0, 3000) }] : [503, { detail: "Street data for this place is unavailable right now." }];
   }
+  async function area(body) {
+    const lat = +body.lat, lng = +body.lng, radius = Math.max(100, Math.min(600, +body.radius || 300)), d = radius / 111000, dl = d / Math.max(0.2, Math.cos(lat * Math.PI / 180));
+    const s = lat - d, n = lat + d, w = lng - dl, e = lng + dl, when = istNow(body.when), jobs = [];
+    for (let ty = Math.floor(s / TILE); ty <= Math.floor(n / TILE); ty++) for (let tx = Math.floor(w / TILE); tx <= Math.floor(e / TILE); tx++) jobs.push(tile(ty, tx));
+    const res = await Promise.allSettled(jobs), ok = res.filter(r => r.status === "fulfilled");
+    if (!ok.length) return [503, { detail: "OpenStreetMap feature service is unavailable right now." }];
+    const F = Features({ elements: ok.flatMap(r => r.value.elements || []) }, Proj(lat, lng));
+    const out = areaScore(F, [lat, lng], when, [], radius, 40, cleanSites(body.incidents), cleanAudits(body.audits));
+    return out ? [200, { ...out, incomplete: ok.length < res.length }] : [404, { detail: "No mapped streets near this place." }];
+  }
   async function hot(p) {
     const s = +p.get("s"), w = +p.get("w"), n = +p.get("n"), e = +p.get("e");
     if (n - s > 0.035 || e - w > 0.035) return [200, { zoom_in: true, hotspots: [], points: [] }];
@@ -484,6 +508,7 @@
       else if (path === "/api/streets") res = await streets(u.searchParams);
       else if (path === "/api/help") res = await help(u.searchParams);
       else if (path === "/api/hotspots") res = await hot(u.searchParams);
+      else if (path === "/api/area") res = await area(JSON.parse(opts.body));
       else if (path === "/api/demo-incidents") return fetch0(new URL("static/demo_incidents.json", location.href));
       else if (API && (path.startsWith("/api/reports") || path.startsWith("/api/share"))) return fetch0(API + path + u.search, opts);
       else if (path === "/api/reports") res = [200, { reports: [] }];
@@ -491,5 +516,5 @@
     } catch (e) { res = [500, { detail: String(e.message || e) }]; }
     return new Response(JSON.stringify(res[1]), { status: res[0], headers: { "Content-Type": "application/json" } });
   };
-  window.PedSafeStatic = { scoreRoute, Features, Proj, openAt, samplePath, explain, hotspots, incidentField, avoidPoints, route };   // used by the parity test
+  window.PedSafeStatic = { scoreRoute, areaScore, Features, Proj, openAt, samplePath, explain, hotspots, incidentField, avoidPoints, route };   // used by the parity test
 })();
