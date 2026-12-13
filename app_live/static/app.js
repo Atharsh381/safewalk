@@ -7,6 +7,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("ps_" +
 const S = { cfg: null, map: null, me: null, from: null, to: null, when: null, res: null, sel: 0, nav: null, share: null,
   pick: null, reports: {}, showReports: true, checkin: null, settings: store.get("settings", { myName: "", caller: "Amma" }),
   contacts: store.get("contacts", []) };
+const STATIC = !!window.PEDSAFE_STATIC;   // GitHub Pages build: no server (no shared reports / live links)
 const isDesk = () => matchMedia("(min-width:900px)").matches;
 const km = m => m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m";
 const mins = s => Math.max(1, Math.round(s / 60)) + " min";
@@ -25,7 +26,7 @@ const ICON = {
 let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (!S.nav && S.cfg) home(); });
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 function installTile() {
   if (standalone()) return "";
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -156,21 +157,21 @@ function home() {
    <p class="sub">Routes are scored from real street-lighting, footpath and open-shop data (OpenStreetMap), plus unverified reports from other walkers.</p>
    ${S.checkin ? `<div class="warnbox">Check-in timer running: <b id="ciLeft"></b> left. <button class="chip" id="ciDone">I'm safe</button></div>` : ""}
    <div class="grid">
-    <button class="tile" id="tShare">${ICON.share}${S.share ? "Sharing live…" : "Share live location"}</button>
+    <button class="tile" id="tShare">${ICON.share}${STATIC ? "Send my location" : S.share ? "Sharing live…" : "Share live location"}</button>
     <button class="tile" id="tTimer">${ICON.timer}Check-in timer</button>
     <button class="tile" id="tFake">${ICON.call}Fake call</button>
     <button class="tile" id="tHelp">${ICON.help}Police &amp; hospitals near me</button>
-    <button class="tile warn" id="tReport">${ICON.flag}Report unsafe spot</button>
+    ${STATIC ? "" : `<button class="tile warn" id="tReport">${ICON.flag}Report unsafe spot</button>`}
     <button class="tile" id="tContacts">${ICON.people}Trusted contacts${S.contacts.length ? ` (${S.contacts.length})` : ""}</button>
    </div>
    <h3>Helplines (India)</h3><div class="lines">${lines}</div>
    ${installTile()}
-   <p class="note"><a href="#" id="about">How safety is measured &amp; data sources</a> · <a href="/privacy">Privacy</a></p>`);
+   <p class="note"><a href="#" id="about">How safety is measured &amp; data sources</a> · <a href="privacy.html">Privacy</a></p>`);
   if ($("install")) $("install").onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; home(); };
-  $("tShare").onclick = () => S.share ? shareSheet() : startShare("walking");
+  $("tShare").onclick = () => STATIC ? sendLocation() : S.share ? shareSheet() : startShare("walking");
   $("tTimer").onclick = checkinSheet; $("tFake").onclick = fakeSheet;
   $("tHelp").onclick = () => helpSheet(S.me || S.map.getCenter());
-  $("tReport").onclick = reportSheet; $("tContacts").onclick = contactsSheet;
+  if ($("tReport")) $("tReport").onclick = reportSheet; $("tContacts").onclick = contactsSheet;
   $("about").onclick = e => { e.preventDefault(); about(); };
   if (S.checkin) { $("ciDone").onclick = checkinStop; tickCheckin(); }
 }
@@ -309,11 +310,11 @@ function navSheet() {
   const n = S.nav; if (!n) return;
   sheet(`<div class="stat"><div><b id="nLeft">${km(n.total)}</b><span>left</span></div><div><b id="nEta">${mins(n.total / 1.3)}</b><span>walking</span></div><div><b id="nSafe">–</b><span>this stretch</span></div></div>
     ${n.sim ? `<div class="warnbox">Simulated walk (demo). Your real GPS is ignored until you end it.</div>` : ""}
-    <div class="row"><button class="btn ${S.share ? "" : "brand"}" id="nShare">${S.share ? "Sharing live ✓" : "Share live location"}</button>
+    <div class="row"><button class="btn ${S.share ? "" : "brand"}" id="nShare">${STATIC ? "Send my location" : S.share ? "Sharing live ✓" : "Share live location"}</button>
     <button class="btn" id="nVoice">${S.settings.voice ? "Voice on" : "Voice off"}</button></div>
     <div class="row" style="margin-top:8px">${n.sim ? "" : `<button class="btn" id="nSim">Simulate (demo)</button>`}<a class="btn" href="${esc(n.route.google_maps_url)}" target="_blank" rel="noopener">Google Maps</a><button class="btn red" id="nEnd">End walk</button></div>
     <p class="note">Alerts warn you before poorly lit or reported stretches. Hold the red SOS button any time.</p>`);
-  $("nShare").onclick = () => S.share ? shareSheet() : startShare("walking");
+  $("nShare").onclick = () => STATIC ? sendLocation() : S.share ? shareSheet() : startShare("walking");
   $("nVoice").onclick = () => { S.settings.voice = !S.settings.voice; store.set("settings", S.settings); navSheet(); };
   if ($("nSim")) $("nSim").onclick = () => { S.nav.sim = true; navSheet(); simulate(); };
   $("nEnd").onclick = () => endNav(false);
@@ -409,6 +410,12 @@ async function shareText(text) {
   try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into WhatsApp or SMS."); } catch (e) { overlay(`<h2>Copy this message</h2><textarea rows="4">${esc(text)}</textarea><button class="btn block" onclick="document.getElementById('overlay').classList.add('hidden')">Close</button>`); }
 }
 
+function sendLocation() {
+  if (!S.me) { locate(false, true); return toast("Getting your location… tap again in a moment."); }
+  const dest = S.to ? ` I'm walking to ${S.to.name}.` : "";
+  shareText(`My location right now: https://maps.google.com/?q=${S.me.lat.toFixed(6)},${S.me.lng.toFixed(6)} (${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}).${dest}`);
+}
+
 // ================================================================== SOS
 function wireSOS() {
   const b = $("sos"); let t = null;
@@ -419,7 +426,7 @@ function wireSOS() {
 }
 async function sos() {
   vibrate([300, 100, 300]);
-  if (!S.share) await startShare("sos"); else shareSend(true, "sos");
+  if (!STATIC) { if (!S.share) await startShare("sos"); else shareSend(true, "sos"); }
   const ll = S.me ? `https://maps.google.com/?q=${S.me.lat.toFixed(6)},${S.me.lng.toFixed(6)}` : "";
   const msg = `SOS! I need help. ${S.share ? "Live location: " + S.share.url : ""} ${ll ? "Last position: " + ll : ""} (sent from PedSafe at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})`;
   overlay(`<h2 style="color:var(--sos)">SOS</h2><p class="sub">Call emergency services, then alert your contacts. Messages open in WhatsApp or SMS: you tap Send.</p>
@@ -510,6 +517,7 @@ async function helpSheet(ll) {
 
 // ================================================================== community reports
 async function loadReports() {
+  if (STATIC) return;
   if (!S.showReports || S.map.zoom() < 13) { S.map.removePrefix("rep-"); return; }
   const b = S.map.bounds(); if (!b) return;
   try {
@@ -548,11 +556,11 @@ function reportSheet() {
 }
 function layers() {
   overlay(`<h2>Map layers</h2>
-   <label class="item"><input type="checkbox" id="lRep" ${S.showReports ? "checked" : ""}> <span class="grow">Community reports <small>(unverified)</small></span></label>
+   ${STATIC ? "" : `<label class="item"><input type="checkbox" id="lRep" ${S.showReports ? "checked" : ""}> <span class="grow">Community reports <small>(unverified)</small></span></label>`}
    <button class="btn block" id="lHelp" style="margin-top:10px">Show police &amp; hospitals here</button>
    <button class="btn block" id="lAbout" style="margin-top:8px">About the data</button>
    <button class="btn block" id="cl" style="margin-top:8px">Close</button>`);
-  $("lRep").onchange = e => { S.showReports = e.target.checked; loadReports(); };
+  if ($("lRep")) $("lRep").onchange = e => { S.showReports = e.target.checked; loadReports(); };
   $("lHelp").onclick = () => { closeOverlay(); helpSheet(S.map.getCenter()); };
   $("lAbout").onclick = about; $("cl").onclick = closeOverlay;
 }

@@ -100,6 +100,7 @@ def assetlinks():
 
 
 @app.get("/privacy")
+@app.get("/privacy.html")
 def privacy():
     return FileResponse(HERE / "static" / "privacy.html")
 

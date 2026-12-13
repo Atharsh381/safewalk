@@ -1,0 +1,40 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# Datasets and model weights: too large for git, and UCF-Crime has its own
+# licence terms. Keep them out of the repository entirely.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.pt
+*.pth
+*.tflite
+
+# Generated outputs. Everything here is reproducible from code + config, so
+# committing it just creates merge conflicts. Copy the specific figures you
+# need into the report instead.
+outputs/models/*
+outputs/routes/*
+outputs/evaluation/*
+outputs/figures/*
+!outputs/**/.gitkeep
+
+# Secrets. The Google Maps key lives here and is read at request time.
+# If this is ever committed, ROTATE THE KEY -- old commits keep it forever.
+.env
+
+# City bundles are rebuildable from cache + detections, and are large.
+data/cities/*.json
+
+# NOT ignored, deliberately: data/cache/osm/*.json
+# The OpenStreetMap cache SHOULD be committed. It is what lets anyone -- a
+# marker, a teammate, you in six months -- reproduce every route with no
+# internet and no osmnx installed. It is small and it is the reproducibility
+# guarantee.
+site/
