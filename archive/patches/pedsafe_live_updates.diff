@@ -1,0 +1,3339 @@
+diff --git a/LIVE_MODE.md b/LIVE_MODE.md
+index aee68a2..592f5a6 100644
+--- a/LIVE_MODE.md
++++ b/LIVE_MODE.md
+@@ -83,6 +83,23 @@ new endpoints in `pedsafe/api/server.py` (`/api/live/status`,
+ `/api/live/events`, `/api/live/control`), live panel in `webapp/index.html`,
+ flags in `scripts/serve.py`, tests in `tests/test_live.py`.
+ 
+-The live engine currently rebuilds the **legacy** risk field. The
+-uncertainty-aware `NetworkRiskField` (see UPDATES.md) is not wired into the
+-server yet.
++By default the live engine rebuilds the **legacy** risk field every
++`--refresh` seconds. With `--engine network` it instead updates
++incrementally: each clip updates one camera's Dirichlet posterior and only
++the streets inside that camera's 500 m footprint (about 6 ms per camera on
++Bengaluru in this sandbox), and full revaluations run only when count
++discounting has drifted by more than 5 %. Cameras can also push results with
++`POST /api/live/clip`. A failed update keeps the previous map and marks it
++STALE in route reports. Details, measured latency and the open
++`uniform` / `coverage_weighted` decision: README §7A.
++
++```
++python scripts/serve.py --city data/cities/bengaluru.json --live --engine network
++```
++
++The live panel then shows the engine, the last update's cost (ms, streets
++touched) and "Map as of …", which turns amber with "STALE" when updates fail
++or a stream is down.
++
++**Pre-existing, not changed:** the panel banner always reads "SIMULATED
++LIVE … replayed", also when `--stream` sources deliver real footage.
+diff --git a/README.md b/README.md
+index 164e510..686a976 100644
+--- a/README.md
++++ b/README.md
+@@ -178,7 +178,9 @@ producing the most dangerous possible route while reporting minimum risk.
+ 
+ `risk.unobserved_prior` (default 0.08) is that floor. The explanation also
+ reports how much of a route is unobserved, so the user is told which parts are
+-*unknown* rather than *checked and fine*.
++*unknown* rather than *checked and fine*. The uncertainty-aware path replaces
++the constant with a wide distribution and marks every street observed or not;
++see [§7A](#7a-switching-between-the-legacy-and-uncertainty-aware-paths).
+ 
+ ### 3.3 Risk is a relative index, and says so
+ 
+@@ -596,6 +598,113 @@ described as that rather than as an average.
+ 
+ ---
+ 
++## 7A. Switching between the legacy and uncertainty-aware paths
++
++Two risk engines sit behind the same router, API and web app. The router's
++cost (`L × (1 + λ·risk)`) and the Dijkstra core are identical in both.
++
++| | `legacy` (default) | `network` |
++|---|---|---|
++| Camera risk | `compute_camera_risks`: confidence × severity × decay | `compute_camera_posteriors`: Dirichlet posterior over the true class |
++| Spread | Euclidean Gaussian, constant 0.08 where unobserved | Walking-distance kernel (500 m); unobserved = shared Beta(0.8, 9.2) background |
++| Per street | mean risk | mean μ, std σ, `observed` flag, evidence age |
++| Live mode | full rebuild every `--refresh` s | incremental: one camera's footprint per clip |
++
++**Switch.** Pick one; nothing else changes.
++
++```
++# config (YAML or a city bundle's config)
++uncertainty:
++  engine: network            # legacy | network
++  background: uniform        # uniform | coverage_weighted  (see below)
++
++# server / live
++python scripts/serve.py --city data/cities/bengaluru.json --engine network [--live]
++
++# Python
++from pedsafe.risk.scoring import build_field_for_config   # follows config.uncertainty.engine
++from pedsafe.risk.scoring import build_risk_field          # always legacy (baseline)
++from pedsafe.risk.scoring import build_network_risk_field  # always network
++```
++
++Risk-averse routing (`kappa_sigma > 0`, Yen candidates, CVaR) needs the
++network engine; the legacy field has no σ and the router refuses with a
++`TypeError`.
++
++**Live clips.** With `--live` (or `--stream`) and `--engine network`, a camera
++pushes one result and the map updates synchronously:
++
++```
++curl -X POST localhost:8000/api/live/clip -H 'Content-Type: application/json' \
++     -d '{"camera_id": "bcam_0008", "probs": {"Robbery": 0.81, "Normal": 0.19}}'
++# example response: {"mode": "incremental", "latency_ms": 5.9, "edges_updated": 233,
++#                    "version": 42, "detection": {...}, ...}
++```
++
++`probs` must be a softmax vector (sum 1 ± 0.02; logits are rejected), classes
++must be known to the sensor model, and `timestamp` (optional, engine clock)
++may not be > 300 s ahead or older than the window. Non-HTTP producers (an
++MQTT/Kafka consumer thread) use `pedsafe.live.QueueSource.publish(det)`,
++drained every engine tick (0.5 s). With the legacy engine the clip waits for
++the next scheduled rebuild.
++
++**Measured latency** (Bengaluru: 25,172 edges, 921 cameras, 160 with evidence;
++a 1-core Xeon @ 2.1 GHz sandbox — your hardware will differ):
++
++| Operation | Time |
++|---|---|
++| One camera's update inside the engine | 5.9 ms median, 10.5 ms p95 |
++| `POST /api/live/clip` round trip (in-process client, no network) | 7.5 ms median, 54 ms max |
++| Full revaluation (all cameras, kernels cached) | 0.26 s |
++| Cold full build | ~0.7 s |
++
++The target was < 2 s per camera. `tests/test_live_incremental.py` asserts it
++on Bengaluru (skipped if `data/cities/bengaluru.json` is absent).
++
++**Full revaluations.** Count discounting shrinks every camera's evidence as
++time passes, not only cameras with new clips. Between revaluations, cameras
++without new clips keep the discount of the last revaluation; one runs when
++that discount would have moved counts by more than `revalue_drift_tol`
++(5 %: every 12.4 h at the 7-day half-life). κ (saturation) is re-resolved
++only then, so one camera's update never rescales the whole city.
++
++**What "observed" means.** A street is observed when cameras that *have
++evidence in the window* cover it with kernel coverage ≥ 0.10 (about 320 m of
++walking distance from one camera). An installed camera with no clips does not
++count. When a camera's last clip expires, its posterior is exactly the prior
++again and its streets go back to unobserved. The legacy engine's coverage
++counts every installed camera; that baseline behaviour is unchanged.
++
++**Background: `uniform` vs `coverage_weighted` (open decision).** Both give
++exactly the shared background `u_s` on an uncovered street. They differ on
++observed ones. `uniform` is the specified formula
++`r = 1 − (1 − u_s) Π(1 − r_c k)`; it adds the background's full variance to
++every street. On Bengaluru it gives observed streets a median σ of 0.080
++against 0.084 for unobserved ones. A well-watched quiet street therefore
++looks about as uncertain as an unwatched one, so the `κσ` term cannot steer
++away from unknown streets. `coverage_weighted` scales `u_s` by
++`(1 − coverage)`, so evidence replaces the background where it exists (tested
++in `test_coverage_weighted_background_makes_observed_quiet_streets_certain`).
++The default stays `uniform` because it is the formula that was specified.
++
++**Freshness.** Route responses carry `field_status` (`as_of` = when the
++served map was last updated, `stale`, `reasons`). A failed update keeps the
++previous map and the next tick resyncs from the posterior store. A
++disconnected stream or a stopped engine also sets `stale`. The narrative and
++the web app then say "Risk map is STALE — last updated …".
++
++**Known limits of the network path.**
++- Routes are still chosen on the mean. Unknown streets are valued at the
++  background mean (0.08), so the router can prefer them over observed
++  moderate streets. On one Bengaluru route checked, the recommendation was 60 %
++  unobserved against 11 % for the shortest route. The UI caveats the
++  "risk removed" figure, but the cost is unchanged.
++- The prior share of Normal (0.95) and the transfer of the UCF-Crime
++  confusion matrix to real CCTV are assumptions (see UPDATES.md).
++- Hotspot names in explanations still use straight-line geometry.
++
++---
++
+ ## 8. Limitations to put in the report
+ 
+ State these yourself. They are much weaker coming from an examiner.
+diff --git a/UPDATES.md b/UPDATES.md
+index 8a05c23..e219a1c 100644
+--- a/UPDATES.md
++++ b/UPDATES.md
+@@ -5,7 +5,7 @@ This document maps each code change to the research gaps in
+ `PedSafe_2026_Gap_Analysis_and_Novelty.pdf` has the same code-change table.
+ 
+ **Status in one line:** the code for gaps N1–N7 is written and unit-tested
+-(117 tests pass). **No experiment has been run on real data.** Every number
++(141 tests pass after the live-update work; 117 before it). **No experiment has been run on real data.** Every number
+ the code has produced so far comes from simulated or fabricated inputs and
+ must not be reported.
+ 
+@@ -94,6 +94,30 @@ alerts), three `/api/live/*` endpoints, a live panel in the web app, and
+ - `tests/test_api.py`, `tests/test_geo.py`: fixed 2 pre-existing pytest collection errors (a decorator named `test`).
+ - `scripts/audit_research_readiness.py` (new): checks for the Section 3 blockers.
+ 
++### Live updates and honest unknowns (Problems A and B)
++
++| File | Change |
++|---|---|
++| `risk/posterior.py` | `IncrementalPosteriors`: per-camera running sums, valued at one shared time t_v. An append or an expiry touches one camera (O(n_classes + log N)). A camera whose last clip expires is exactly alpha0 again. Equal to the batch posterior after `revalue` (tested to 1e-10). `sensor_from_config`. |
++| `risk/network_field.py` | `KernelCache` (geometry computed once per camera). Per-camera random streams. Copy-on-write `with_camera_updates`, which recomputes only the changed cameras' footprints. Per-edge `observed` flag, `edge_info`, `unobserved_stretches`, `background_interval`. `background="coverage_weighted"` option. |
++| `risk/scoring.py` | Lazy re-exports of the new API (no circular import); `build_field_for_config`. Legacy code unchanged. |
++| `live/engine.py` | `engine="network"`: incremental ticks, `ingest()`, drift-triggered full revaluation, `field_status()` (as_of, stale, reasons). A failed update keeps the previous map. |
++| `live/sources.py` | `QueueSource`. The stream reader uses the shared conversion. |
++| `detection/infer.py` | `detection_from_probs`: the one crime-vs-Normal rule, used by offline inference, streams and the HTTP hook. |
++| `api/server.py` | `POST /api/live/clip`. Overlay segments gain `observed`, `mu`, `sigma`, `coverage`, `evidence_age_days`. Routes gain `field_status`, `unobserved_stretches`, `display_band`, `risk_known`, `risk_interval`. All additive. |
++| `routing/explain.py` | The unobserved share is always stated. Each uncovered stretch is described as "risk is UNKNOWN, shown as wide interval". A route at least 50% unobserved shows UNKNOWN instead of a band. A STALE line appears when live updates fail. |
++| `webapp/index.html` | "No data" dotted style in all three map engines; fainter strokes for larger σ; UNKNOWN route card; caveat under "risk removed"; STALE banner; engine and freshness in the live panel. |
++| `config.py` | `engine`, `background`, `observed_coverage_threshold`, `revalue_drift_tol`, `stale_after_s`, `unknown_route_share`. Defaults keep the old behaviour. |
++| `tests/test_live_incremental.py` | 24 tests: (a)-(d), the counterexamples to (a), fallback, stream-down, API, equivalence, latency, and subdivision invariance of the new cost (a spec-1 gap). |
++
++Behaviour that changed:
++- The Monte Carlo draws differ from the previous `NetworkRiskField` (per-camera streams); the distribution is the same.
++- An edge observed only through several weak cameras now reports an evidence age (before: none).
++- The legacy narrative always includes an "Unobserved share" line.
++- The weakly-observed line moved from "How certain this is" to "Worth knowing", so it is not stated twice.
++
++Open decision: `uncertainty.background` (README §7A).
++
+ ---
+ 
+ ## 2. Finding from the smoke run: H1 needed a stronger baseline
+diff --git a/configs/default.yaml b/configs/default.yaml
+index 7ff0ec5..40e646c 100644
+--- a/configs/default.yaml
++++ b/configs/default.yaml
+@@ -167,6 +167,12 @@ uncertainty:
+   unobserved_beta_b: 9.2
+   shared_unobserved: true
+   seed: 0
++  background: uniform           # uniform (spec formula) | coverage_weighted
++  observed_coverage_threshold: 0.10
++  engine: legacy                # legacy | network (posterior + NetworkRiskField)
++  revalue_drift_tol: 0.05       # live: full revaluation after 5% count discount
++  stale_after_s: 120.0          # live: route report flags the map STALE after this
++  unknown_route_share: 0.5      # route shown as UNKNOWN at >= 50% unobserved
+   kappa_sigma: 0.0
+   kappa_grid: [0.0, 0.5, 1.0, 2.0]
+   cvar_beta: 0.9
+diff --git a/pedsafe/api/server.py b/pedsafe/api/server.py
+index aeffd06..b776007 100644
+--- a/pedsafe/api/server.py
++++ b/pedsafe/api/server.py
+@@ -49,7 +49,7 @@ from ..geo.city import City
+ from ..geo.crime_data import is_historical_sensor
+ from ..geo.geocode import GeocodeError, default_geocoder
+ from ..routing.dijkstra import Route
+-from ..routing.explain import risk_band
++from ..routing.explain import _unobserved_exposure, risk_band
+ from ..routing.recommender import recommend
+ 
+ # ---------------------------------------------------------------------------
+@@ -111,6 +111,76 @@ def get_geocoder():
+     return _state["geocoder"]
+ 
+ 
++# ---------------------------------------------------------------------------
++# Honesty helpers: observed / unknown, and map freshness
++# ---------------------------------------------------------------------------
++
++_cov_cache: Dict[str, Any] = {"field": None, "cov": None}
++
++
++def _legacy_edge_coverage(city: City):
++    """coverage_at(edge midpoint) for every edge of a LEGACY field, vectorised.
++
++    Same semantics as RiskField.coverage_at (every installed camera counts,
++    with or without evidence), computed once per field snapshot instead of
++    25k x n_cameras Python calls (~4 s on Bengaluru).
++    """
++    import numpy as np
++    from scipy.spatial import cKDTree
++
++    field = city.risk
++    if _cov_cache["field"] is field:
++        return _cov_cache["cov"]
++    net = city.network
++    cams = [net.cameras[c] for c in field.camera_risks if c in net.cameras]
++    E = len(net.edges)
++    log_surv = np.zeros(E)
++    if cams and E:
++        mid = np.array([net.edge_midpoint(e) for e in net.edges])
++        cxy = np.array([[c.x, c.y] for c in cams])
++        D = cKDTree(mid).sparse_distance_matrix(
++            cKDTree(cxy), field.cfg.influence_cutoff_m, output_type="coo_matrix")
++        keep = D.data < field.cfg.influence_cutoff_m
++        sig = field.cfg.influence_sigma_m
++        k = np.exp(-(D.data[keep] ** 2) / (2 * sig * sig))
++        np.add.at(log_surv, D.row[keep], np.log1p(-np.clip(k, 0, 1 - 1e-12)))
++        # Pairs at distance exactly 0 are not stored by sparse matrices; a
++        # camera sitting on an edge midpoint makes that edge fully covered.
++        zero = cKDTree(mid).query_ball_point(cxy, 1e-9)
++        for rows in zero:
++            log_surv[rows] = -np.inf
++    cov = 1.0 - np.exp(log_surv)
++    _cov_cache.update(field=field, cov=cov)
++    return cov
++
++
++def _observed_threshold(city: City) -> float:
++    return float(city.config.uncertainty.observed_coverage_threshold)
++
++
++def _field_status(city: City) -> dict:
++    """Freshness of the map being served: live engine status, or static."""
++    eng = get_live()
++    if eng is not None:
++        return eng.field_status()
++    from datetime import datetime, timezone
++
++    t = city.reference_time
++    return {
++        "live": False, "static": True,
++        "engine": "network" if hasattr(city.risk, "edge_observed") else "legacy",
++        "as_of": t,
++        "as_of_iso": (datetime.fromtimestamp(t, tz=timezone.utc).isoformat()
++                      if t is not None else None),
++        "stale": False, "reasons": [],
++    }
++
++
++def _round_stats(stats: dict) -> dict:
++    return {k: (round(v, 4) if isinstance(v, (int, float)) else v)
++            for k, v in stats.items()}
++
++
+ # ---------------------------------------------------------------------------
+ # Schemas
+ # ---------------------------------------------------------------------------
+@@ -199,7 +269,7 @@ def city_info() -> dict:
+         "centre": {"lat": clat, "lng": clng},
+         "bounds": {"south": south, "west": west, "north": north, "east": east},
+         "evidence": city.evidence_summary(),
+-        "risk_stats": {k: round(v, 4) for k, v in city.risk.stats().items()},
++        "risk_stats": _round_stats(city.risk.stats()),
+         "cameras": cameras,
+         "deployment_note": (
+             city.deployment.note if city.deployment else None
+@@ -250,24 +320,61 @@ def suggestions() -> dict:
+ 
+ @app.get("/api/risk-overlay")
+ def risk_overlay(min_risk: float = Query(0.0, ge=0.0, le=1.0)) -> dict:
+-    """Every street segment with its risk, for the map's risk layer."""
++    """Every street segment with its risk, for the map's risk layer.
++
++    Added (backwards compatible) per segment: `observed` (cameras WITH
++    evidence cover it), `mu` (= risk, the scenario mean), `sigma` (scenario
++    std; null for the legacy field, which has none), `coverage`, and
++    `evidence_age_days` (null when unobserved). The UI must draw unobserved
++    segments as "no data", never on the low-risk colour scale.
++    """
+     city = get_city()
++    field = city.risk  # one snapshot for the whole response
+     net = city.network
++    network_field = hasattr(field, "edge_observed")
++    thr = _observed_threshold(city)
++    legacy_cov = None if network_field else _legacy_edge_coverage(city)
+     segments = []
+     for i, edge in enumerate(net.edges):
+-        r = city.risk.edge_risk(i)
++        r = field.edge_risk(i)
+         if r < min_risk:
+             continue
+         a = net.node_latlng(edge.u)
+         b = net.node_latlng(edge.v)
++        if network_field:
++            info = field.edge_info(i, now=city.reference_time)
++            observed = info["observed"]
++            sigma = round(info["sigma"], 4)
++            cov = info["coverage"]
++            age = info["evidence_age_days"]
++        else:
++            cov = float(legacy_cov[i])
++            observed = cov >= thr
++            sigma, age = None, None
+         segments.append({
+             "path": [{"lat": a[0], "lng": a[1]}, {"lat": b[0], "lng": b[1]}],
+             "risk": round(r, 3),
+             "band": risk_band(r),
+             "length_m": round(edge.length_m, 1),
++            "observed": bool(observed),
++            "mu": round(r, 4),
++            "sigma": sigma,
++            "coverage": round(cov, 3),
++            "evidence_age_days": round(age, 3) if age is not None else None,
+         })
+     segments.sort(key=lambda s: s["risk"])  # draw risky streets last, on top
+-    return {"n_segments": len(segments), "segments": segments}
++    meta = {
++        "engine": "network" if network_field else "legacy",
++        "observed_threshold": thr,
++        "valuation_time": getattr(field, "valuation_time", None),
++        "live_version": get_live().version if get_live() else None,
++    }
++    if network_field:
++        lo, hi = field.background_interval()
++        meta["background_interval"] = [round(lo, 4), round(hi, 4)]
++    else:
++        meta["unobserved_prior"] = field.cfg.unobserved_prior
++    return {"n_segments": len(segments), "segments": segments, "field": meta}
+ 
+ 
+ @app.get("/api/example-pair")
+@@ -385,6 +492,83 @@ def live_control(req: LiveControl) -> dict:
+     return eng.status()
+ 
+ 
++class ClipResult(BaseModel):
++    """One camera's classifier output for one clip."""
++
++    camera_id: str = Field(..., min_length=1)
++    probs: Dict[str, float] = Field(..., description="softmax vector, class -> p")
++    timestamp: Optional[float] = Field(
++        None, description="unix seconds (engine clock); default: now")
++    clip_id: Optional[str] = None
++    count: int = Field(1, ge=1, le=100_000)
++
++
++@app.post("/api/live/clip")
++def live_clip(req: ClipResult) -> dict:
++    """Live stream hook: a camera publishes one clip result.
++
++    Network engine: evidence conversion -> that camera's posterior ->
++    recompute of the edges inside its kernel footprint -> new map snapshot,
++    synchronously; the response carries the measured latency. Legacy
++    engine: queued into the window for the next scheduled rebuild.
++    """
++    import math
++
++    from ..detection.infer import detection_from_probs
++
++    eng = get_live()
++    if not eng:
++        raise HTTPException(status_code=409, detail="Live mode is not running")
++    city = eng.city
++    if req.camera_id not in city.network.cameras:
++        raise HTTPException(status_code=404,
++                            detail=f"Unknown camera id {req.camera_id!r}")
++    vals = list(req.probs.values())
++    if not vals or any((not math.isfinite(v)) or v < 0 for v in vals):
++        raise HTTPException(status_code=422,
++                            detail="probs must be finite, non-negative numbers")
++    total = sum(vals)
++    if not abs(total - 1.0) <= 0.02:
++        raise HTTPException(
++            status_code=422,
++            detail=f"probs must be a probability vector summing to 1 (got "
++                   f"{total:.4f}); send softmax outputs, not logits")
++    probs = {k: v / total for k, v in req.probs.items()}
++    if eng.mode == "network":
++        unknown = sorted(set(probs) - set(eng.sensor.class_names))
++        if unknown:
++            raise HTTPException(
++                status_code=422,
++                detail=f"classes {unknown} are not in the sensor model "
++                       f"{eng.sensor.class_names}")
++    now = eng.sim_now()
++    ts = now if req.timestamp is None else float(req.timestamp)
++    if ts > now + 300.0:
++        raise HTTPException(status_code=422,
++                            detail="timestamp is more than 300 s in the future "
++                                   "of the engine clock")
++    if ts < now - eng.window_s:
++        raise HTTPException(status_code=422,
++                            detail="timestamp is older than the evidence window; "
++                                   "it would be discarded")
++    det = detection_from_probs(
++        req.camera_id, ts, probs, city.config.detection.detection_threshold,
++        clip_id=req.clip_id, video="API", count=req.count)
++    t0 = time.perf_counter()
++    try:
++        out = eng.ingest([det])
++    except Exception as exc:  # noqa: BLE001
++        raise HTTPException(
++            status_code=503,
++            detail=f"live update failed ({type(exc).__name__}: {exc}); the "
++                   f"previous consistent map is still being served") from exc
++    out["total_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
++    out["detection"] = {"camera_id": det.camera_id, "timestamp": det.timestamp,
++                        "crime_type": det.crime_type,
++                        "confidence": round(det.confidence, 4)}
++    return out
++
++
+ @app.get("/favicon.ico")
+ def favicon():
+     """A tiny inline shield, so the browser stops 404-ing for one."""
+@@ -454,9 +638,36 @@ def _resolve_endpoint(city: City, text, latlng) -> Dict[str, Any]:
+     }
+ 
+ 
+-def _route_payload(city: City, route: Route, label: str) -> dict:
++def _route_honesty(city: City, field, route: Route,
++                   unobs_frac: Optional[float] = None) -> dict:
++    """Additive route fields: how much is unobserved, and whether the risk
++    may be shown as a measured band at all."""
++    if unobs_frac is None:
++        if not hasattr(field, "edge_observed"):
++            return {}  # legacy alternatives: not computed (too slow per route)
++        _, unobs_frac = _unobserved_exposure(city.network, field, route, 0.10)
++    share = city.config.uncertainty.unknown_route_share
++    known = unobs_frac < share
++    out = {
++        "unobserved_fraction": round(unobs_frac, 4),
++        "risk_known": known,
++        "display_band": risk_band(route.mean_risk) if known else "unknown",
++    }
++    if hasattr(field, "route_risk_summary") and route.length_m > 0:
++        s = field.route_risk_summary(route)
++        L = route.length_m
++        out["risk_interval"] = [round(s["q10"] / L, 4), round(s["q90"] / L, 4)]
++        out["risk_sigma"] = round(s["std"] / L, 4)
++    return out
++
++
++def _route_payload(city: City, route: Route, label: str, field=None,
++                   unobs_frac: Optional[float] = None) -> dict:
+     cfg = city.config.routing
++    extra = _route_honesty(city, field if field is not None else city.risk,
++                           route, unobs_frac)
+     return {
++        **extra,
+         "label": label,
+         "path": city.route_polyline(route.nodes),
+         "length_m": round(route.length_m, 1),
+@@ -496,13 +707,18 @@ def route(req: RouteRequest) -> dict:
+         walking_speed_mps=city.config.routing.walking_speed_mps,
+     )
+ 
++    # One snapshot for the whole request: a live update may swap a new map
++    # into the City while we route, and this request must not mix the two.
++    field = city.risk
++    status = _field_status(city)
+     t0 = time.time()
+     try:
+         rec = recommend(
+-            city.network, city.risk, src["node_id"], dst["node_id"],
++            city.network, field, src["node_id"], dst["node_id"],
+             cfg=cfg, strategy=req.strategy,
+             max_detour_pct=req.max_detour_pct,
+             now=city.reference_time,
++            field_status=status if status.get("live") else None,
+         )
+     except ValueError as exc:
+         raise HTTPException(status_code=422, detail=str(exc)) from exc
+@@ -514,8 +730,10 @@ def route(req: RouteRequest) -> dict:
+     payload = {
+         "source": src,
+         "destination": dst,
+-        "recommended": _route_payload(city, rec.route, "Recommended safe route"),
+-        "shortest": _route_payload(city, rec.shortest, "Shortest route"),
++        "recommended": _route_payload(city, rec.route, "Recommended safe route",
++                                      field, exp.unobserved_fraction),
++        "shortest": _route_payload(city, rec.shortest, "Shortest route",
++                                   field, exp.shortest_unobserved_fraction),
+         "same_route": cmp_.is_same_route,
+         "verdict": exp.verdict,
+         "explanation": exp.narrative,
+@@ -536,13 +754,21 @@ def route(req: RouteRequest) -> dict:
+         ],
+         "unobserved_fraction": round(exp.unobserved_fraction, 4),
+         "unobserved_metres": round(exp.unobserved_length_m, 1),
++        "unobserved_stretches": [
++            {**{k: (round(v, 4) if isinstance(v, float) else v)
++                for k, v in st.items()},
++             "path": city.route_polyline(
++                 rec.route.nodes[st["start_index"]:st["end_index"] + 2])}
++            for st in exp.unobserved_stretches
++        ],
++        "field_status": status,
+         "computed_ms": round(elapsed_ms, 1),
+         "evidence": city.evidence_summary(),
+     }
+ 
+     if req.include_alternatives:
+         payload["alternatives"] = [
+-            _route_payload(city, r, f"alpha {r.alpha:.2f}")
++            _route_payload(city, r, f"alpha {r.alpha:.2f}", field)
+             for r in rec.frontier
+         ]
+     return payload
+diff --git a/pedsafe/config.py b/pedsafe/config.py
+index 7402bee..1b7a0ee 100644
+--- a/pedsafe/config.py
++++ b/pedsafe/config.py
+@@ -304,6 +304,43 @@ class UncertaintyConfig:
+     # False = independent per edge (ablation).
+     shared_unobserved: bool = True
+     seed: int = 0
++    # How the background u_s enters an edge's scenario risk.
++    #   "uniform"           : r_e,s = 1 - (1-u_s) prod_c(1 - r_c,s k)    (spec formula)
++    #   "coverage_weighted" : r_e,s = 1 - (1-(1-cov_e) u_s) prod_c(...)
++    # Both give r_e,s = u_s exactly on an edge no camera covers. They differ on
++    # observed edges: under "uniform" the background's full variance is added
++    # to every edge, so a well-watched quiet street can report a LARGER sigma
++    # than a street with no camera (measured on Bengaluru: median 0.075 vs
++    # 0.073). "coverage_weighted" removes the background where evidence
++    # exists. Default keeps the specified formula; see README "Switching".
++    background: str = "uniform"
++    # An edge counts as OBSERVED when cov_e = 1 - prod_c(1 - k_ec) over cameras
++    # WITH in-window evidence reaches this. 0.10 is the threshold the existing
++    # explanation layer already used ("weakly observed"); with sigma = 150 m it
++    # is reached within ~320 m walking distance of one camera.
++    observed_coverage_threshold: float = 0.10
++
++    # --- engine selection ---------------------------------------------------
++    # "legacy"  : compute_camera_risks + Euclidean RiskField (the baseline).
++    # "network" : Dirichlet posteriors + NetworkRiskField (+ incremental live
++    #             updates). Used by City.risk, the API server and LiveEngine.
++    engine: str = "legacy"
++
++    # --- live incremental updates (engine = "network") ----------------------
++    # Count discounting moves every camera's posterior as time passes, not only
++    # cameras with new clips. Between full revaluations, unaffected cameras keep
++    # the valuation time of the last revaluation; a full revaluation runs when
++    # the discount accumulated since then would change counts by more than this
++    # share (0.05 -> every 0.074 half-lives: 12.4 h at a 7-day half-life).
++    revalue_drift_tol: float = 0.05
++    # The route report marks the risk map STALE when live updates fail, a
++    # stream source reports disconnected, or no update succeeded for this long
++    # while the engine is supposed to be running.
++    stale_after_s: float = 120.0
++    # A route whose unobserved share is at least this is displayed as
++    # "UNKNOWN" instead of a risk band, so a mean made mostly of the background
++    # prior is never shown as a measured "low".
++    unknown_route_share: float = 0.5
+ 
+     # --- N4: risk-averse routing ------------------------------------------
+     # cost(e) = L * (1 + lambda * (mu + kappa_sigma * sigma))
+@@ -320,6 +357,17 @@ class UncertaintyConfig:
+             raise ValueError("uncertainty.distance must be 'network' or 'euclidean'")
+         if not 0.0 < self.cvar_beta < 1.0:
+             raise ValueError("uncertainty.cvar_beta must be in (0, 1)")
++        if self.background not in ("uniform", "coverage_weighted"):
++            raise ValueError(
++                "uncertainty.background must be 'uniform' or 'coverage_weighted'")
++        if self.engine not in ("legacy", "network"):
++            raise ValueError("uncertainty.engine must be 'legacy' or 'network'")
++        if not 0.0 < self.observed_coverage_threshold < 1.0:
++            raise ValueError("uncertainty.observed_coverage_threshold must be in (0, 1)")
++        if not 0.0 < self.revalue_drift_tol < 1.0:
++            raise ValueError("uncertainty.revalue_drift_tol must be in (0, 1)")
++        if not 0.0 < self.unknown_route_share <= 1.0:
++            raise ValueError("uncertainty.unknown_route_share must be in (0, 1]")
+ 
+ 
+ @dataclass
+diff --git a/pedsafe/detection/infer.py b/pedsafe/detection/infer.py
+index 08b5306..495fc1f 100644
+--- a/pedsafe/detection/infer.py
++++ b/pedsafe/detection/infer.py
+@@ -150,6 +150,50 @@ class CameraRegistry:
+ # ---------------------------------------------------------------------------
+ 
+ 
++def detection_from_probs(
++    camera_id: str,
++    timestamp: float,
++    probs: Dict[str, float],
++    threshold: float,
++    clip_id: Optional[str] = None,
++    video: Optional[str] = None,
++    count: int = 1,
++) -> Detection:
++    """One clip's softmax vector -> a risk-engine Detection.
++
++    The single place the "crime vs Normal" rule lives, shared by offline
++    inference (detect_video), live streams (live.sources.VideoStreamSource)
++    and the HTTP clip hook (api.server /api/live/clip):
++
++      * predicted class = argmax (first one on ties, in the vector's order);
++      * it is recorded as a crime only if it is not Normal and its
++        probability reaches `threshold`; otherwise the row is Normal with
++        confidence 1.0, because it still proves the camera was watching;
++      * the FULL vector is kept in `probs` either way (gap N1), so a 0.45
++        "Robbery" under the threshold is still weak evidence downstream.
++
++    Needs no PyTorch. Raises ValueError on an empty or negative vector.
++    """
++    if not probs:
++        raise ValueError("probs must contain at least one class")
++    clean = {str(k): float(v) for k, v in probs.items()}
++    if any(v < 0 or v != v for v in clean.values()):
++        raise ValueError("probs must be non-negative numbers")
++    pred = max(clean, key=clean.get)
++    conf = clean[pred]
++    crime = pred != NORMAL_CLASS and conf >= threshold
++    return Detection(
++        camera_id=camera_id,
++        timestamp=float(timestamp),
++        crime_type=pred if crime else NORMAL_CLASS,
++        confidence=conf if crime else 1.0,
++        clip_id=clip_id,
++        video=video,
++        count=max(1, int(count)),
++        probs=clean,
++    )
++
++
+ @dataclass
+ class ClipPrediction:
+     """Raw model output for one window, before it becomes a Detection."""
+@@ -277,27 +321,13 @@ class VideoDetector:
+         out: List[Detection] = []
+         for p in preds:
+             ts = start_time + p.mid_frame / max(fps, 1e-6)
+-            is_crime = (
+-                p.class_name != NORMAL_CLASS
+-                and p.confidence >= self.cfg.detection_threshold
+-            )
+-            out.append(
+-                Detection(
+-                    camera_id=camera_id,
+-                    timestamp=ts,
+-                    # Below threshold is recorded as Normal, not discarded:
+-                    # it still counts as observation time. See module docstring.
+-                    crime_type=p.class_name if is_crime else NORMAL_CLASS,
+-                    confidence=p.confidence if is_crime else 1.0,
+-                    clip_id=f"{path.stem}_{p.start_frame:07d}",
+-                    video=str(path),
+-                    # Gap N1: keep the full probability vector so the
+-                    # confusion-aware posterior can use it. Kept even when
+-                    # the row is recorded as Normal: a 0.45 "Robbery" that
+-                    # fell under the threshold is still weak evidence.
+-                    probs=dict(p.probabilities),
+-                )
+-            )
++            # Below threshold is recorded as Normal, not discarded: it still
++            # counts as observation time. The full vector is kept (gap N1).
++            # Same rule as live streams and the HTTP hook.
++            out.append(detection_from_probs(
++                camera_id, ts, p.probabilities, self.cfg.detection_threshold,
++                clip_id=f"{path.stem}_{p.start_frame:07d}", video=str(path),
++            ))
+         return out
+ 
+     def detect_sources(
+diff --git a/pedsafe/geo/city.py b/pedsafe/geo/city.py
+index 3f2be14..e872800 100644
+--- a/pedsafe/geo/city.py
++++ b/pedsafe/geo/city.py
+@@ -23,7 +23,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
+ 
+ from ..config import Config
+ from ..network.graph import RoadNetwork
+-from ..risk.scoring import Detection, RiskField, build_risk_field
++from ..risk.scoring import Detection, RiskField, build_field_for_config
+ from .cameras import CameraDeployment
+ from .crime_data import is_historical_sensor
+ 
+@@ -50,8 +50,10 @@ class City:
+     @property
+     def risk(self) -> RiskField:
+         if self._risk is None:
+-            self._risk = build_risk_field(
+-                self.network, self.detections, self.config.risk,
++            # config.uncertainty.engine: "legacy" (default, unchanged) or
++            # "network" (Dirichlet posteriors + NetworkRiskField).
++            self._risk = build_field_for_config(
++                self.network, self.detections, self.config,
+                 now=self.reference_time,
+             )
+         return self._risk
+diff --git a/pedsafe/live/__init__.py b/pedsafe/live/__init__.py
+index 4667873..5dbf5de 100644
+--- a/pedsafe/live/__init__.py
++++ b/pedsafe/live/__init__.py
+@@ -6,7 +6,7 @@ from typing import Optional
+ 
+ from ..geo.city import City
+ from .engine import LIVE_BANNER, LiveEngine
+-from .sources import ReplaySource, Source, VideoStreamSource, torch_classifier
++from .sources import QueueSource, ReplaySource, Source, VideoStreamSource, torch_classifier
+ 
+ 
+ def simulated_live(
+@@ -18,6 +18,7 @@ def simulated_live(
+     loop: bool = True,
+     spread_videos: bool = False,
+     seed: int = 0,
++    engine: Optional[str] = None,
+ ) -> LiveEngine:
+     """Turn a loaded City into a simulated-live one.
+ 
+@@ -26,11 +27,12 @@ def simulated_live(
+     """
+     recorded = list(city.detections)
+     eng = LiveEngine(city, [], speed=speed, refresh_s=refresh_s,
+-                     window_hours=window_hours, half_life_hours=half_life_hours)
++                     window_hours=window_hours, half_life_hours=half_life_hours,
++                     engine=engine)
+     eng.sources.append(ReplaySource(recorded, sim_start=eng.sim_now(), loop=loop,
+                                     spread_videos=spread_videos, seed=seed))
+     return eng
+ 
+ 
+-__all__ = ["LIVE_BANNER", "LiveEngine", "ReplaySource", "Source",
++__all__ = ["LIVE_BANNER", "LiveEngine", "QueueSource", "ReplaySource", "Source",
+            "VideoStreamSource", "simulated_live", "torch_classifier"]
+diff --git a/pedsafe/live/engine.py b/pedsafe/live/engine.py
+index c737e9a..aecf3fe 100644
+--- a/pedsafe/live/engine.py
++++ b/pedsafe/live/engine.py
+@@ -23,6 +23,33 @@ DESIGN
+ DEMO SETTING TO STATE OPENLY: with a 1.5-hour recording, the default 7-day
+ half-life never decays anything. `half_life_hours` lets the demo show decay
+ at a visible speed; it is a presentation setting, not a calibrated value.
++
++TWO ENGINES (`engine=`, default `city.config.uncertainty.engine`)
++---------------------------------------------------------------
++"legacy"  : unchanged. Every `refresh_s` the whole legacy RiskField is
++            rebuilt from the window.
++"network" : incremental. Each tick (and each /api/live/clip call) runs
++
++              clip -> soft true-class evidence -> that camera's Dirichlet
++              posterior (IncrementalPosteriors.add / expire)
++                   -> resample that camera's scenarios
++                   -> recompute ONLY the edges in its 500 m kernel footprint
++                   -> swap the new field snapshot into the City
++
++            A full revaluation (all cameras re-discounted at the current
++            time, kappa re-resolved) runs only when the count discount
++            accumulated since the last one exceeds `revalue_drift_tol`.
++            When a camera's last clip leaves the window its posterior is
++            exactly alpha0 again and its edges fall back to the unobserved
++            background.
++
++FALLBACK
++--------
++Updates are copy-on-write: a failed update leaves the previous field in the
++City, untouched. The engine then schedules a full resync from the posterior
++store on the next tick. `field_status()` reports the time the served field
++was last confirmed current and, if updates are failing or a stream is down,
++`stale=True` with the reasons; the route report repeats it.
+ """
+ 
+ from __future__ import annotations
+@@ -39,6 +66,8 @@ from ..risk.scoring import Detection, build_risk_field
+ from ..routing.explain import risk_band
+ from .sources import Source, VideoStreamSource
+ 
++_SECONDS_PER_DAY = 86_400.0
++
+ LIVE_BANNER = (
+     "SIMULATED LIVE: recorded model detections on held-out UCF-Crime video "
+     "are replayed as if arriving now. The footage-to-camera assignment is "
+@@ -60,6 +89,8 @@ class LiveEngine:
+         tick_s: float = 0.5,
+         wall_clock: Callable[[], float] = time.time,
+         sim_start: Optional[float] = None,
++        engine: Optional[str] = None,
++        sensor=None,
+     ):
+         if speed <= 0:
+             raise ValueError("speed must be positive")
+@@ -96,6 +127,42 @@ class LiveEngine:
+         self._event_id = 0
+         self._prev_band: Dict[str, str] = {}
+ 
++        # -- engine selection (see module docstring) ----------------------
++        ucfg = city.config.uncertainty
++        self.mode = engine or ucfg.engine
++        if self.mode not in ("legacy", "network"):
++            raise ValueError("engine must be 'legacy' or 'network'")
++        if half_life_hours is not None:
++            # The demo half-life drives count discounting in the network
++            # engine, as it drives evidence decay in the legacy one.
++            ucfg = replace(ucfg, count_half_life_days=half_life_hours / 24.0)
++        self.ucfg = ucfg
++        # Writers (ticks, API ingest, revaluations) are serialised here;
++        # route requests never take it -- they read city._risk, which is
++        # only ever replaced by a complete snapshot.
++        self._update_lock = threading.RLock()
++        self._store = None
++        self._kernels = None
++        if self.mode == "network":
++            from ..risk.network_field import KernelCache
++            from ..risk.posterior import IncrementalPosteriors, sensor_from_config
++
++            self.sensor = sensor or sensor_from_config(ucfg)
++            self._store = IncrementalPosteriors(
++                self.sensor, ucfg, self.rcfg, window_s=self.window_s,
++                known_cameras=city.network.cameras, valuation_time=self.sim_now())
++            self._kernels = KernelCache(city.network, self.rcfg, ucfg.distance)
++        self.last_update_ms: Optional[float] = None
++        self.last_update_edges: Optional[int] = None
++        self.last_update_kind: Optional[str] = None
++        self.n_incremental = 0
++        self.n_revaluations = 0
++        self.last_error: Optional[str] = None
++        self.last_error_wall: Optional[float] = None
++        self.last_ok_wall: Optional[float] = None
++        self.checked_sim: Optional[float] = None  # field confirmed current at
++        self._needs_full = False
++
+         # Start from an empty map: nothing has "arrived" yet.
+         self._rebuild()
+ 
+@@ -143,15 +210,135 @@ class LiveEngine:
+         new: List[Detection] = []
+         for s in self.sources:
+             new.extend(s.poll(now))
++        self._window_add(new, now)
++        if self.mode == "network":
++            self._apply(new, now)
++        return len(new)
++
++    def _window_add(self, new: Sequence[Detection], now: float) -> None:
+         with self._lock:
+-            self._window.extend(sorted(new, key=lambda d: d.timestamp))
++            for d in sorted(new, key=lambda d: d.timestamp):
++                if not self._window or d.timestamp >= self._window[-1].timestamp:
++                    self._window.append(d)
++                else:  # late arrival (e.g. pushed over HTTP): keep it sorted
++                    i = len(self._window) - 1
++                    while i >= 0 and self._window[i].timestamp > d.timestamp:
++                        i -= 1
++                    self._window.insert(i + 1, d)
+             cutoff = now - self.window_s
+             while self._window and self._window[0].timestamp < cutoff:
+                 self._window.popleft()
+             self.n_received += len(new)
+-        return len(new)
++
++    # -- network engine: incremental updates ---------------------------------
++
++    def ingest(self, dets: Sequence[Detection]) -> dict:
++        """Apply clip results now (what /api/live/clip calls).
++
++        Network engine: synchronous incremental update; returns timings.
++        Legacy engine: the clips join the window and appear at the next
++        scheduled rebuild (every refresh_s).
++        """
++        now = self.sim_now()
++        self._window_add(dets, now)
++        if self.mode != "network":
++            return {"mode": "queued_for_rebuild", "version": self.version,
++                    "next_rebuild_within_s": self.refresh_s}
++        return self._apply(dets, now)
++
++    def _apply(self, dets: Sequence[Detection], now: float) -> dict:
++        from ..risk.network_field import NetworkRiskField
++
++        with self._update_lock:
++            t0 = time.perf_counter()
++            try:
++                store = self._store
++                dirty = set()
++                rejected = 0
++                for d in dets:
++                    cid = store.add(d, now)
++                    if cid is None:
++                        rejected += 1
++                    else:
++                        dirty.add(cid)
++                dirty |= store.expire(now)
++                field = self.city._risk  # noqa: SLF001
++                if (self._needs_full or not isinstance(field, NetworkRiskField)
++                        or store.drift(now) > self.ucfg.revalue_drift_tol):
++                    self._revalue_locked(now)
++                    out = {"mode": "revaluation"}
++                elif dirty:
++                    posts = {cid: store.posterior(cid) for cid in dirty}
++                    new, st = field.with_camera_updates(posts, valuation_time=store.t_v)
++                    self._swap(new, now, kind="incremental",
++                               edges=int(st["edges_updated"]))
++                    self.n_incremental += 1
++                    out = {"mode": "incremental", "cameras": sorted(dirty)}
++                else:
++                    out = {"mode": "noop"}
++                    self._mark_ok(now)
++            except Exception as exc:  # serve the last consistent field
++                self._needs_full = True
++                self.last_error = f"{type(exc).__name__}: {exc}"
++                self.last_error_wall = self._wall()
++                raise
++            ms = (time.perf_counter() - t0) * 1000.0
++            if out["mode"] != "noop":
++                self.last_update_ms = ms
++            out.update({"latency_ms": round(ms, 2), "version": self.version,
++                        "rejected": rejected,
++                        "edges_updated": (self.last_update_edges
++                                          if out["mode"] != "noop" else 0)})
++            return out
++
++    def _revalue_locked(self, now: float) -> None:
++        """Full revaluation: every camera re-discounted at `now`, kappa
++        re-resolved, every edge recomputed (kernels come from the cache)."""
++        from ..risk.network_field import field_from_posteriors
++
++        self._store.expire(now)
++        self._store.revalue(now)
++        field = field_from_posteriors(
++            self.city.network, self._store.snapshot(), self.rcfg, self.ucfg,
++            kernel_cache=self._kernels, valuation_time=now)
++        self._swap(field, now, kind="revaluation", edges=len(self.city.network.edges))
++        self.n_revaluations += 1
++        self._needs_full = False
++
++    def _swap(self, field, now: float, kind: str, edges: int) -> None:
++        with self._lock:
++            dets = list(self._window)
++            # Swap: each is one reference assignment, read by request handlers.
++            self.city.detections = dets
++            self.city.reference_time = now
++            self.city.has_model_detections = bool(dets)
++            self.city._risk = field  # noqa: SLF001 -- City owns no public setter
++            self.version += 1
++            self.last_rebuild_sim = now
++            self.last_update_kind = kind
++            self.last_update_edges = edges
++            self._mark_ok(now)
++            self._log_alerts(field, now)
++
++    def _mark_ok(self, now: float) -> None:
++        self.last_ok_wall = self._wall()
++        self.checked_sim = now
++        self.last_error = None
+ 
+     def _rebuild(self) -> None:
++        if self.mode == "network":
++            t0 = time.time()
++            now = self.sim_now()
++            with self._update_lock:
++                try:
++                    self._revalue_locked(now)
++                except Exception as exc:
++                    self._needs_full = True
++                    self.last_error = f"{type(exc).__name__}: {exc}"
++                    self.last_error_wall = self._wall()
++                    raise
++            self.last_rebuild_s = time.time() - t0
++            return
+         t0 = time.time()
+         now = self.sim_now()
+         with self._lock:
+@@ -167,6 +354,7 @@ class LiveEngine:
+             self.version += 1
+             self.last_rebuild_s = time.time() - t0
+             self.last_rebuild_sim = now
++            self._mark_ok(now)
+             self._log_alerts(field, now)
+ 
+     def _log_alerts(self, field, now: float) -> None:
+@@ -191,10 +379,14 @@ class LiveEngine:
+         while not self._stop.is_set():
+             try:
+                 self.step()
+-                if time.time() >= next_rebuild and not self.paused:
++                if (self.mode == "legacy" and time.time() >= next_rebuild
++                        and not self.paused):
+                     self._rebuild()
+                     next_rebuild = time.time() + self.refresh_s
+             except Exception as exc:  # noqa: BLE001 -- never kill the live loop
++                if self.mode == "legacy":
++                    self.last_error = f"{type(exc).__name__}: {exc}"
++                    self.last_error_wall = self._wall()
+                 self._event_id += 1
+                 self.events.append({"id": self._event_id, "error": repr(exc),
+                                     "sim_time": self.sim_now()})
+@@ -240,6 +432,61 @@ class LiveEngine:
+             "received_total": self.n_received,
+             "sources": [s.status() for s in self.sources],
+             "last_event_id": self._event_id,
++            "engine": self.mode,
++            "field": self.field_status(),
++        }
++
++    def field_status(self) -> dict:
++        """Is the risk map being served current? Repeated in route reports.
++
++        `as_of` is the (engine-clock) time the served map was last UPDATED,
++        i.e. when the field now in the City was produced; it is the staleness
++        timestamp. `checked_at` is the last tick on which the engine ran
++        successfully (it advances on no-op ticks too). When updates fail or a
++        stream is down, `stale` is True and `reasons` says why.
++        """
++        now_sim = self.sim_now()
++        wall = self._wall()
++        reasons: List[str] = []
++        if self.last_error is not None:
++            reasons.append(f"the last live update failed ({self.last_error}); "
++                           "serving the previous consistent map")
++        for src in self.sources:
++            st = src.status()
++            if st.get("connected") is False and (
++                    isinstance(src, VideoStreamSource) or "connected" in st):
++                cam = st.get("camera_id") or st.get("name")
++                err = st.get("last_error")
++                reasons.append(f"stream {cam} is disconnected"
++                               + (f" ({err})" if err else ""))
++        started = self._thread is not None
++        if started and not self._thread.is_alive() and not self._stop.is_set():
++            reasons.append("the live engine thread has stopped")
++        if (started and not self.paused and self.last_ok_wall is not None
++                and wall - self.last_ok_wall > self.ucfg.stale_after_s):
++            reasons.append(f"no successful update for {wall - self.last_ok_wall:.0f} s")
++        as_of = self.last_rebuild_sim
++        field = self.city._risk  # noqa: SLF001
++        return {
++            "live": True,
++            "engine": self.mode,
++            "version": self.version,
++            "as_of": as_of,
++            "as_of_iso": (datetime.fromtimestamp(as_of, tz=timezone.utc).isoformat()
++                          if as_of is not None else None),
++            "age_s": (round(max(0.0, now_sim - as_of), 1) if as_of is not None else None),
++            "checked_at": self.checked_sim,
++            "wall_age_s": (round(max(0.0, wall - self.last_ok_wall), 1)
++                           if self.last_ok_wall is not None else None),
++            "stale": bool(reasons),
++            "reasons": reasons,
++            "valuation_time": getattr(field, "valuation_time", None),
++            "last_update_kind": self.last_update_kind,
++            "last_update_ms": (round(self.last_update_ms, 2)
++                               if self.last_update_ms is not None else None),
++            "last_update_edges": self.last_update_edges,
++            "n_incremental": self.n_incremental,
++            "n_revaluations": self.n_revaluations,
+         }
+ 
+     def events_since(self, since: int = 0) -> List[dict]:
+diff --git a/pedsafe/live/sources.py b/pedsafe/live/sources.py
+index 85fa129..3b27270 100644
+--- a/pedsafe/live/sources.py
++++ b/pedsafe/live/sources.py
+@@ -31,7 +31,6 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
+ import numpy as np
+ 
+ from ..risk.scoring import Detection
+-from ..taxonomy import NORMAL_CLASS
+ 
+ 
+ class Source:
+@@ -141,6 +140,50 @@ class ReplaySource(Source):
+         }
+ 
+ 
++# ---------------------------------------------------------------------------
++# Push-based: any producer thread publishes clip results
++# ---------------------------------------------------------------------------
++
++
++class QueueSource(Source):
++    """A thread-safe inbox for clip results pushed by another component.
++
++    Use it for producers that are not an HTTP client -- e.g. a consumer
++    thread reading an MQTT/Kafka topic where camera boxes publish softmax
++    vectors. `publish` never blocks the producer; the engine drains the inbox
++    on its next tick (every `tick_s`, 0.5 s by default). For an immediate,
++    synchronous update use LiveEngine.ingest (what /api/live/clip does).
++
++    `status()["last_publish_wall"]` lets the engine tell a quiet camera from
++    a dead producer (see LiveEngine.field_status).
++    """
++
++    name = "queue"
++
++    def __init__(self, name: str = "queue", clock: Callable[[], float] = time.time):
++        self.name = name
++        self._clock = clock
++        self._lock = threading.Lock()
++        self._pending: List[Detection] = []
++        self.n_published = 0
++        self.last_publish_wall: Optional[float] = None
++
++    def publish(self, det: Detection) -> None:
++        with self._lock:
++            self._pending.append(det)
++            self.n_published += 1
++            self.last_publish_wall = self._clock()
++
++    def poll(self, sim_now: float) -> List[Detection]:
++        with self._lock:
++            out, self._pending = self._pending, []
++        return out
++
++    def status(self) -> dict:
++        return {"name": self.name, "published": self.n_published,
++                "last_publish_wall": self.last_publish_wall}
++
++
+ # ---------------------------------------------------------------------------
+ # Real live: sequential frames from a stream
+ # ---------------------------------------------------------------------------
+@@ -233,18 +276,15 @@ class VideoStreamSource(Source):
+                     break
+ 
+     def _emit(self, window: List[Tuple[float, np.ndarray]]) -> None:
++        from ..detection.infer import detection_from_probs
++
+         frames = np.stack([f for _, f in window[:: self.stride]][: self.clip_len])
+         probs = self.classify(frames)
+-        pred = max(probs, key=probs.get)
+-        conf = float(probs[pred])
+-        crime = pred != NORMAL_CLASS and conf >= self.threshold
+         mid_t = window[len(window) // 2][0]
+-        det = Detection(
+-            camera_id=self.camera_id, timestamp=mid_t,
+-            crime_type=pred if crime else NORMAL_CLASS,
+-            confidence=conf if crime else 1.0,
++        det = detection_from_probs(
++            self.camera_id, mid_t, probs, self.threshold,
+             clip_id=f"{self.camera_id}_{self.n_windows:07d}",
+-            video=f"STREAM:{self.url}", probs=dict(probs),
++            video=f"STREAM:{self.url}",
+         )
+         with self._lock:
+             self._pending.append(det)
+diff --git a/pedsafe/risk/network_field.py b/pedsafe/risk/network_field.py
+index 8f285e0..e20638d 100644
+--- a/pedsafe/risk/network_field.py
++++ b/pedsafe/risk/network_field.py
+@@ -15,18 +15,43 @@ understate the route's variance. So we sample K joint scenarios:
+         theta_c,s ~ Dirichlet(alpha_c)                  (per observed camera)
+         r_c,s     = g(s . theta_c,s)                    (saturation, kappa)
+         u_s       ~ Beta(a, b)                          (shared background)
+-        r_e,s     = 1 - (1 - u_s) * prod_c (1 - r_c,s * k(d(e, c)))
++        r_e,s     = 1 - (1 - b_e,s) * prod_c (1 - r_c,s * k(d(e, c)))
++
++with b_e,s = u_s (background="uniform", the specified formula) or
++b_e,s = (1 - cov_e) * u_s (background="coverage_weighted"). On an edge no
++camera covers, both give r_e,s = u_s exactly.
+ 
+ k is a Gaussian of walking distance (distance="network") or straight-line
+ distance (distance="euclidean", the ablation), cut at influence_cutoff_m.
+ Edge mean / std are sample moments; the full (edges x K) matrix is kept so
+ route-level quantities (CVaR, intervals) are computed from joint draws.
+ 
+-The unobserved background u_s replaces the constant unobserved_prior. Its
+-default Beta(0.8, 9.2) has mean 0.08 (the legacy value) but is wide, so an
+-unobserved street reads as "uncertain", not "a bit risky". With
+-shared_unobserved=True one draw is shared by all edges in a scenario
+-(the unknown is correlated); False draws it per edge (ablation).
++UNOBSERVED MEANS UNKNOWN (Problem B)
++------------------------------------
++The background u_s replaces the constant unobserved_prior. Its default
++Beta(0.8, 9.2) has mean 0.08 (the legacy value) but is wide (sd 0.082,
++10-90% range 0.006-0.19), so an unobserved street reads as "uncertain", not
++"a bit risky". With shared_unobserved=True ONE draw per scenario is shared by
++every edge (the unknown is correlated: if the background is high, it is high
++everywhere at once); False draws it per edge (ablation). Every edge carries
++an `observed` flag (coverage >= observed_coverage_threshold, from cameras
++WITH evidence) so callers never have to infer "unknown" from a mean of 0.08.
++
++INCREMENTAL UPDATES (Problem A)
++-------------------------------
++* The camera->edge kernel depends only on geometry, so it is computed once
++  per camera (KernelCache) and reused by every rebuild and update.
++* Each camera draws its scenarios from its OWN random stream, seeded by
++  (seed, camera id); the background has its own stream. Resampling camera C
++  therefore cannot change any other camera's draws, and a field updated
++  incrementally equals one built from scratch on the same posteriors.
++* `with_camera_updates` recomputes only the edges inside the changed
++  cameras' kernel footprints (<= influence_cutoff_m) and returns a NEW field
++  (copy-on-write). A reader holding the old field keeps a consistent view;
++  the old field is marked superseded and refuses further updates.
++* kappa (the saturation constant) is held fixed by an update. Re-resolving
++  it from one camera's change would rescale every edge in the city; it is
++  re-resolved only on a full rebuild.
+ 
+ LIMITATION: Explanation helpers inherited from RiskField (risk_at,
+ dominant_camera_at, nearest_cameras) still use point-wise Euclidean
+@@ -35,13 +60,16 @@ geometry. They are used only to NAME hotspots in text, never for routing.
+ 
+ from __future__ import annotations
+ 
++import copy
++import time
++import zlib
+ from dataclasses import dataclass, field
+-from typing import Dict, List, Optional, Sequence, Tuple
++from typing import Dict, List, Optional, Sequence, Set, Tuple
+ 
+ import numpy as np
+ 
+ from ..config import RiskConfig, UncertaintyConfig
+-from ..network.graph import RoadNetwork, multi_source_dijkstra
++from ..network.graph import RoadNetwork, bounded_dijkstra
+ from .posterior import (
+     CameraPosterior,
+     SensorModel,
+@@ -51,145 +79,306 @@ from .posterior import (
+ )
+ from .scoring import Detection, RiskField
+ 
++_SECONDS_PER_DAY = 86_400.0
++
++
++class KernelCache:
++    """camera id -> (edge indices, kernel weights), computed once per camera.
++
++    The kernel is pure geometry (walking or straight-line distance from the
++    camera to each edge, through a Gaussian, cut at the cutoff), so it never
++    changes when evidence does. Computed lazily: a camera that never reports
++    costs nothing.
++    """
++
++    def __init__(self, network: RoadNetwork, cfg: RiskConfig, distance: str):
++        self.network = network
++        self.sigma = float(cfg.influence_sigma_m)
++        self.cutoff = float(cfg.influence_cutoff_m)
++        self.distance = distance
++        self._k: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
++        self._node_tree = None
++        self._node_ids: Optional[List[str]] = None
++        self._mid_tree = None
++        self._mid: Optional[np.ndarray] = None
++
++    def compatible(self, network: RoadNetwork, cfg: RiskConfig, distance: str) -> bool:
++        return (network is self.network and distance == self.distance
++                and float(cfg.influence_sigma_m) == self.sigma
++                and float(cfg.influence_cutoff_m) == self.cutoff)
++
++    def get(self, cid: str) -> Tuple[np.ndarray, np.ndarray]:
++        hit = self._k.get(cid)
++        if hit is None:
++            hit = self._k[cid] = self._compute(cid)
++        return hit
++
++    def _gauss(self, d: np.ndarray) -> np.ndarray:
++        return np.exp(-d * d / (2.0 * self.sigma * self.sigma))
++
++    def _compute(self, cid: str) -> Tuple[np.ndarray, np.ndarray]:
++        from scipy.spatial import cKDTree
++
++        net = self.network
++        cam = net.cameras[cid]
++        if self.distance == "euclidean":
++            if self._mid_tree is None:
++                self._mid = np.array([net.edge_midpoint(e) for e in net.edges])
++                self._mid_tree = cKDTree(self._mid)
++            idx = np.array(sorted(self._mid_tree.query_ball_point(
++                [cam.x, cam.y], self.cutoff)), dtype=np.int64)
++            if not len(idx):
++                return np.zeros(0, np.int64), np.zeros(0)
++            d = np.hypot(self._mid[idx, 0] - cam.x, self._mid[idx, 1] - cam.y)
++            return idx, self._gauss(d)
++
++        # Network distance: snap the camera to its node (or the nearest one),
++        # walk outward to the cutoff, score each edge by its nearer endpoint
++        # plus half its length (i.e. the distance to its midpoint).
++        node = cam.node_id if cam.node_id in net.nodes else None
++        if node is None:
++            if self._node_tree is None:
++                self._node_ids = list(net.nodes)
++                self._node_tree = cKDTree(np.array(
++                    [[net.nodes[n].x, net.nodes[n].y] for n in self._node_ids]))
++            _, i = self._node_tree.query([cam.x, cam.y])
++            node = self._node_ids[int(i)]
++        off = float(np.hypot(net.nodes[node].x - cam.x, net.nodes[node].y - cam.y))
++        dn = bounded_dijkstra(net, node, cutoff_m=self.cutoff, offset_m=off)
++        best: Dict[int, float] = {}
++        for n in dn:
++            for _, ei in net.neighbours(n):
++                if ei in best:
++                    continue
++                e = net.edges[ei]
++                d = min(dn.get(e.u, np.inf), dn.get(e.v, np.inf)) + e.length_m / 2.0
++                if d < self.cutoff:
++                    best[ei] = d
++        if not best:
++            return np.zeros(0, np.int64), np.zeros(0)
++        idx = np.array(sorted(best), dtype=np.int64)
++        return idx, self._gauss(np.array([best[i] for i in idx]))
++
++
++def _camera_rng(seed: int, cid: str) -> np.random.Generator:
++    """An independent, reproducible stream per camera (see INCREMENTAL)."""
++    return np.random.default_rng([int(seed) & 0xFFFFFFFF,
++                                  zlib.crc32(cid.encode("utf-8"))])
++
++
++def _background_rng(seed: int) -> np.random.Generator:
++    # Three entropy words, so it can never coincide with a camera stream.
++    return np.random.default_rng([int(seed) & 0xFFFFFFFF, 0, 0xB6])
++
+ 
+ @dataclass
+ class NetworkRiskField(RiskField):
+     """RiskField subclass: edge_risk() returns the scenario MEAN, so any
+     code written for the legacy field (router, evaluation, UI) still works.
+-    New methods: edge_std, edge_cost_risk, route_samples, route_risk_summary.
++    New methods: edge_std, edge_cost_risk, edge_observed, edge_info,
++    route_samples, route_risk_summary, with_camera_updates.
+     """
+ 
+     posteriors: Dict[str, CameraPosterior] = field(default_factory=dict)
+     ucfg: UncertaintyConfig = field(default_factory=UncertaintyConfig)
+     kappa: float = 1.0
++    #: Shared geometry cache; pass one in to skip recomputing kernels.
++    kernel_cache: Optional[KernelCache] = field(default=None, repr=False)
++    #: Time the posteriors' discount weights are valued at (unix s), if known.
++    valuation_time: Optional[float] = None
+ 
+     _scen: np.ndarray = field(default=None, repr=False)  # (E, K) float32
+     _mean: np.ndarray = field(default=None, repr=False)
+     _std: np.ndarray = field(default=None, repr=False)
+     _coverage: np.ndarray = field(default=None, repr=False)
+-    _age: np.ndarray = field(default=None, repr=False)  # newest evidence age
++    _observed: np.ndarray = field(default=None, repr=False)  # bool (E,)
++    _age: np.ndarray = field(default=None, repr=False)  # newest evidence age, days
++    _u: np.ndarray = field(default=None, repr=False)  # (K,) or (E, K)
+ 
+     def __post_init__(self) -> None:
+         super().__post_init__()
++        if self.kernel_cache is None or not self.kernel_cache.compatible(
++                self.network, self.cfg, self.ucfg.distance):
++            self.kernel_cache = KernelCache(self.network, self.cfg, self.ucfg.distance)
++        self._superseded = False
+         self._build()
+ 
+     # -- construction ------------------------------------------------------
+ 
+-    def _kernel_entries(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[str]]:
+-        """Sparse (edge, camera, weight) triples for OBSERVED cameras."""
+-        net = self.network
+-        sigma = self.cfg.influence_sigma_m
+-        cutoff = self.cfg.influence_cutoff_m
+-        cams = [cid for cid, p in self.posteriors.items()
+-                if p.is_observed and cid in net.cameras]
+-        rows: List[int] = []
+-        cols: List[int] = []
+-        vals: List[float] = []
+-        if not cams:
+-            return (np.array(rows, int), np.array(cols, int),
+-                    np.array(vals, float), cams)
++    def _observed_camera(self, cid: str) -> bool:
++        p = self.posteriors.get(cid)
++        return p is not None and p.is_observed and cid in self.network.cameras
+ 
+-        from scipy.spatial import cKDTree
++    def _sample_camera(self, cid: str) -> np.ndarray:
++        """r_c,s for s = 1..K from this camera's own stream."""
++        K = int(self.ucfg.n_scenarios)
++        x = self.posteriors[cid].sample_rates(_camera_rng(self.ucfg.seed, cid), K)
++        return 1.0 - np.exp(-x / self.kappa)
+ 
+-        node_ids = list(net.nodes)
+-        node_xy = np.array([[net.nodes[n].x, net.nodes[n].y] for n in node_ids])
+-        mid = np.array([net.edge_midpoint(e) for e in net.edges])
++    def _attach(self, cid: str) -> None:
++        idx, w = self.kernel_cache.get(cid)
++        for e, k in zip(idx.tolist(), w.tolist()):
++            self._edge_cams[e][cid] = k
+ 
+-        if self.ucfg.distance == "euclidean":
+-            tree = cKDTree(mid)
+-            for j, cid in enumerate(cams):
+-                cam = net.cameras[cid]
+-                idx = tree.query_ball_point([cam.x, cam.y], cutoff)
+-                if not idx:
+-                    continue
+-                d = np.hypot(mid[idx, 0] - cam.x, mid[idx, 1] - cam.y)
+-                rows.extend(idx)
+-                cols.extend([j] * len(idx))
+-                vals.extend(np.exp(-d * d / (2 * sigma * sigma)).tolist())
+-        else:
+-            tree = cKDTree(node_xy)
+-            sources = {}
+-            for cid in cams:
+-                cam = net.cameras[cid]
+-                node = cam.node_id if cam.node_id in net.nodes else None
+-                if node is None:
+-                    _, i = tree.query([cam.x, cam.y])
+-                    node = node_ids[int(i)]
+-                off = float(np.hypot(net.nodes[node].x - cam.x,
+-                                     net.nodes[node].y - cam.y))
+-                sources[cid] = (node, off)
+-            dists = multi_source_dijkstra(net, sources, cutoff_m=cutoff)
+-            for j, cid in enumerate(cams):
+-                dn = dists[cid]
+-                seen = set()
+-                for n, dnode in dn.items():
+-                    for _, ei in net.neighbours(n):
+-                        if ei in seen:
+-                            continue
+-                        seen.add(ei)
+-                        e = net.edges[ei]
+-                        du = dn.get(e.u, np.inf)
+-                        dv = dn.get(e.v, np.inf)
+-                        d = min(du, dv) + e.length_m / 2.0
+-                        if d >= cutoff:
+-                            continue
+-                        rows.append(ei)
+-                        cols.append(j)
+-                        vals.append(float(np.exp(-d * d / (2 * sigma * sigma))))
+-        return (np.array(rows, int), np.array(cols, int),
+-                np.array(vals, float), cams)
++    def _detach(self, cid: str) -> None:
++        idx, _ = self.kernel_cache.get(cid)
++        for e in idx.tolist():
++            self._edge_cams[e].pop(cid, None)
+ 
+     def _build(self) -> None:
+-        net = self.network
+-        E = len(net.edges)
++        E = len(self.network.edges)
+         K = int(self.ucfg.n_scenarios)
+-        rng = np.random.default_rng(self.ucfg.seed)
+-        rows, cols, kv, cams = self._kernel_entries()
+-
+-        # Camera risk scenarios (C, K), correlated across that camera's edges.
+-        if cams:
+-            R = np.stack([
+-                1.0 - np.exp(-self.posteriors[c].sample_rates(rng, K) / self.kappa)
+-                for c in cams
+-            ])
+-        else:
+-            R = np.zeros((0, K))
+-
++        rng = _background_rng(self.ucfg.seed)
+         a, b = self.ucfg.unobserved_beta_a, self.ucfg.unobserved_beta_b
+-        if self.ucfg.shared_unobserved:
+-            u = rng.beta(a, b, size=(1, K))
+-        else:
+-            u = rng.beta(a, b, size=(E, K))
+-
+-        log_surv = np.zeros((E, K))
+-        if len(kv):
++        self._u = (rng.beta(a, b, size=K) if self.ucfg.shared_unobserved
++                   else rng.beta(a, b, size=(E, K)))
++        # Update-only state, shared along one chain of snapshots.
++        self._edge_cams: List[Dict[str, float]] = [dict() for _ in range(E)]
++        self._R: Dict[str, np.ndarray] = {}
++        for cid in self.posteriors:
++            if self._observed_camera(cid):
++                self._attach(cid)
++                self._R[cid] = self._sample_camera(cid)
++        self._scen = np.empty((E, K), dtype=np.float32)
++        self._mean = np.empty(E)
++        self._std = np.empty(E)
++        self._coverage = np.empty(E)
++        self._observed = np.empty(E, dtype=bool)
++        self._age = np.empty(E)
++        self._recompute(np.arange(E))
++
++    def _recompute(self, edges: np.ndarray, step: int = 25) -> None:
++        """Rewrite every per-edge output for `edges` from the current
++        camera scenarios. Exact (not a delta): no drift across updates."""
++        edges = np.asarray(edges, dtype=np.int64)
++        n = len(edges)
++        if n == 0:
++            return
++        K = int(self.ucfg.n_scenarios)
++        thr = self.ucfg.observed_coverage_threshold
++        rows: List[int] = []
++        cams: List[str] = []
++        wts: List[float] = []
++        for local, e in enumerate(edges.tolist()):
++            for cid, k in self._edge_cams[e].items():
++                rows.append(local)
++                cams.append(cid)
++                wts.append(k)
++
++        log_surv = np.zeros((n, K))
++        cov_log = np.zeros(n)
++        age = np.full(n, np.inf)
++        age_any = np.full(n, np.inf)
++        if rows:
+             from scipy.sparse import csr_matrix
+ 
+-            nnz = len(kv)
+-            M = csr_matrix((np.ones(nnz), (rows, np.arange(nnz))), shape=(E, nnz))
+-            step = 25
++            r = np.asarray(rows, dtype=np.int64)
++            w = np.asarray(wts)
++            order = sorted(set(cams))
++            slot = {c: i for i, c in enumerate(order)}
++            ci = np.array([slot[c] for c in cams], dtype=np.int64)
++            Rm = np.stack([self._R[c] for c in order])
++            nnz = len(w)
++            M = csr_matrix((np.ones(nnz), (r, np.arange(nnz))), shape=(n, nnz))
+             for s0 in range(0, K, step):
+-                blk = R[cols, s0:s0 + step] * kv[:, None]
++                blk = Rm[ci, s0:s0 + step] * w[:, None]
+                 log_surv[:, s0:s0 + step] = M @ np.log1p(-np.clip(blk, 0, 1 - 1e-12))
+-
+-        scen = 1.0 - (1.0 - u) * np.exp(log_surv)
+-        self._scen = scen.astype(np.float32)
+-        self._mean = scen.mean(axis=1)
+-        self._std = scen.std(axis=1, ddof=1) if K > 1 else np.zeros(E)
+-
+-        cov_log = np.zeros(E)
+-        age = np.full(E, np.inf)
+-        if len(kv):
+-            np.add.at(cov_log, rows, np.log1p(-np.clip(kv, 0, 1 - 1e-12)))
++            np.add.at(cov_log, r, np.log1p(-np.clip(w, 0, 1 - 1e-12)))
+             ages = np.array([
+-                self.posteriors[cams[j]].newest_age_days
+-                if self.posteriors[cams[j]].newest_age_days is not None else np.inf
+-                for j in cols
+-            ])
+-            strong = kv >= 0.1
+-            np.minimum.at(age, rows[strong], ages[strong])
+-        self._coverage = 1.0 - np.exp(cov_log)
+-        self._age = age
++                self.posteriors[c].newest_age_days
++                if self.posteriors[c].newest_age_days is not None else np.inf
++                for c in order
++            ])[ci]
++            strong = w >= thr
++            np.minimum.at(age, r[strong], ages[strong])
++            np.minimum.at(age_any, r, ages)
++
++        cov = 1.0 - np.exp(cov_log)
++        observed = cov >= thr
++        # An edge observed only through several weak cameras still has an
++        # evidence age: fall back to its newest covering camera.
++        age = np.where(observed & ~np.isfinite(age), age_any, age)
++        age[~observed] = np.inf
++
++        u = self._u if self._u.ndim == 1 else self._u[edges]
++        u = np.broadcast_to(u, (n, K))
++        if self.ucfg.background == "coverage_weighted":
++            u = (1.0 - cov)[:, None] * u
++        scen = 1.0 - (1.0 - u) * np.exp(log_surv)
++
++        self._scen[edges] = scen.astype(np.float32)
++        self._mean[edges] = scen.mean(axis=1)
++        self._std[edges] = scen.std(axis=1, ddof=1) if K > 1 else 0.0
++        self._coverage[edges] = cov
++        self._observed[edges] = observed
++        self._age[edges] = age
++
++    def _refresh_active(self) -> None:
++        self._active = []
++        for cam_id, cr in self.camera_risks.items():
++            cam = self.network.cameras.get(cam_id)
++            if cam is not None and cr.risk > 1e-9:
++                self._active.append((cam, cr.risk))
++
++    # -- incremental update (Problem A) --------------------------------------
++
++    def footprint(self, cid: str) -> np.ndarray:
++        """Edge indices within the camera's kernel cutoff."""
++        if cid not in self.network.cameras:
++            return np.zeros(0, np.int64)
++        return self.kernel_cache.get(cid)[0]
++
++    def with_camera_updates(
++        self,
++        posteriors: Dict[str, CameraPosterior],
++        valuation_time: Optional[float] = None,
++    ) -> Tuple["NetworkRiskField", Dict[str, float]]:
++        """A new field with these cameras' posteriors replaced.
++
++        Only edges inside the changed cameras' footprints are recomputed;
++        every other edge is carried over bit-for-bit. kappa is unchanged.
++        Returns (new_field, stats). This field is left intact for readers
++        and marked superseded.
++        """
++        if self._superseded:
++            raise RuntimeError(
++                "this NetworkRiskField was superseded by a newer update; "
++                "apply updates to the latest snapshot")
++        t0 = time.perf_counter()
++        new = copy.copy(self)
++        for name in ("_scen", "_mean", "_std", "_coverage", "_observed", "_age"):
++            setattr(new, name, getattr(self, name).copy())
++        new.posteriors = dict(self.posteriors)
++        new.camera_risks = dict(self.camera_risks)
++        new._edge_cache = {}
++        self._superseded = True
++        new._superseded = False
++
++        touched: Set[int] = set()
++        for cid, post in posteriors.items():
++            was = cid in new._R
++            new.posteriors[cid] = post
++            new.camera_risks[cid] = posteriors_to_camera_risks({cid: post}, new.kappa)[cid]
++            now_obs = new._observed_camera(cid)
++            if now_obs or was:
++                touched.update(new.footprint(cid).tolist())
++            if now_obs:
++                if not was:
++                    new._attach(cid)
++                new._R[cid] = new._sample_camera(cid)
++            elif was:
++                new._detach(cid)
++                del new._R[cid]
++        edges = np.array(sorted(touched), dtype=np.int64)
++        new._recompute(edges)
++        new._refresh_active()
++        if valuation_time is not None:
++            new.valuation_time = float(valuation_time)
++        return new, {
++            "cameras_updated": float(len(posteriors)),
++            "edges_updated": float(len(edges)),
++            "update_ms": (time.perf_counter() - t0) * 1000.0,
++        }
+ 
+     # -- per-edge queries ----------------------------------------------------
+ 
+@@ -206,9 +395,37 @@ class NetworkRiskField(RiskField):
+     def edge_coverage(self, edge_index: int) -> float:
+         return float(self._coverage[edge_index])
+ 
+-    def edge_evidence_age(self, edge_index: int) -> Optional[float]:
++    def edge_observed(self, edge_index: int) -> bool:
++        """True iff cameras WITH evidence cover this edge (cov >= threshold)."""
++        return bool(self._observed[edge_index])
++
++    def edge_evidence_age(self, edge_index: int,
++                          now: Optional[float] = None) -> Optional[float]:
++        """Days since the newest evidence covering this edge; None when the
++        edge is unobserved. With `now`, measured at `now` instead of at the
++        field's valuation time."""
+         a = self._age[edge_index]
+-        return None if not np.isfinite(a) else float(a)
++        if not np.isfinite(a):
++            return None
++        if now is not None and self.valuation_time is not None:
++            a = a + max(0.0, now - self.valuation_time) / _SECONDS_PER_DAY
++        return float(a)
++
++    def edge_info(self, edge_index: int, now: Optional[float] = None) -> Dict[str, object]:
++        return {
++            "observed": self.edge_observed(edge_index),
++            "mu": self.edge_risk(edge_index),
++            "sigma": self.edge_std(edge_index),
++            "coverage": self.edge_coverage(edge_index),
++            "evidence_age_days": self.edge_evidence_age(edge_index, now),
++        }
++
++    def background_interval(self, lo: float = 0.10, hi: float = 0.90) -> Tuple[float, float]:
++        """Exact [lo, hi] quantiles of the background Beta(a, b)."""
++        from scipy.stats import beta
++
++        q = beta(self.ucfg.unobserved_beta_a, self.ucfg.unobserved_beta_b).ppf([lo, hi])
++        return float(q[0]), float(q[1])
+ 
+     @property
+     def n_scenarios(self) -> int:
+@@ -224,6 +441,35 @@ class NetworkRiskField(RiskField):
+         L = np.asarray(lengths, dtype=np.float64)
+         return L @ self._scen[np.asarray(edge_indices, int)].astype(np.float64)
+ 
++    def unobserved_stretches(self, route, min_length_m: float = 0.0) -> List[Dict[str, float]]:
++        """Contiguous unobserved runs along a route, with each run's
++        per-metre risk interval taken from the same joint scenarios."""
++        idx = list(route.edge_indices)
++        L = list(route.edge_lengths)
++        out: List[Dict[str, float]] = []
++        pos = 0.0
++        i = 0
++        while i < len(idx):
++            if self._observed[idx[i]]:
++                pos += L[i]
++                i += 1
++                continue
++            j = i
++            while j + 1 < len(idx) and not self._observed[idx[j + 1]]:
++                j += 1
++            seg_len = float(sum(L[i:j + 1]))
++            if seg_len >= min_length_m and seg_len > 0:
++                X = self.route_samples(idx[i:j + 1], L[i:j + 1]) / seg_len
++                out.append({
++                    "start_index": i, "end_index": j,
++                    "start_m": pos, "end_m": pos + seg_len, "length_m": seg_len,
++                    "q10": float(np.quantile(X, 0.10)),
++                    "q90": float(np.quantile(X, 0.90)),
++                })
++            pos += seg_len
++            i = j + 1
++        return out
++
+     def route_risk_summary(self, route, beta: Optional[float] = None) -> Dict[str, float]:
+         beta = self.ucfg.cvar_beta if beta is None else beta
+         X = self.route_samples(route.edge_indices, route.edge_lengths)
+@@ -233,7 +479,10 @@ class NetworkRiskField(RiskField):
+         indep_sd = float(np.sqrt(np.sum((L * self._std[idx]) ** 2))) if len(idx) else 0.0
+         ages = [a for a in self._age[idx] if np.isfinite(a)] if len(idx) else []
+         cov = self._coverage[idx] if len(idx) else np.zeros(0)
++        obs = self._observed[idx] if len(idx) else np.zeros(0, bool)
+         tot = L.sum() if len(L) else 0.0
++        unobs_m = float(L[~obs].sum()) if len(L) else 0.0
++        bg_lo, bg_hi = self.background_interval()
+         return {
+             "mean": float(X.mean()),
+             "std": float(X.std(ddof=1)) if len(X) > 1 else 0.0,
+@@ -247,15 +496,27 @@ class NetworkRiskField(RiskField):
+             "weakly_observed_fraction": (
+                 float(L[cov < 0.10].sum() / tot) if tot > 0 else 0.0
+             ),
++            "unobserved_fraction": unobs_m / tot if tot > 0 else 0.0,
++            "unobserved_metres": unobs_m,
++            "unobserved_stretches": self.unobserved_stretches(route),
++            "background_q10": bg_lo,
++            "background_q90": bg_hi,
++            "valuation_time": self.valuation_time,
+         }
+ 
+     def stats(self) -> Dict[str, float]:
+         base = super().stats()
++        L = np.array([e.length_m for e in self.network.edges])
+         base.update({
+             "mean_edge_std": float(self._std.mean()) if len(self._std) else 0.0,
+             "n_scenarios": float(self.n_scenarios),
+             "distance": self.ucfg.distance,
++            "background": self.ucfg.background,
+             "kappa": self.kappa,
++            "n_observed_edges": float(self._observed.sum()),
++            "observed_length_share": (
++                float(L[self._observed].sum() / L.sum()) if L.sum() > 0 else 0.0
++            ),
+         })
+         return base
+ 
+@@ -269,6 +530,29 @@ def cvar(samples: np.ndarray, beta: float) -> float:
+     return float(x[-k:].mean())
+ 
+ 
++def field_from_posteriors(
++    network: RoadNetwork,
++    posteriors: Dict[str, CameraPosterior],
++    rcfg: Optional[RiskConfig] = None,
++    ucfg: Optional[UncertaintyConfig] = None,
++    kappa: Optional[float] = None,
++    kernel_cache: Optional[KernelCache] = None,
++    valuation_time: Optional[float] = None,
++) -> NetworkRiskField:
++    """Posteriors -> scenario field. kappa=None re-resolves it from the
++    observed cameras (the batch rule); pass a value to hold it fixed."""
++    rcfg = rcfg or RiskConfig()
++    ucfg = ucfg or UncertaintyConfig()
++    if kappa is None:
++        kappa = resolve_posterior_kappa(posteriors, rcfg)
++    return NetworkRiskField(
++        network=network,
++        camera_risks=posteriors_to_camera_risks(posteriors, kappa),
++        cfg=rcfg, posteriors=posteriors, ucfg=ucfg, kappa=kappa,
++        kernel_cache=kernel_cache, valuation_time=valuation_time,
++    )
++
++
+ def build_network_risk_field(
+     network: RoadNetwork,
+     detections: Sequence[Detection],
+@@ -276,6 +560,7 @@ def build_network_risk_field(
+     rcfg: Optional[RiskConfig] = None,
+     ucfg: Optional[UncertaintyConfig] = None,
+     now: Optional[float] = None,
++    kernel_cache: Optional[KernelCache] = None,
+ ) -> NetworkRiskField:
+     """Detections -> posteriors -> scenario field, in one call."""
+     rcfg = rcfg or RiskConfig()
+@@ -284,9 +569,5 @@ def build_network_risk_field(
+         detections, sensor, ucfg=ucfg, rcfg=rcfg, now=now,
+         known_cameras=network.cameras.keys(),
+     )
+-    kappa = resolve_posterior_kappa(post, rcfg)
+-    return NetworkRiskField(
+-        network=network,
+-        camera_risks=posteriors_to_camera_risks(post, kappa),
+-        cfg=rcfg, posteriors=post, ucfg=ucfg, kappa=kappa,
+-    )
++    return field_from_posteriors(network, post, rcfg, ucfg,
++                                 kernel_cache=kernel_cache, valuation_time=now)
+diff --git a/pedsafe/risk/posterior.py b/pedsafe/risk/posterior.py
+index 354656d..496a503 100644
+--- a/pedsafe/risk/posterior.py
++++ b/pedsafe/risk/posterior.py
+@@ -44,19 +44,23 @@ ASSUMPTIONS YOU MUST STATE IN THE PAPER
+ 
+ from __future__ import annotations
+ 
++import heapq
+ import math
+ import warnings
++from collections import deque
+ from dataclasses import dataclass, field
+ from datetime import datetime, timezone
+-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
++from typing import Deque, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+ 
+ import numpy as np
+ 
+ from ..config import RiskConfig, UncertaintyConfig
+ from ..detection.calibration import CalibrationArtifact
+-from ..taxonomy import NORMAL_CLASS, severity_of
++from ..taxonomy import NORMAL_CLASS, UCF_CRIME_CLASSES, severity_of
+ from .scoring import CameraRisk, Detection, _resolve_kappa, decay_factor, saturate
+ 
++_SECONDS_PER_DAY = 86_400.0
++
+ 
+ # ---------------------------------------------------------------------------
+ # Sensor model
+@@ -141,6 +145,25 @@ class SensorModel:
+         return self.P_true_given_pred @ self.predicted_vector(det)
+ 
+ 
++def sensor_from_config(
++    ucfg: Optional[UncertaintyConfig] = None,
++    class_names: Optional[Sequence[str]] = None,
++) -> SensorModel:
++    """The sensor model a config asks for.
++
++    With `calibration_path` set, the validation-fitted artefact. Without it,
++    an identity confusion matrix over `class_names` (default: the 8-class
++    detector's classes), i.e. the classifier's probabilities are trusted
++    as-is -- the honest fallback, stated in UncertaintyConfig.
++    """
++    ucfg = ucfg or UncertaintyConfig()
++    if ucfg.calibration_path:
++        art = CalibrationArtifact.load(ucfg.calibration_path)
++    else:
++        art = CalibrationArtifact.identity(list(class_names or UCF_CRIME_CLASSES))
++    return SensorModel.from_artifact(art, ucfg.prior_normal_share)
++
++
+ # ---------------------------------------------------------------------------
+ # Per-camera posterior
+ # ---------------------------------------------------------------------------
+@@ -303,3 +326,217 @@ def posteriors_to_camera_risks(
+             contributors=list(p.contributors),
+         )
+     return out
++
++
++# ---------------------------------------------------------------------------
++# Incremental (live) posteriors
++# ---------------------------------------------------------------------------
++
++
++@dataclass
++class _Item:
++    """One accepted clip, kept until it leaves the evidence window."""
++
++    ts: float  # clip timestamp: decides expiry and evidence age
++    t_w: float  # time its discount is measured from: min(ts, valuation time)
++    ev: np.ndarray  # reps * e_i(y), undiscounted soft true-class counts
++    reps: int
++    sev: float  # reps * (e_i . s), undiscounted, for explanations
++    crime: bool
++    det: Detection
++
++
++class _CameraState:
++    __slots__ = ("S", "items", "n_clips")
++
++    def __init__(self, n_classes: int):
++        self.S = np.zeros(n_classes)  # sum_i w_i(t_v) * ev_i over items
++        self.items: Deque[_Item] = deque()  # sorted by ts
++        self.n_clips = 0
++
++
++class IncrementalPosteriors:
++    """Per-camera Dirichlet posteriors under appends and expiry (Problem A).
++
++    Same model as `compute_camera_posteriors`, maintained as a running sum so
++    a new clip or an expired clip touches ONE camera:
++
++        alpha_c(y) = alpha0(y) + S_c(y),   S_c = sum_i w_i * reps_i * e_i(y)
++        w_i = 0.5 ** ((t_v - min(ts_i, t_v)) / h)
++
++    t_v is the VALUATION TIME shared by every camera. Anchoring all weights
++    at t_v keeps every exponent <= 0 (no overflow, no rebasing) and makes an
++    append or an expiry a single vector add/subtract:
++
++        add(det)      O(n_classes + log N)   (O(n_c) if it arrives out of order)
++        expire(now)   O(n_classes + log N) per expired clip
++        revalue(t)    O(N) -- exact resync of every camera at a new t_v
++
++    Evidence membership is decided at the CURRENT time (a clip leaves when it
++    is older than `window_s`); discount weights are valued at t_v. A clip
++    newer than t_v counts at full weight until the next revaluation. Between
++    revaluations, therefore, cameras without new clips keep their t_v
++    discount: the caller (LiveEngine) revalues when `drift(now)` exceeds
++    `UncertaintyConfig.revalue_drift_tol`. Immediately after `revalue(t)` the
++    state equals `compute_camera_posteriors(items, now=t)` up to float
++    rounding (tested).
++
++    When a camera's last clip expires its sum is reset to exactly zero, so
++    its posterior is exactly alpha0 again -- not a value that drifted near it
++    through repeated add/subtract.
++
++    Not thread-safe on its own; LiveEngine serialises access under its lock.
++    """
++
++    def __init__(
++        self,
++        sensor: SensorModel,
++        ucfg: Optional[UncertaintyConfig] = None,
++        rcfg: Optional[RiskConfig] = None,
++        window_s: Optional[float] = None,
++        known_cameras: Iterable[str] = (),
++        valuation_time: Optional[float] = None,
++    ):
++        self.sensor = sensor
++        self.ucfg = ucfg or UncertaintyConfig()
++        self.rcfg = rcfg or RiskConfig()
++        self.window_s = (float(window_s) if window_s is not None
++                         else self.rcfg.max_age_days * _SECONDS_PER_DAY)
++        self.h_s = self.ucfg.count_half_life_days * _SECONDS_PER_DAY
++        self.alpha0 = self.ucfg.prior_strength * sensor.prior
++        self.t_v: Optional[float] = valuation_time
++        self._n = len(sensor.class_names)
++        self._cams: Dict[str, _CameraState] = {}
++        self._heap: List[Tuple[float, int, str]] = []  # (ts, seq, camera)
++        self._seq = 0
++        self.n_skipped = 0
++        for cid in known_cameras:
++            self._state(cid)
++
++    # -- helpers -------------------------------------------------------------
++
++    def _state(self, cid: str) -> _CameraState:
++        st = self._cams.get(cid)
++        if st is None:
++            st = self._cams[cid] = _CameraState(self._n)
++        return st
++
++    def _w(self, t_w: float) -> float:
++        if self.h_s <= 0 or self.t_v is None:
++            return 1.0
++        return 0.5 ** (max(0.0, self.t_v - t_w) / self.h_s)
++
++    @property
++    def cameras(self) -> List[str]:
++        return list(self._cams)
++
++    @property
++    def n_items(self) -> int:
++        return len(self._heap)
++
++    def n_clips(self, cid: str) -> int:
++        st = self._cams.get(cid)
++        return st.n_clips if st else 0
++
++    # -- updates -------------------------------------------------------------
++
++    def add(self, det: Detection, now: float) -> Optional[str]:
++        """Add one clip. Returns its camera id (now dirty), or None if the
++        clip was rejected: already outside the window, or a class the sensor
++        model does not know (counted in `n_skipped`, like the batch path)."""
++        if self.t_v is None:
++            self.t_v = float(now)
++        ts = float(det.timestamp)
++        if ts < now - self.window_s:
++            return None
++        try:
++            e = self.sensor.true_class_evidence(det)
++        except ValueError:
++            self.n_skipped += 1
++            return None
++        reps = max(1, int(det.count))
++        ev = reps * e
++        t_w = min(ts, self.t_v)
++        it = _Item(ts=ts, t_w=t_w, ev=ev, reps=reps,
++                   sev=float(ev @ self.sensor.severity),
++                   crime=det.is_crime, det=det)
++        st = self._state(det.camera_id)
++        st.S += self._w(t_w) * ev
++        st.n_clips += reps
++        if not st.items or ts >= st.items[-1].ts:
++            st.items.append(it)
++        else:  # late arrival: walk back from the newest end
++            i = len(st.items) - 1
++            while i >= 0 and st.items[i].ts > ts:
++                i -= 1
++            st.items.insert(i + 1, it)
++        heapq.heappush(self._heap, (ts, self._seq, det.camera_id))
++        self._seq += 1
++        return det.camera_id
++
++    def expire(self, now: float) -> Set[str]:
++        """Drop every clip older than the window. Returns dirty cameras."""
++        cutoff = now - self.window_s
++        dirty: Set[str] = set()
++        while self._heap and self._heap[0][0] < cutoff:
++            _, _, cid = heapq.heappop(self._heap)
++            st = self._cams[cid]
++            # The camera's oldest clip is <= the popped timestamp, so it is
++            # also outside the window; one heap entry per clip keeps counts
++            # consistent.
++            it = st.items.popleft()
++            st.n_clips -= it.reps
++            if st.items:
++                st.S -= self._w(it.t_w) * it.ev
++                np.maximum(st.S, 0.0, out=st.S)  # rounding only
++            else:
++                st.S[:] = 0.0  # exact reversion to alpha0
++                st.n_clips = 0
++            dirty.add(cid)
++        return dirty
++
++    def drift(self, now: float) -> float:
++        """Share by which counts valued at t_v would shrink if revalued now."""
++        if self.t_v is None or self.h_s <= 0:
++            return 0.0
++        return 1.0 - 0.5 ** (max(0.0, now - self.t_v) / self.h_s)
++
++    def revalue(self, t_v: float) -> None:
++        """Move the valuation time and resync every camera exactly."""
++        self.t_v = float(t_v)
++        for st in self._cams.values():
++            st.S = np.zeros(self._n)
++            for it in st.items:
++                it.t_w = min(it.ts, self.t_v)
++                st.S += self._w(it.t_w) * it.ev
++
++    # -- reads ---------------------------------------------------------------
++
++    def posterior(self, cid: str) -> CameraPosterior:
++        st = self._state(cid)
++        newest = None
++        if st.items and self.t_v is not None:
++            newest = max(0.0, (self.t_v - st.items[-1].ts) / _SECONDS_PER_DAY)
++        contrib: List[Tuple[Detection, float]] = []
++        for it in st.items:
++            if it.crime:
++                w = self._w(it.t_w) * it.sev
++                if w > 0:
++                    contrib.append((it.det, w))
++        return CameraPosterior(
++            camera_id=cid, class_names=self.sensor.class_names,
++            alpha=self.alpha0 + st.S, alpha0=self.alpha0,
++            severity=self.sensor.severity, n_clips=st.n_clips,
++            newest_age_days=newest, contributors=contrib,
++        )
++
++    def newest_timestamp(self, cid: str) -> Optional[float]:
++        st = self._cams.get(cid)
++        return st.items[-1].ts if st and st.items else None
++
++    def snapshot(self) -> Dict[str, CameraPosterior]:
++        return {cid: self.posterior(cid) for cid in self._cams}
++
++    def detections(self) -> List[Detection]:
++        """Every clip currently in the window (for batch cross-checks)."""
++        return [it.det for st in self._cams.values() for it in st.items]
+diff --git a/pedsafe/risk/scoring.py b/pedsafe/risk/scoring.py
+index 0342e59..e9451ce 100644
+--- a/pedsafe/risk/scoring.py
++++ b/pedsafe/risk/scoring.py
+@@ -607,3 +607,50 @@ def build_risk_field(
+         detections, cfg=cfg, now=now, known_cameras=network.cameras.keys()
+     )
+     return RiskField(network=network, camera_risks=camera_risks, cfg=cfg)
++
++
++# ---------------------------------------------------------------------------
++# Uncertainty-aware path, re-exported here for one import location
++# ---------------------------------------------------------------------------
++# The implementations live in risk/posterior.py and risk/network_field.py,
++# which import from this module; importing them eagerly here would be
++# circular. PEP 562 lazy attributes give `from pedsafe.risk.scoring import
++# NetworkRiskField` without the cycle. The legacy path above is unchanged.
++
++_LAZY_EXPORTS = {
++    "SensorModel": "posterior",
++    "CameraPosterior": "posterior",
++    "IncrementalPosteriors": "posterior",
++    "compute_camera_posteriors": "posterior",
++    "sensor_from_config": "posterior",
++    "NetworkRiskField": "network_field",
++    "KernelCache": "network_field",
++    "build_network_risk_field": "network_field",
++    "field_from_posteriors": "network_field",
++}
++
++
++def __getattr__(name: str):
++    mod = _LAZY_EXPORTS.get(name)
++    if mod is None:
++        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
++    import importlib
++
++    return getattr(importlib.import_module(f"{__package__}.{mod}"), name)
++
++
++def build_field_for_config(network: RoadNetwork, detections: Sequence[Detection],
++                           config, now: Optional[float] = None):
++    """The risk field `config.uncertainty.engine` selects.
++
++    "legacy" (default) -> RiskField (unchanged baseline).
++    "network"          -> NetworkRiskField over Dirichlet posteriors.
++    """
++    ucfg = getattr(config, "uncertainty", None)
++    if ucfg is None or ucfg.engine == "legacy":
++        return build_risk_field(network, detections, config.risk, now=now)
++    from .network_field import build_network_risk_field
++    from .posterior import sensor_from_config
++
++    return build_network_risk_field(network, detections, sensor_from_config(ucfg),
++                                    rcfg=config.risk, ucfg=ucfg, now=now)
+diff --git a/pedsafe/routing/explain.py b/pedsafe/routing/explain.py
+index 1fc34f3..fd1e0aa 100644
+--- a/pedsafe/routing/explain.py
++++ b/pedsafe/routing/explain.py
+@@ -121,9 +121,17 @@ class RouteExplanation:
+     alternatives: List[Route] = field(default_factory=list)
+     #: Scenario-based risk summaries (gap N2/N4), only with a NetworkRiskField.
+     uncertainty: Optional[Dict[str, dict]] = None
++    #: Contiguous unobserved runs of the recommended route (NetworkRiskField
++    #: only): start_m, end_m, length_m, q10, q90 (per-metre risk interval).
++    unobserved_stretches: List[dict] = field(default_factory=list)
++    shortest_unobserved_fraction: float = 0.0
++    #: Live-map freshness (LiveEngine.field_status), when serving live.
++    field_status: Optional[dict] = None
+ 
+     def to_dict(self) -> dict:
+         extra = {"uncertainty": self.uncertainty} if self.uncertainty else {}
++        if self.field_status is not None:
++            extra["field_status"] = self.field_status
+         return {
+             **extra,
+             "verdict": self.verdict,
+@@ -150,6 +158,7 @@ class RouteExplanation:
+             ],
+             "unobserved_metres": round(self.unobserved_length_m, 1),
+             "unobserved_fraction": round(self.unobserved_fraction, 4),
++            "unobserved_stretches": self.unobserved_stretches,
+             "n_alternatives": len(self.alternatives),
+         }
+ 
+@@ -170,8 +179,13 @@ def explain(
+     coverage_threshold: float = 0.10,
+     risky_threshold: float = 0.40,
+     max_hotspots: int = 4,
++    field_status: Optional[dict] = None,
+ ) -> RouteExplanation:
+-    """Build the structured and narrative explanation for a recommendation."""
++    """Build the structured and narrative explanation for a recommendation.
++
++    `field_status` (LiveEngine.field_status) adds the map's as-of time and,
++    when live updates are failing, a STALE warning to the narrative.
++    """
+     now = now if now is not None else datetime.now(timezone.utc).timestamp()
+     cmp_ = RouteComparison(shortest=shortest, candidate=recommended)
+ 
+@@ -182,10 +196,25 @@ def explain(
+     unobs_len, unobs_frac = _unobserved_exposure(
+         network, risk_field, recommended, coverage_threshold
+     )
++    _, sho_unobs_frac = _unobserved_exposure(
++        network, risk_field, shortest, coverage_threshold
++    )
++    stretches: List[dict] = []
++    if hasattr(risk_field, "unobserved_stretches"):
++        stretches = risk_field.unobserved_stretches(recommended)
+     verdict = _verdict(cmp_)
++    honesty = _Honesty(
++        network_field=hasattr(risk_field, "edge_observed"),
++        unknown_share=_unknown_share(risk_field),
++        prior=getattr(getattr(risk_field, "cfg", None), "unobserved_prior", None),
++        background=(risk_field.background_interval()
++                    if hasattr(risk_field, "background_interval") else None),
++        rec_unobs=unobs_frac, sho_unobs=sho_unobs_frac,
++        stretches=stretches, field_status=field_status,
++    )
+     narrative = _narrate(
+         network, recommended, shortest, cmp_, avoided, remaining,
+-        unobs_len, unobs_frac, verdict, now, speed_mps,
++        unobs_len, unobs_frac, verdict, now, speed_mps, honesty,
+     )
+     uncertainty = None
+     if hasattr(risk_field, "route_risk_summary"):
+@@ -207,6 +236,9 @@ def explain(
+         narrative=narrative,
+         alternatives=list(alternatives or []),
+         uncertainty=uncertainty,
++        unobserved_stretches=stretches,
++        shortest_unobserved_fraction=sho_unobs_frac,
++        field_status=field_status,
+     )
+ 
+ 
+@@ -290,10 +322,21 @@ def _remaining_risky_segments(
+ def _unobserved_exposure(
+     network: RoadNetwork, risk_field: RiskField, route: Route, threshold: float
+ ) -> Tuple[float, float]:
+-    """Metres of the route that no camera meaningfully observes."""
++    """Metres of the route that no camera meaningfully observes.
++
++    With a NetworkRiskField this is its per-edge `observed` flag: coverage by
++    cameras that HAVE in-window evidence. The legacy RiskField's
++    `coverage_at` counts every installed camera, even one that has never
++    produced a clip; that baseline behaviour is left unchanged.
++    """
+     total = route.length_m
+     unobs = 0.0
++    edge_observed = getattr(risk_field, "edge_observed", None)
+     for idx, L in zip(route.edge_indices, route.edge_lengths):
++        if edge_observed is not None:
++            if not edge_observed(idx):
++                unobs += L
++            continue
+         edge = network.edges[idx]
+         mx, my = network.edge_midpoint(edge)
+         if risk_field.coverage_at(mx, my) < threshold:
+@@ -301,6 +344,36 @@ def _unobserved_exposure(
+     return unobs, (unobs / total if total > 0 else 0.0)
+ 
+ 
++@dataclass
++class _Honesty:
++    """What the narrative must say about unknowns and map freshness."""
++
++    network_field: bool
++    unknown_share: float
++    prior: Optional[float]
++    background: Optional[Tuple[float, float]]
++    rec_unobs: float
++    sho_unobs: float
++    stretches: List[dict]
++    field_status: Optional[dict]
++
++    def unknown(self, share: float) -> bool:
++        return share >= self.unknown_share
++
++
++def _unknown_share(risk_field) -> float:
++    ucfg = getattr(risk_field, "ucfg", None)
++    if ucfg is not None:
++        return float(ucfg.unknown_route_share)
++    from ..config import UncertaintyConfig
++
++    return UncertaintyConfig().unknown_route_share
++
++
++def _band_or_unknown(risk: float, unobs_share: float, h: "_Honesty") -> str:
++    return "UNKNOWN — mostly no camera coverage" if h.unknown(unobs_share) else risk_band(risk)
++
++
+ def _verdict(cmp_: RouteComparison) -> str:
+     """One-line judgement of whether the detour is worth taking.
+ 
+@@ -345,8 +418,10 @@ def _narrate(
+     verdict: str,
+     now: float,
+     speed_mps: float,
++    honesty: Optional[_Honesty] = None,
+ ) -> str:
+     """Assemble the human-readable explanation."""
++    hon = honesty or _Honesty(False, 0.5, None, None, unobs_frac, 0.0, [], None)
+     L = recommended.length_m
+     lines: List[str] = []
+ 
+@@ -359,9 +434,9 @@ def _narrate(
+             f"The direct route from {recommended.source} to {recommended.target} "
+             f"is {_dist(L)} ({_dur(recommended.eta_seconds(speed_mps))}), with an "
+             f"average risk of {recommended.mean_risk:.2f} "
+-            f"({risk_band(recommended.mean_risk)}). No alternative path through "
+-            f"the network reduces that risk, so the shortest route is also the "
+-            f"recommendation."
++            f"({_band_or_unknown(recommended.mean_risk, hon.rec_unobs, hon)}). No "
++            f"alternative path through the network reduces that risk, so the "
++            f"shortest route is also the recommendation."
+         )
+     else:
+         lines.append(
+@@ -385,6 +460,16 @@ def _narrate(
+             f"to {recommended.max_edge_risk:.2f} "
+             f"({risk_band(recommended.max_edge_risk)})."
+         )
++        mostly = [name for name, share in (("the recommended route", hon.rec_unobs),
++                                           ("the shortest route", hon.sho_unobs))
++                  if hon.unknown(share)]
++        if mostly:
++            lines.append(
++                f"Caution: {' and '.join(mostly)} {'is' if len(mostly) == 1 else 'are'} "
++                f"mostly without camera coverage, so those averages are mostly "
++                f"the background prior's expected value, not a measurement — "
++                f"the risk there is UNKNOWN."
++            )
+         eff = cmp_.efficiency
+         if eff != float("inf") and cmp_.distance_overhead_pct > 0.5:
+             lines.append(
+@@ -414,21 +499,80 @@ def _narrate(
+             f"{remaining[0][1]:.2f}). This is the safest available path, not a "
+             f"safe one in absolute terms."
+         )
+-    if unobs_frac > 0.05:
+-        caveats.append(
+-            f"{unobs_frac:.0%} of this route ({_dist(unobs_len)}) is not covered "
+-            f"by any camera. Those segments are scored with the unobserved-area "
+-            f"prior, not with evidence — treat them as unknown rather than safe."
+-        )
+-    if caveats:
++    caveats.append(_unobserved_share_sentence(unobs_len, unobs_frac, hon))
++    fs = hon.field_status
++    if fs and fs.get("stale"):
++        caveats.insert(0, (
++            f"Risk map is STALE: last updated at "
++            f"{_iso_short(fs.get('as_of_iso'))}"
++            + (f" ({_dur(fs['age_s'])} ago)" if fs.get("age_s") is not None else "")
++            + f" — {'; '.join(fs.get('reasons') or ['live updates failed'])}. "
++            f"This route was computed on that last consistent map."
++        ))
++    lines.append("")
++    lines.append("Worth knowing:")
++    for c in caveats:
++        lines.append(f"  • {c}")
++    lines.extend(_stretch_lines(hon))
++    if fs and not fs.get("stale") and fs.get("as_of_iso"):
+         lines.append("")
+-        lines.append("Worth knowing:")
+-        for c in caveats:
+-            lines.append(f"  • {c}")
++        lines.append(
++            f"Map: live ({fs.get('engine', 'legacy')} engine), last updated "
++            f"{_iso_short(fs['as_of_iso'])}, version {fs.get('version')}."
++        )
+ 
+     return "\n".join(lines)
+ 
+ 
++def _unobserved_share_sentence(unobs_len: float, unobs_frac: float, h: _Honesty) -> str:
++    """Always present, including 0%: the route report must state it."""
++    if unobs_frac <= 0.0:
++        return ("Unobserved share: 0% — every stretch of this route is "
++                "within camera coverage.")
++    head = (f"Unobserved share: {unobs_frac:.0%} of this route "
++            f"({_dist(unobs_len)}) has no camera coverage.")
++    if h.network_field:
++        rng = (f" (background interval {h.background[0]:.2f}–{h.background[1]:.2f})"
++               if h.background else "")
++        return head + (f" Risk there is UNKNOWN, shown as a wide interval{rng} — "
++                       f"not a measured value.")
++    prior = f" ({h.prior:.2f})" if h.prior is not None else ""
++    return head + (f" Those stretches are scored with a fixed placeholder "
++                   f"prior{prior}, not with evidence — treat them as unknown "
++                   f"rather than safe.")
++
++
++def _stretch_lines(h: _Honesty, min_len: float = 50.0, max_items: int = 6) -> List[str]:
++    """One line per unobserved stretch worth naming (network field only)."""
++    if not h.stretches:
++        return []
++    named = [s for s in h.stretches if s["length_m"] >= min_len]
++    rest = [s for s in h.stretches if s["length_m"] < min_len]
++    out = ["", "Where the route has no camera coverage:"]
++    for s in named[:max_items]:
++        out.append(
++            f"  – {_dist(s['start_m'])}–{_dist(s['end_m'])} along the route "
++            f"({_dist(s['length_m'])}): no camera coverage — risk is UNKNOWN, "
++            f"shown as wide interval {s['q10']:.2f}–{s['q90']:.2f}."
++        )
++    hidden = named[max_items:] + rest
++    if hidden:
++        out.append(f"  – plus {len(hidden)} shorter or further unobserved "
++                   f"stretch{'es' if len(hidden) != 1 else ''} totalling "
++                   f"{_dist(sum(s['length_m'] for s in hidden))}.")
++    return out
++
++
++def _iso_short(iso: Optional[str]) -> str:
++    if not iso:
++        return "an unknown time"
++    try:
++        dt = datetime.fromisoformat(iso)
++    except ValueError:
++        return iso
++    return dt.strftime("%Y-%m-%d %H:%M:%S UTC")
++
++
+ def _narrate_uncertainty(u: Dict[str, dict], recommended: Route) -> str:
+     """Gap N2/N3/N4: say how sure we are, how fresh the evidence is, and
+     how much of the route rests on the unobserved-area prior."""
+@@ -457,12 +601,7 @@ def _narrate_uncertainty(u: Dict[str, dict], recommended: Route) -> str:
+             f"{_ago(age)}, the oldest from {_ago(old)}. Older evidence is "
+             f"treated as less certain, not as safer."
+         )
+-    wf = rec.get("weakly_observed_fraction", 0.0)
+-    if wf > 0.05:
+-        lines.append(
+-            f"  • {wf:.0%} of the route is weakly observed; its risk comes from "
+-            f"a wide background prior, so treat it as unknown."
+-        )
++    # The unobserved share is stated once, under "Worth knowing".
+     return "\n".join(lines)
+ 
+ 
+diff --git a/pedsafe/routing/recommender.py b/pedsafe/routing/recommender.py
+index 16256a1..6c10088 100644
+--- a/pedsafe/routing/recommender.py
++++ b/pedsafe/routing/recommender.py
+@@ -108,6 +108,7 @@ def recommend(
+     strategy: str = "knee",
+     max_detour_pct: float = 30.0,
+     now: Optional[float] = None,
++    field_status: Optional[dict] = None,
+ ) -> Recommendation:
+     """Produce the recommended route, its alternatives, and the explanation.
+ 
+@@ -178,6 +179,7 @@ def recommend(
+         alternatives=[r for r in frontier if r.signature != chosen.signature],
+         now=now,
+         speed_mps=cfg.walking_speed_mps,
++        field_status=field_status,
+     )
+     return Recommendation(explanation=exp, frontier=frontier, strategy=strategy)
+ 
+diff --git a/scripts/serve.py b/scripts/serve.py
+index a02b0a2..1707b21 100644
+--- a/scripts/serve.py
++++ b/scripts/serve.py
+@@ -36,6 +36,15 @@ def main() -> int:
+     ap.add_argument("--host", default="127.0.0.1")
+     ap.add_argument("--port", type=int, default=8000)
+     ap.add_argument("--reload", action="store_true")
++    ap.add_argument("--engine", choices=("legacy", "network"), default=None,
++                    help="risk engine: legacy (baseline) or network (Dirichlet "
++                         "posteriors + NetworkRiskField, incremental live "
++                         "updates, 'no data' map layer). Default: the city "
++                         "bundle's config (uncertainty.engine, normally legacy)")
++    ap.add_argument("--background", choices=("uniform", "coverage_weighted"),
++                    default=None,
++                    help="network engine: how the unobserved background enters "
++                         "observed edges (see README 'Switching')")
+     live = ap.add_argument_group("live mode")
+     live.add_argument("--live", action="store_true",
+                       help="SIMULATED LIVE: replay the city's recorded model "
+@@ -72,6 +81,17 @@ def main() -> int:
+     from pedsafe.api.server import load_city
+ 
+     city = load_city(city_path)
++    if args.engine or args.background:
++        from dataclasses import replace
++
++        u = city.config.uncertainty
++        city.config.uncertainty = replace(
++            u, engine=args.engine or u.engine, background=args.background or u.background)
++        city.rebuild_risk()
++        city.risk.all_edge_risks()
++    print(f"  Risk engine: {city.config.uncertainty.engine}"
++          + (f" (background: {city.config.uncertainty.background})"
++             if city.config.uncertainty.engine == "network" else ""))
+ 
+     if args.live or args.stream:
+         from pedsafe.api.server import enable_live
+diff --git a/tests/test_live_incremental.py b/tests/test_live_incremental.py
+new file mode 100644
+index 0000000..7a849ae
+--- /dev/null
++++ b/tests/test_live_incremental.py
+@@ -0,0 +1,583 @@
++"""Tests for incremental live updates (Problem A) and honest unknowns (Problem B).
++
++Required by the brief:
++  (a) a new detection at camera C raises mu and shrinks sigma on C's edges only
++  (b) after all evidence at C expires, its edges revert to the unobserved state
++  (c) unobserved edges share one u_s per scenario (correlation test)
++  (d) the route narrative contains the unobserved-share sentence
++plus the fallback/staleness path, the /api/live/clip hook, the incremental vs
++batch equivalences, and the spec-1 gap (subdivision invariance of the
++risk-averse cost).
++
++On (a): "raises mu and shrinks sigma" is NOT true of every new detection. It
++holds when the new evidence agrees with what the camera already shows. A
++first detection at a fresh camera, or a surprising one, legitimately WIDENS
++the posterior; a Shoplifting clip at a Robbery-heavy camera LOWERS mu. Both
++counterexamples are pinned below so nobody "fixes" correct behaviour.
++"""
++
++from __future__ import annotations
++
++from dataclasses import replace
++from pathlib import Path
++
++import numpy as np
++import pytest
++
++from pedsafe.config import Config, RiskConfig, UncertaintyConfig
++from pedsafe.detection.infer import detection_from_probs
++from pedsafe.geo.city import City
++from pedsafe.live import LiveEngine, QueueSource, ReplaySource, Source
++from pedsafe.network.graph import Camera, Node, RoadNetwork, build_virtual_network
++from pedsafe.risk.network_field import (
++    KernelCache, NetworkRiskField, field_from_posteriors,
++)
++from pedsafe.risk.posterior import (
++    IncrementalPosteriors, compute_camera_posteriors, sensor_from_config,
++)
++from pedsafe.risk.scoring import Detection, build_risk_field
++from pedsafe.risk.simulate import simulate_detections
++from pedsafe.routing.dijkstra import dijkstra, edge_cost, lambda_from_alpha
++from pedsafe.routing.explain import explain
++from pedsafe.taxonomy import UCF_CRIME_CLASSES
++
++NOW = 1_750_000_000.0
++DAY = 86_400.0
++SENSOR = sensor_from_config(UncertaintyConfig())
++
++
++class FakeClock:
++    def __init__(self, t=1000.0):
++        self.t = t
++
++    def __call__(self):
++        return self.t
++
++
++def rob(cam, t, n=1):
++    return [Detection(cam, t, "Robbery", 0.95, probs={"Robbery": 0.95, "Normal": 0.05})
++            for _ in range(n)]
++
++
++def quiet(cam, t, n=1):
++    return [Detection(cam, t, "Normal", 1.0, probs={"Normal": 0.97, "Robbery": 0.03})
++            for _ in range(n)]
++
++
++def line_net(n=30, spacing=100.0):
++    """A straight street; camera C at x=300 m and D at x=2500 m. Their 500 m
++    kernel footprints cannot overlap, so "C's edges only" is checkable."""
++    net = RoadNetwork()
++    for i in range(n):
++        net.add_node(Node(f"n{i}", x=i * spacing, y=0.0))
++    for i in range(n - 1):
++        net.add_edge(f"n{i}", f"n{i+1}")
++    net.add_camera(Camera("C", 300.0, 0.0, "C", node_id="n3"))
++    net.add_camera(Camera("D", 2500.0, 0.0, "D", node_id="n25"))
++    return net
++
++
++def store_and_field(net, ucfg, dets, kappa=0.5, t=NOW):
++    st = IncrementalPosteriors(SENSOR, ucfg, RiskConfig(), known_cameras=net.cameras,
++                               valuation_time=t)
++    for d in dets:
++        st.add(d, t)
++    f = field_from_posteriors(net, st.snapshot(), RiskConfig(), ucfg, kappa=kappa,
++                              valuation_time=t)
++    return st, f
++
++
++# -- 1. incremental posterior store --------------------------------------------
++
++def test_store_matches_batch_posterior_including_legacy_rows():
++    """After revaluation the running sums equal compute_camera_posteriors,
++    with probs-less legacy rows, multi-count rows, late arrivals and expiry."""
++    rng = np.random.default_rng(1)
++    cls = list(UCF_CRIME_CLASSES)
++    ucfg = UncertaintyConfig(count_half_life_days=0.5)
++    store = IncrementalPosteriors(SENSOR, ucfg, RiskConfig(), window_s=DAY)
++    worst = 0.0
++    for j in range(400):
++        now = j * 600.0
++        cam = f"c{rng.integers(0, 5)}"
++        t = now + rng.normal(0, 900)  # jitter: out-of-order arrivals
++        if rng.random() < 0.5:
++            p = rng.dirichlet(np.ones(len(cls)))
++            d = Detection(cam, t, cls[int(p.argmax())], float(p.max()),
++                          probs=dict(zip(cls, p)), count=int(rng.integers(1, 3)))
++        else:  # legacy: no probability vector
++            d = Detection(cam, t, str(rng.choice(cls)), float(rng.uniform(.5, 1)))
++        store.add(d, now)
++        store.expire(now)
++        if j % 50 == 49:
++            store.revalue(now)
++            batch = compute_camera_posteriors(store.detections(), SENSOR, ucfg=ucfg,
++                                              rcfg=RiskConfig(max_age_days=1e9), now=now)
++            snap = store.snapshot()
++            for cid, p in batch.items():
++                worst = max(worst, float(np.abs(p.alpha - snap[cid].alpha).max()))
++                assert p.n_clips == snap[cid].n_clips
++                assert p.newest_age_days == pytest.approx(snap[cid].newest_age_days)
++    assert worst < 1e-10
++
++
++def test_add_and_expire_touch_only_the_affected_camera():
++    st = IncrementalPosteriors(SENSOR, UncertaintyConfig(), RiskConfig(),
++                               window_s=3600.0, known_cameras=["A", "B"], valuation_time=0.0)
++    st.add(rob("B", 0.0)[0], 0.0)
++    before_b = st.posterior("B").alpha.copy()
++    assert st.add(rob("A", 10.0)[0], 10.0) == "A"
++    assert np.array_equal(st.posterior("B").alpha, before_b)
++    st.add(rob("A", 4000.0)[0], 4000.0)
++    assert st.expire(4000.0) == {"A", "B"}  # both had a clip older than 1 h
++
++
++def test_full_expiry_reverts_exactly_to_alpha0():
++    st = IncrementalPosteriors(SENSOR, UncertaintyConfig(), RiskConfig(),
++                               window_s=3600.0, valuation_time=0.0)
++    for i in range(50):
++        st.add(rob("A", float(i))[0], float(i))
++        st.add(quiet("A", float(i))[0], float(i))
++    assert st.posterior("A").is_observed
++    st.expire(10_000.0)
++    p = st.posterior("A")
++    assert np.array_equal(p.alpha, st.alpha0)  # exact, not "close"
++    assert p.n_clips == 0 and not p.is_observed and p.newest_age_days is None
++
++
++def test_rejects_unknown_classes_and_already_expired_clips():
++    st = IncrementalPosteriors(SENSOR, UncertaintyConfig(), RiskConfig(),
++                               window_s=60.0, valuation_time=0.0)
++    assert st.add(Detection("A", 0.0, "Arson", 0.9), 0.0) is None
++    assert st.n_skipped == 1
++    assert st.add(rob("A", 0.0)[0], 1000.0) is None  # older than the window
++
++
++# -- 2. incremental field -------------------------------------------------------
++
++@pytest.mark.parametrize("background", ["uniform", "coverage_weighted"])
++def test_a_new_detection_raises_mu_shrinks_sigma_on_C_edges_only(background):
++    """Regime where the claim is true: C already shows a robbery-heavy mix and
++    the new clips agree with it. Every OBSERVED footprint edge of C gets a
++    higher mean and a lower std; every edge outside C's footprint is
++    bit-for-bit unchanged (D's draws are not resampled)."""
++    net = line_net()
++    ucfg = UncertaintyConfig(n_scenarios=2000, background=background)
++    dets = rob("C", NOW, 14) + quiet("C", NOW, 6) + quiet("D", NOW, 10) + rob("D", NOW, 3)
++    st, f0 = store_and_field(net, ucfg, dets)
++    p0 = st.posterior("C")
++    for d in rob("C", NOW, 10):
++        st.add(d, NOW)
++    p1 = st.posterior("C")
++    assert p1.mu > p0.mu and p1.var < p0.var  # closed form, camera level
++
++    f1, stats = f0.with_camera_updates({"C": p1}, NOW)
++    fp = f0.footprint("C")
++    obs = fp[f0._observed[fp]]
++    assert len(obs) >= 4
++    assert np.all(f1._mean[obs] > f0._mean[obs])
++    assert np.all(f1._std[obs] < f0._std[obs])
++    outside = np.setdiff1d(np.arange(len(net.edges)), fp)
++    assert np.array_equal(f0._scen[outside], f1._scen[outside])
++    assert np.array_equal(f0._std[outside], f1._std[outside])
++    assert stats["edges_updated"] == len(fp)
++
++
++def test_counterexamples_new_evidence_can_widen_or_lower():
++    """Correct Bayesian behaviour the (a) wording does not cover."""
++    st = IncrementalPosteriors(SENSOR, UncertaintyConfig(), RiskConfig(),
++                               known_cameras=["X", "Y"], valuation_time=NOW)
++    a = st.posterior("X")
++    st.add(rob("X", NOW)[0], NOW)
++    b = st.posterior("X")
++    assert b.var > a.var  # first detection at a fresh camera widens it
++    for d in rob("Y", NOW, 20):
++        st.add(d, NOW)
++    c = st.posterior("Y")
++    st.add(Detection("Y", NOW, "Shoplifting", 0.95,
++                     probs={"Shoplifting": 0.95, "Normal": 0.05}), NOW)
++    assert st.posterior("Y").mu < c.mu  # a milder crime lowers the mean rate
++
++
++def test_b_after_all_evidence_at_C_expires_its_edges_are_unobserved_again():
++    net = line_net()
++    ucfg = UncertaintyConfig(n_scenarios=300)
++    st = IncrementalPosteriors(SENSOR, ucfg, RiskConfig(), window_s=3600.0,
++                               known_cameras=net.cameras, valuation_time=NOW)
++    for d in rob("C", NOW, 5) + quiet("C", NOW, 5) + quiet("D", NOW + 3000, 8):
++        st.add(d, NOW)
++    f = field_from_posteriors(net, st.snapshot(), RiskConfig(), ucfg, kappa=0.5)
++    fp = f.footprint("C")
++    assert f._observed[fp].any()
++
++    dirty = st.expire(NOW + 3700.0)  # C's clips leave the window; D's stay
++    assert dirty == {"C"}
++    pc = st.posterior("C")
++    assert np.array_equal(pc.alpha, st.alpha0) and not pc.is_observed
++    f2, _ = f.with_camera_updates({"C": pc}, NOW + 3700.0)
++
++    u = f2._u.astype(np.float32)
++    for e in fp.tolist():
++        assert not f2.edge_observed(e)
++        assert f2.edge_evidence_age(e) is None
++        assert f2.edge_coverage(e) == 0.0
++        assert np.array_equal(f2._scen[e], u)  # exactly the shared background
++    # ...and identical to a field that never saw C's evidence at all.
++    fresh = field_from_posteriors(net, st.snapshot(), RiskConfig(), ucfg, kappa=0.5)
++    assert np.allclose(fresh._scen, f2._scen, atol=1e-7)
++    assert np.array_equal(fresh._observed, f2._observed)
++
++
++def test_incremental_field_equals_a_fresh_build_after_many_updates():
++    net = build_virtual_network()
++    ucfg = UncertaintyConfig(n_scenarios=120)
++    cams = sorted(net.cameras)
++    rng = np.random.default_rng(3)
++    st = IncrementalPosteriors(SENSOR, ucfg, RiskConfig(), window_s=6 * 3600.0,
++                               known_cameras=cams, valuation_time=NOW)
++    f = field_from_posteriors(net, st.snapshot(), RiskConfig(), ucfg, kappa=0.3)
++    for k in range(40):
++        t = NOW + k * 900.0
++        cam = cams[int(rng.integers(0, len(cams)))]
++        dirty = {st.add((rob if rng.random() < .4 else quiet)(cam, t)[0], t)}
++        dirty |= st.expire(t)
++        f, _ = f.with_camera_updates({c: st.posterior(c) for c in dirty if c})
++    fresh = field_from_posteriors(net, st.snapshot(), RiskConfig(), ucfg, kappa=0.3)
++    assert np.allclose(fresh._scen, f._scen, atol=1e-6)
++    assert np.allclose(fresh._mean, f._mean, atol=1e-7)
++    assert np.array_equal(fresh._observed, f._observed)
++
++
++def test_superseded_snapshot_refuses_updates_but_stays_readable():
++    net = line_net()
++    ucfg = UncertaintyConfig(n_scenarios=50)
++    st, f0 = store_and_field(net, ucfg, rob("C", NOW, 3))
++    mean0 = f0._mean.copy()
++    f1, _ = f0.with_camera_updates({"C": st.posterior("C")})
++    assert np.array_equal(f0._mean, mean0)  # old readers keep a consistent view
++    with pytest.raises(RuntimeError):
++        f0.with_camera_updates({"C": st.posterior("C")})
++
++
++def test_c_unobserved_edges_share_one_background_draw_per_scenario():
++    # Only C has evidence, so the far end of the street is genuinely uncovered.
++    net = line_net()
++    dets = rob("C", NOW, 5) + quiet("C", NOW, 20)
++    _, f = store_and_field(net, UncertaintyConfig(n_scenarios=400), dets)
++    zero = np.where(f._coverage == 0.0)[0]
++    assert len(zero) >= 10
++    u = f._u.astype(np.float32)
++    assert all(np.array_equal(f._scen[e], u) for e in zero)  # ONE draw, shared
++    assert np.corrcoef(f._scen[zero[0]], f._scen[zero[-1]])[0, 1] == pytest.approx(1.0)
++    # The ablation draws independently per edge: correlation near 0.
++    _, g = store_and_field(net, UncertaintyConfig(n_scenarios=400,
++                                                  shared_unobserved=False), dets)
++    zg = np.where(g._coverage == 0.0)[0]
++    assert abs(np.corrcoef(g._scen[zg[0]], g._scen[zg[-1]])[0, 1]) < 0.2
++    # Mean is the legacy 0.08 in expectation, but it is a WIDE distribution.
++    lo, hi = f.background_interval()
++    assert lo < 0.01 and hi > 0.18
++
++
++def test_coverage_weighted_background_makes_observed_quiet_streets_certain():
++    """Why the option exists: under the specified (uniform) formula a
++    well-watched quiet street is about as uncertain as an unwatched one."""
++    net = line_net()
++    dets = quiet("C", NOW, 200)
++    sig = {}
++    for bg in ("uniform", "coverage_weighted"):
++        _, f = store_and_field(net, UncertaintyConfig(n_scenarios=1000, background=bg), dets)
++        near = f.footprint("C")[f._coverage[f.footprint("C")] > 0.9]
++        unobs = np.where(~f._observed)[0]
++        sig[bg] = (f._std[near].mean(), f._std[unobs].mean())
++    assert sig["uniform"][0] > 0.8 * sig["uniform"][1]  # nearly as wide
++    assert sig["coverage_weighted"][0] < 0.5 * sig["coverage_weighted"][1]
++
++
++def test_kernel_cache_is_monotone_in_walking_distance():
++    net = line_net()
++    idx, w = KernelCache(net, RiskConfig(), "network").get("C")
++    # Edges right of the camera, nearest first: weights strictly decrease.
++    right = [(i, k) for i, k in zip(idx, w) if i >= 3]
++    ws = [k for _, k in sorted(right)]
++    assert all(a > b for a, b in zip(ws, ws[1:]))
++    assert max(idx) <= 8  # 500 m cutoff on a 100 m grid
++
++
++# -- 3. explanation -----------------------------------------------------------
++
++def test_d_route_narrative_states_unobserved_share_and_unknown_stretches():
++    net = line_net()
++    _, f = store_and_field(net, UncertaintyConfig(n_scenarios=200),
++                           rob("C", NOW, 4) + quiet("C", NOW, 20))
++    r = dijkstra(net, f, "n0", "n29", alpha=0.5)
++    ex = explain(net, f, r, r, now=NOW)
++    assert "Unobserved share:" in ex.narrative
++    assert "no camera coverage — risk is UNKNOWN, shown as wide interval" in ex.narrative
++    assert ex.unobserved_stretches and ex.unobserved_fraction > 0.5
++    # Mostly unobserved: no measured-looking band for the route's average.
++    assert "UNKNOWN — mostly no camera coverage" in ex.narrative
++    assert "(low)" not in ex.narrative.split("\n")[2]
++
++
++def test_d_legacy_narrative_also_states_the_share_and_calls_the_prior_a_placeholder():
++    net = build_virtual_network()
++    f = build_risk_field(net, simulate_detections(net))
++    ids = sorted(net.nodes)
++    r = dijkstra(net, f, ids[0], ids[-1], alpha=0.5)
++    ex = explain(net, f, r, r)
++    assert "Unobserved share:" in ex.narrative
++    if ex.unobserved_fraction > 0:
++        assert "placeholder prior" in ex.narrative
++
++
++# -- 4. live engine: incremental ticks, fallback, staleness ----------------------
++
++def _city(engine="network"):
++    net = build_virtual_network()
++    dets = simulate_detections(net, days=1.0, clips_per_camera_per_day=24)
++    cfg = Config()
++    cfg.uncertainty = replace(cfg.uncertainty, engine=engine, n_scenarios=100)
++    return City(network=net, detections=dets, config=cfg,
++                reference_time=max(d.timestamp for d in dets), has_model_detections=True)
++
++
++def test_engine_network_mode_updates_incrementally_then_revalues_on_drift():
++    city = _city()
++    clk = FakeClock()
++    eng = LiveEngine(city, [ReplaySource(list(city.detections), 0.0, loop=False)],
++                     speed=60.0, wall_clock=clk, sim_start=0.0, half_life_hours=1.0)
++    assert isinstance(city.risk, NetworkRiskField) and not city.risk._observed.any()
++    clk.t += 1.0  # one simulated minute
++    assert eng.step() > 0
++    assert eng.last_update_kind == "incremental" and eng.n_incremental == 1
++    assert city.risk._observed.any()
++    revals = eng.n_revaluations
++    clk.t += 10.0  # 10 simulated minutes: 1 - 0.5**(1/6) = 11% > 5% drift
++    eng.step()
++    assert eng.n_revaluations == revals + 1
++
++
++def test_fallback_serves_last_consistent_field_and_report_marks_staleness(monkeypatch):
++    city = _city()
++    clk = FakeClock()
++    eng = LiveEngine(city, [], speed=1.0, wall_clock=clk, sim_start=NOW)
++    cam = sorted(city.network.cameras)[0]
++    eng.ingest(rob(cam, NOW))
++    served = city.risk
++    v = eng.version
++
++    def boom(*a, **k):
++        raise RuntimeError("simulated update failure")
++
++    monkeypatch.setattr(NetworkRiskField, "with_camera_updates", boom)
++    clk.t += 5
++    with pytest.raises(RuntimeError):
++        eng.ingest(rob(cam, NOW + 5))
++    assert city.risk is served and eng.version == v  # last consistent map
++    fs = eng.field_status()
++    assert fs["stale"] and "simulated update failure" in fs["reasons"][0]
++    assert fs["as_of"] == pytest.approx(NOW)
++
++    from pedsafe.routing.recommender import recommend
++    ids = sorted(city.network.nodes)
++    rec = recommend(city.network, city.risk, ids[0], ids[-1], now=NOW, field_status=fs)
++    assert "Risk map is STALE" in rec.narrative
++    from datetime import datetime, timezone
++    stamp = datetime.fromtimestamp(NOW, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
++    assert f"last updated at {stamp}" in rec.narrative
++
++    monkeypatch.undo()
++    clk.t += 5
++    out = eng.ingest(rob(cam, NOW + 10))
++    assert out["mode"] == "revaluation"  # full resync from the store
++    assert not eng.field_status()["stale"] and eng.version == v + 1
++
++
++class DeadStream(Source):
++    name = "stream"
++
++    def poll(self, sim_now):
++        return []
++
++    def status(self):
++        return {"name": "stream", "camera_id": "cam9", "connected": False,
++                "last_error": "IOError: stream ended or dropped"}
++
++
++def test_stream_down_marks_the_map_stale():
++    eng = LiveEngine(_city(), [DeadStream()], speed=1.0, wall_clock=FakeClock())
++    fs = eng.field_status()
++    assert fs["stale"] and "cam9 is disconnected" in fs["reasons"][0]
++
++
++def test_queue_source_is_drained_on_the_next_tick():
++    city = _city()
++    clk = FakeClock()
++    q = QueueSource()
++    eng = LiveEngine(city, [q], speed=1.0, wall_clock=clk, sim_start=NOW)
++    cam = sorted(city.network.cameras)[0]
++    q.publish(rob(cam, NOW)[0])
++    assert eng.step() == 1 and eng.last_update_kind == "incremental"
++    assert q.status()["published"] == 1
++
++
++# -- 5. conversion + HTTP hook --------------------------------------------------
++
++def test_detection_from_probs_threshold_rule():
++    d = detection_from_probs("c", NOW, {"Robbery": 0.55, "Normal": 0.45}, 0.6)
++    assert d.crime_type == "Normal" and d.confidence == 1.0
++    assert d.probs["Robbery"] == 0.55  # weak evidence is kept
++    d = detection_from_probs("c", NOW, {"Robbery": 0.7, "Normal": 0.3}, 0.6)
++    assert d.crime_type == "Robbery" and d.confidence == 0.7
++    with pytest.raises(ValueError):
++        detection_from_probs("c", NOW, {"Robbery": -0.1}, 0.6)
++
++
++def test_live_clip_endpoint_end_to_end():
++    from fastapi.testclient import TestClient
++
++    from pedsafe.api import server
++
++    saved = dict(server._state)
++    city = _city()
++    clk = FakeClock()
++    eng = LiveEngine(city, [], speed=1.0, wall_clock=clk, sim_start=NOW)
++    server.enable_live(eng)
++    try:
++        c = TestClient(server.app)
++        cam = sorted(city.network.cameras)[0]
++        v0 = eng.version
++        r = c.post("/api/live/clip", json={"camera_id": cam,
++                                           "probs": {"Robbery": 0.9, "Normal": 0.1}})
++        assert r.status_code == 200, r.text
++        body = r.json()
++        assert body["mode"] == "incremental" and body["version"] == v0 + 1
++        assert body["edges_updated"] > 0 and body["latency_ms"] < 2000
++        assert body["detection"]["crime_type"] == "Robbery"
++
++        ov = c.get("/api/risk-overlay").json()
++        assert ov["field"]["engine"] == "network"
++        segs = ov["segments"]
++        assert any(s["observed"] for s in segs) and any(not s["observed"] for s in segs)
++        assert all(s["evidence_age_days"] is None for s in segs if not s["observed"])
++
++        bad = c.post("/api/live/clip", json={"camera_id": "nope", "probs": {"Normal": 1}})
++        assert bad.status_code == 404
++        logits = c.post("/api/live/clip", json={"camera_id": cam,
++                                                "probs": {"Robbery": 3.2, "Normal": -1}})
++        assert logits.status_code == 422
++        unk = c.post("/api/live/clip", json={"camera_id": cam, "probs": {"Arson": 1.0}})
++        assert unk.status_code == 422
++        fut = c.post("/api/live/clip", json={"camera_id": cam, "probs": {"Normal": 1.0},
++                                             "timestamp": NOW + 3600})
++        assert fut.status_code == 422
++
++        lat, lng = city.network.node_latlng(sorted(city.network.nodes)[0])
++        lat2, lng2 = city.network.node_latlng(sorted(city.network.nodes)[-1])
++        rt = c.post("/api/route", json={"source_latlng": {"lat": lat, "lng": lng},
++                                        "destination_latlng": {"lat": lat2, "lng": lng2}})
++        assert rt.status_code == 200, rt.text
++        p = rt.json()
++        assert p["field_status"]["live"] and not p["field_status"]["stale"]
++        assert "Unobserved share:" in p["explanation"]
++        assert p["recommended"]["display_band"] in (
++            "unknown", "low", "moderate", "elevated", "high", "severe")
++        for st in p["unobserved_stretches"]:
++            assert len(st["path"]) >= 2 and st["q10"] <= st["q90"]
++    finally:
++        server._state.clear()
++        server._state.update(saved)
++
++
++def test_live_clip_needs_live_mode():
++    from fastapi.testclient import TestClient
++
++    from pedsafe.api import server
++
++    saved = dict(server._state)
++    server._state["live"] = None
++    server._state["city"] = _city()
++    try:
++        r = TestClient(server.app).post("/api/live/clip",
++                                        json={"camera_id": "x", "probs": {"Normal": 1}})
++        assert r.status_code == 409
++    finally:
++        server._state.clear()
++        server._state.update(saved)
++
++
++BENGALURU = Path(__file__).resolve().parents[1] / "data" / "cities" / "bengaluru.json"
++
++
++@pytest.mark.skipif(not BENGALURU.exists(), reason="Bengaluru bundle not present")
++def test_single_camera_update_latency_on_bengaluru():
++    """Target < 2 s for one camera on a CPU. Measured here end-to-end
++    (evidence conversion + posterior + footprint recompute + swap)."""
++    city = City.load(BENGALURU)
++    city.config.uncertainty = replace(city.config.uncertainty, engine="network")
++    recorded = sorted(city.detections, key=lambda d: d.timestamp)
++    t_end = recorded[-1].timestamp
++    eng = LiveEngine(city, [], speed=1.0, wall_clock=FakeClock(), sim_start=t_end,
++                     window_hours=24.0)
++    eng.ingest(recorded)  # warm start with the recorded evidence
++    cam = recorded[-1].camera_id
++    lat = []
++    for _ in range(10):
++        out = eng.ingest(rob(cam, t_end))
++        assert out["mode"] == "incremental"
++        lat.append(out["latency_ms"])
++    assert max(lat) < 2000.0
++    print(f"\n  Bengaluru single-camera update: median {np.median(lat):.1f} ms, "
++          f"max {max(lat):.1f} ms, {out['edges_updated']} edges")
++
++
++# -- 6. spec-1 gap: subdivision invariance of the risk-averse cost ---------------
++
++class _StubField:
++    """Per-metre mu and sigma attached to physical street stretches."""
++
++    def __init__(self, net, mu, sd):
++        self.net, self.mu, self.sd = net, mu, sd
++
++    def _key(self, i):
++        e = self.net.edges[i]
++        return min(self.net.nodes[e.u].x, self.net.nodes[e.v].x)
++
++    def edge_risk(self, i):
++        return self.mu(self._key(i))
++
++    def edge_std(self, i):
++        return self.sd(self._key(i))
++
++    def edge_cost_risk(self, i, kappa):
++        return self.edge_risk(i) + kappa * self.edge_std(i)
++
++
++def test_risk_averse_cost_is_subdivision_invariant():
++    """cost(e) = L(1 + lambda(mu + kappa sigma)): splitting a street into
++    pieces that carry the same mu and sigma must not change the route cost."""
++    lam, kappa = lambda_from_alpha(0.6), 1.5
++    assert edge_cost(400.0, 0.3 + kappa * 0.1, lam) == pytest.approx(
++        2 * edge_cost(200.0, 0.3 + kappa * 0.1, lam))
++
++    def build(split):
++        net = RoadNetwork()
++        xs = [0.0, 200.0, 300.0, 400.0] if split else [0.0, 200.0, 400.0]
++        for i, x in enumerate(xs):
++            net.add_node(Node(f"p{i}", x=x, y=0.0))
++        for i in range(len(xs) - 1):
++            net.add_edge(f"p{i}", f"p{i+1}")
++        return net, f"p{len(xs) - 1}"
++
++    def mu(x):
++        return 0.2 if x < 200 else 0.6
++
++    def sd(x):
++        return 0.05 if x < 200 else 0.2
++
++    whole, t1 = build(False)
++    split, t2 = build(True)
++    a = dijkstra(whole, _StubField(whole, mu, sd), "p0", t1, alpha=0.6, kappa_sigma=kappa)
++    b = dijkstra(split, _StubField(split, mu, sd), "p0", t2, alpha=0.6, kappa_sigma=kappa)
++    assert a.cost == pytest.approx(b.cost) and a.length_m == pytest.approx(b.length_m)
+diff --git a/webapp/index.html b/webapp/index.html
+index e586d3e..ede80a9 100644
+--- a/webapp/index.html
++++ b/webapp/index.html
+@@ -132,6 +132,13 @@ ul.hot li:hover{background:var(--surface-2)}
+ .alerts li{font-size:11.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer;color:var(--ink-2)}
+ .lg{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-2)}
+ .lg i{width:15px;height:4px;border-radius:2px;display:block}
++/* "No camera data": a dotted grey pattern, deliberately OFF the risk scale so
++   an unobserved street can never be read as "low risk". */
++.lg i.nodata{background:repeating-linear-gradient(90deg,#8b949e 0 2px,transparent 2px 5px)}
++.lg i.faded{background:linear-gradient(90deg,rgba(229,72,77,.3),rgba(229,72,77,1))}
++.lg i.gapstretch{background:repeating-linear-gradient(90deg,#e6edf3 0 2px,#2ecc8f 2px 6px)}
++.rnote{font-size:10.5px;color:var(--ink-3);margin-top:5px;line-height:1.45}
++.stale{margin-bottom:8px}
+ .evi{font-size:11.5px;color:var(--ink-2);line-height:1.65}
+ .evi b{color:var(--ink)}
+ .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(127,127,127,.3);
+@@ -226,8 +233,10 @@ ul.hot li:hover{background:var(--surface-2)}
+ 
+   <section class="pad hide" id="results">
+     <h2>Result</h2>
++    <div id="staleNote"></div>
+     <div id="verdict"></div>
+     <div class="delta" id="delta"></div>
++    <div class="rnote" id="deltaNote"></div>
+     <div class="routecard rec" id="cardRec"></div>
+     <div class="routecard sho" id="cardSho"></div>
+   </section>
+@@ -290,9 +299,45 @@ const BAND_NAMES  = ["low","moderate","elevated","high","severe"];
+ function riskColor(r){ for(let i=0;i<RISK_STOPS.length;i++) if(r<RISK_STOPS[i]) return RISK_COLORS[i]; return RISK_COLORS[4]; }
+ function riskWidth(r){ return 1.2 + 3.4*Math.pow(Math.max(0,Math.min(1,r)),1.4); }
+ 
++/* Segment styling shared by all three map engines.
++   Observed: colour = mu (risk band); opacity falls as sigma grows, so an
++   uncertain estimate looks faint. Unobserved (no camera WITH evidence covers
++   it): grey dotted "no data" pattern, never a colour from the risk scale.
++   Legacy fields send sigma=null: opacity stays at the engine's old value. */
++const NODATA = "#8b949e";
++function segStyle(s, baseOpacity){
++  if(s.observed===false)
++    return {color:NODATA, width:1.7, opacity:.8, dash:[2,5], nodata:true};
++  const mu = (s.mu ?? s.risk);
++  const op = (s.sigma==null) ? baseOpacity
++           : Math.max(.3, Math.min(.95, 1 - 2.2*s.sigma));
++  return {color:riskColor(mu), width:riskWidth(mu), opacity:op, dash:null, nodata:false};
++}
++function fmtAge(days){
++  const h=days*24;
++  if(h<1) return `${Math.round(h*60)} min`;
++  if(h<48) return `${Math.round(h)} h`;
++  return `${Math.round(days)} d`;
++}
++function unknownText(){
++  const m = state.overlayMeta||{};
++  return m.background_interval
++    ? `wide interval ${m.background_interval[0].toFixed(2)}–${m.background_interval[1].toFixed(2)}`
++    : `placeholder prior ${m.unobserved_prior ?? 0.08}, not a measurement`;
++}
++function segTip(s){
++  if(s.observed===false)
++    return `<b>No camera coverage</b><br>risk UNKNOWN — ${unknownText()}<br>${s.length_m} m`;
++  const mu=(s.mu ?? s.risk);
++  return `<b>Street segment</b><br>risk ${mu.toFixed(3)}`+
++    (s.sigma!=null?` ± ${s.sigma.toFixed(3)}`:"")+` (${esc(s.band)})<br>`+
++    (s.evidence_age_days!=null?`newest evidence ${fmtAge(s.evidence_age_days)} old · `:"")+
++    `${s.length_m} m`;
++}
++
+ const $ = id => document.getElementById(id);
+ const state = {
+-  city:null, overlay:null, result:null,
++  city:null, overlay:null, overlayMeta:null, result:null,
+   show:{risk:false, shortest:true, cams:true},
+   engine:null,
+ };
+@@ -326,9 +371,14 @@ function GoogleEngine(){
+       riskLines.forEach(l=>l.setMap(null)); riskLines=[];
+       if(!state.show.risk || !segments) return;
+       segments.forEach(s=>{
+-        const l = new google.maps.Polyline({
+-          path:s.path, strokeColor:riskColor(s.risk),
+-          strokeOpacity:0.75, strokeWeight:riskWidth(s.risk), map, zIndex:1});
++        const st = segStyle(s, 0.75);
++        const l = new google.maps.Polyline(st.nodata
++          ? {path:s.path, strokeColor:st.color, strokeOpacity:0, strokeWeight:st.width,
++             map, zIndex:1,
++             icons:[{icon:{path:"M 0,-1 0,1",strokeOpacity:st.opacity,scale:1.5},
++                     offset:"0",repeat:"7px"}]}
++          : {path:s.path, strokeColor:st.color, strokeOpacity:st.opacity,
++             strokeWeight:st.width, map, zIndex:1});
+         riskLines.push(l);
+       });
+     },
+@@ -367,6 +417,9 @@ function GoogleEngine(){
+       routeLines.push(new google.maps.Polyline({
+         path:res.recommended.path, strokeColor:"#2ecc8f", strokeOpacity:.95,
+         strokeWeight:6, map, zIndex:9}));
++      (res.unobserved_stretches||[]).forEach(st=>routeLines.push(new google.maps.Polyline({
++        path:st.path, strokeColor:"#e6edf3", strokeOpacity:0, strokeWeight:3, map, zIndex:9.5,
++        icons:[{icon:{path:"M 0,-1 0,1",strokeOpacity:1,scale:1.6},offset:"0",repeat:"8px"}]})));
+       endMarkers.push(new google.maps.Marker({
+         position:res.recommended.path[0], map, label:"A", zIndex:10}));
+       endMarkers.push(new google.maps.Marker({
+@@ -472,9 +525,11 @@ function LeafletEngine(){
+       riskLayer.clearLayers();
+       if(!state.show.risk || !segments) return;
+       segments.forEach(s => {
++        const st = segStyle(s, .8);
+         L.polyline(
+           [[s.path[0].lat,s.path[0].lng],[s.path[1].lat,s.path[1].lng]],
+-          {color:riskColor(s.risk), weight:riskWidth(s.risk), opacity:.8,
++          {color:st.color, weight:st.width, opacity:st.opacity,
++           dashArray: st.dash ? st.dash.join(" ") : null,
+            renderer:canvas, interactive:false}
+         ).addTo(riskLayer);
+       });
+@@ -508,6 +563,9 @@ function LeafletEngine(){
+       L.polyline(ll(res.recommended.path), {
+         color:"#2ecc8f", weight:6, opacity:.95,
+         renderer:canvas, interactive:false}).addTo(routeLayer);
++      (res.unobserved_stretches||[]).forEach(st => L.polyline(ll(st.path), {
++        color:"#e6edf3", weight:2.5, opacity:1, dashArray:"2 7",
++        renderer:canvas, interactive:false}).addTo(routeLayer));
+ 
+       const a = res.recommended.path[0], z = res.recommended.path.at(-1);
+       L.marker([a.lat,a.lng], {icon:pin("A","a"), zIndexOffset:600})
+@@ -575,10 +633,12 @@ function SvgEngine(){
+       segments.forEach(s=>{
+         const [x1,y1]=proj(s.path[0].lat,s.path[0].lng);
+         const [x2,y2]=proj(s.path[1].lat,s.path[1].lng);
+-        const ln = el("line",{x1,y1,x2,y2,stroke:riskColor(s.risk),
+-          "stroke-width":riskWidth(s.risk),class:"street",opacity:.85},g);
+-        ln.addEventListener("mousemove",e=>showTip(e,
+-          `<b>Street segment</b><br>risk ${s.risk.toFixed(3)} (${s.band})<br>${s.length_m} m`));
++        const st = segStyle(s, .85);
++        const attrs = {x1,y1,x2,y2,stroke:st.color,"stroke-width":st.width,
++                       class:"street",opacity:st.opacity};
++        if(st.dash) attrs["stroke-dasharray"] = st.dash.join(" ");
++        const ln = el("line",attrs,g);
++        ln.addEventListener("mousemove",e=>showTip(e, segTip(s)));
+         ln.addEventListener("mouseleave",hideTip);
+       });
+     },
+@@ -606,6 +666,9 @@ function SvgEngine(){
+       }
+       el("polyline",{points:path(res.recommended.path),stroke:"#2ecc8f",
+         "stroke-width":5,class:"rt"},g);
++      (res.unobserved_stretches||[]).forEach(st=>el("polyline",{points:path(st.path),
++        stroke:"#e6edf3","stroke-width":2.2,"stroke-dasharray":"2 6",
++        "stroke-linecap":"round",class:"rt",fill:"none"},g));
+       const a=res.recommended.path[0], b=res.recommended.path.at(-1);
+       [[a,"A"],[b,"B"]].forEach(([p,t])=>{
+         const [x,y]=proj(p.lat,p.lng);
+@@ -698,7 +761,11 @@ function renderEvidence(city){
+     <span style="color:var(--ink-3)">evidence: ${e.sources.map(esc).join(" + ")||"none"}</span>`;
+   $("legend").innerHTML = BAND_NAMES.map((n,i)=>
+     `<span class="lg"><i style="background:${RISK_COLORS[i]}"></i>${n}</span>`).join("")
++    + `<span class="lg"><i class="nodata"></i>no camera data — risk unknown</span>`
++    + ((city.risk_stats && city.risk_stats.background)
++        ? `<span class="lg"><i class="faded"></i>fainter = less certain</span>` : "")
+     + `<span class="lg"><i style="background:#2ecc8f;height:4px"></i>recommended</span>`
++    + `<span class="lg"><i class="gapstretch"></i>route stretch without coverage</span>`
+     + `<span class="lg"><i style="background:#4a9eff;height:4px"></i>shortest</span>`;
+ }
+ 
+@@ -717,19 +784,43 @@ function renderHotspots(cams){
+ }
+ 
+ function routeCard(r,cls,swatch){
++  // A route mostly without camera data shows UNKNOWN, never a mean of the
++  // background prior dressed up as a measured "low".
++  const unknown = r.risk_known===false;
++  const pct = r.unobserved_fraction!=null ? Math.round(100*r.unobserved_fraction) : null;
++  const risk = unknown
++    ? `<div class="v" style="color:${NODATA}">UNKNOWN<small>${pct}% no data</small></div>`
++    : `<div class="v" style="color:${riskColor(r.mean_risk)}">${r.mean_risk.toFixed(2)}<small>${esc(r.display_band||r.band)}</small></div>`;
++  const notes = [];
++  if(r.risk_interval) notes.push(`risk per metre, 10–90%: ${r.risk_interval[0].toFixed(2)}–${r.risk_interval[1].toFixed(2)}`);
++  if(pct!=null) notes.push(`no camera data on ${(100*r.unobserved_fraction).toFixed(1)}% of its length`);
+   return `<div class="rtitle"><span class="swatch" style="background:${swatch}"></span>${esc(r.label)}</div>
+     <div class="stats">
+       <div class="stat"><div class="k">📏 Distance</div><div class="v">${fmtKm(r.length_m)}</div></div>
+       <div class="stat"><div class="k">⏱️ Walking time</div><div class="v">${fmtMin(r.duration_min)}</div></div>
+-      <div class="stat"><div class="k">⚠️ Risk level</div><div class="v" style="color:${riskColor(r.mean_risk)}">${r.mean_risk.toFixed(2)}<small>${esc(r.band)}</small></div></div>
++      <div class="stat"><div class="k">⚠️ Risk level</div>${risk}</div>
+       <div class="stat"><div class="k">Worst stretch</div><div class="v" style="color:${riskColor(r.max_risk)}">${r.max_risk.toFixed(2)}</div></div>
+-    </div>`;
++    </div>${notes.length?`<div class="rnote">${notes.map(esc).join(" · ")}</div>`:""}`;
+ }
+ 
+ function renderResult(res){
+   state.result=res;
+   $("results").classList.remove("hide");
+   const c=res.comparison;
++  const fs=res.field_status;
++  const asOf = (fs && fs.as_of!=null)
++    ? new Date(fs.as_of*1000).toISOString().replace("T"," ").slice(0,19)+" UTC" : "at an unknown time";
++  $("staleNote").innerHTML = (fs && fs.stale)
++    ? `<div class="banner warn stale"><b>Risk map is STALE</b>Last updated ${esc(asOf)}${fs.age_s!=null?` (${Math.round(fs.age_s)} s ago)`:""}. ${esc((fs.reasons||[]).join("; "))}. This route uses that last consistent map.</div>`
++    : "";
++  // "Risk removed" compares EXPECTED values. Where a route has no camera data
++  // its expected value is the background prior's mean, so say so.
++  const ur=res.recommended.unobserved_fraction, us=res.shortest.unobserved_fraction;
++  $("deltaNote").textContent = (ur!=null && Math.max(ur, us??0) > 0.05)
++    ? `“Risk removed” compares expected values. No camera data covers ${Math.round(100*ur)}% of the recommended route`+
++      (us!=null && !res.same_route ? ` and ${Math.round(100*us)}% of the shortest` : "")+
++      ` — there the risk is unknown, so part of this difference is an assumption, not a measurement.`
++    : "";
+   $("verdict").className="verdict v-"+res.verdict;
+   $("verdict").textContent = res.explanation.split("\n")[0];
+ 
+@@ -802,7 +893,8 @@ function flashNote(msg){
+ 
+ async function ensureOverlay(){
+   if(state.overlay) return;
+-  state.overlay = (await api("/api/risk-overlay?min_risk=0")).segments;
++  const ov = await api("/api/risk-overlay?min_risk=0");
++  state.overlay = ov.segments; state.overlayMeta = ov.field || null;
+ }
+ 
+ function toggle(id,key,after){
+@@ -838,7 +930,10 @@ function renderLive(st){
+       <small>(${st.crime_detections_in_window} crime)</small></div>
+     <div>Map version<br><b>#${st.version}</b> <small>${st.last_rebuild_s}s build</small></div>
+     <div>Window / half-life<br><b>${st.window_hours} h / ${(+st.half_life_hours).toFixed(1)} h</b></div>
+-    <div>Replay<br><b>${src.name==="replay" ? `loop ${src.loop+1}, ${Math.round(100*src.position/Math.max(1,src.of))}%` : esc(src.name||"-")}</b></div>`;
++    <div>Replay<br><b>${src.name==="replay" ? `loop ${src.loop+1}, ${Math.round(100*src.position/Math.max(1,src.of))}%` : esc(src.name||"-")}</b></div>`
++    + (st.field ? `
++    <div>Engine<br><b>${esc(st.field.engine)}</b> <small>${st.field.last_update_ms!=null?`${st.field.last_update_ms} ms, ${st.field.last_update_edges} edges`:""}</small></div>
++    <div>Map as of<br><b style="color:${st.field.stale?"var(--warn)":"inherit"}">${st.field.as_of?fmtSim(st.field.as_of):"-"}${st.field.stale?" · STALE":""}</b></div>` : "");
+ }
+ 
+ async function refreshMap(){

@@ -1,0 +1,108 @@
+% PedSafe -- IEEE conference draft.
+% Compiles with IEEEtran (Overleaf, or any TeX Live with the IEEEtran package).
+% Without IEEEtran it falls back to a two-column article so the draft still builds.
+\IfFileExists{IEEEtran.cls}{\documentclass[conference]{IEEEtran}}{\documentclass[10pt,twocolumn]{article}\usepackage[margin=0.75in]{geometry}}
+\makeatletter
+\@ifclassloaded{IEEEtran}{}{%
+  \newcommand{\IEEEauthorblockN}[1]{#1\\}\newcommand{\IEEEauthorblockA}[1]{\small #1}
+  \newenvironment{IEEEkeywords}{\par\noindent\textbf{Index Terms---}}{\par}}
+\makeatother
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\input{tables/e1_macros.tex}
+
+\begin{document}
+
+\title{Does the Detector Matter? Measuring How Video Crime-Classifier Errors Propagate into Pedestrian Safe-Route Decisions}
+
+\author{\IEEEauthorblockN{Author Name}
+\IEEEauthorblockA{Department, Institution, City, Country\\ email@example.com}}
+
+\maketitle
+
+\begin{abstract}
+Safe-routing systems increasingly take their risk input from automated sources, yet they are evaluated as if that input were correct. We study a pipeline that routes pedestrians around crimes detected by a 3D convolutional network in CCTV video, and ask how the classifier's errors propagate into route decisions. On a real OpenStreetMap network of central Bengaluru with \EVideos{} held-out UCF-Crime videos of known class placed at real camera positions, we compare routes built from the detector's output with routes built from a video-level oracle, across \ELayouts{} camera layouts and \ENearPairs{} trips near cameras. The detector flagged \ENormalFlagged{} of \ENormalVideos{} normal videos as containing crime and missed \ECrimeMissed{} of \ECrimeVideos{} crime videos; its camera risk was barely correlated with the oracle's (Spearman $\rho=\ERho$). The detector-driven router made the oracle's decision on \EAgree\% of trips and captured \ECaptured\% (95\% CI \ECapturedCI\%) of the achievable reduction in true exposure, which could not be distinguished from spatially shuffled evidence (\ECapturedShuf\%). On trips where it detoured, the system claimed a \EClaimed\% reduction against a realised \ERealised\%, and \EFalseClaim\% of its claims of at least 5\% delivered less than 1\%. We argue that safe-routing systems should be evaluated at the decision level and should report realised against claimed benefit, and we release the protocol and code.
+\end{abstract}
+
+\begin{IEEEkeywords}
+safe routing, video anomaly detection, error propagation, pedestrian safety, CCTV, decision-level evaluation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Routing a pedestrian away from danger requires knowing where danger is. Early safe-routing work estimated risk from historical crime reports~\cite{galbrun2014safe,saferoute2020}; later systems used camera locations~\cite{osrmcctv2021} or perceived safety from street imagery~\cite{parkinson2026caption}. A natural next step is to use what surveillance cameras \emph{see}: video crime classifiers have improved quickly on benchmarks such as UCF-Crime~\cite{sultani2018real,wu2024vadclip,zheng2026desc}.
+
+Benchmark accuracy, however, is measured per frame or per video, while a pedestrian experiences a route. A false alarm can send them on a pointless detour; a miss can route them through the danger the system exists to avoid. To our knowledge, no prior work measures how a video classifier's errors change the routes people are told to walk. Safe-routing papers take their risk input as given, and video anomaly papers stop at classification metrics.
+
+We close that gap with a decision-level evaluation of PedSafe, an open pipeline that turns 3D-CNN crime detections into street-level risk and recommends an explained route. Our contributions are:
+\begin{itemize}
+\item A protocol that scores route decisions against video-level ground truth, with randomised camera layouts and a spatially shuffled control.
+\item Decision-level metrics for evidence-driven routing: agreement with an oracle, false and missed detours, share of achievable benefit captured, and the gap between claimed and realised benefit.
+\item Measurements on a real city network showing that weak camera-level accuracy still yields about half the achievable benefit, but could not be distinguished from evidence placed at random cameras, and that the system overstates its benefit.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Video anomaly detection.} UCF-Crime introduced 1,900 untrimmed surveillance videos and multiple-instance ranking under weak labels~\cite{sultani2018real}. Residual 3D CNNs such as R3D and R(2+1)D~\cite{tran2018closer} are common backbones. Weakly supervised detectors since then include feature-magnitude learning~\cite{rtfm2021}, vision--language models~\cite{wu2024vadclip} and, in 2026, decoupled sensitivity--consistency streams~\cite{zheng2026desc}, structured evidence selection~\cite{chen2026sesad} and intention reasoning~\cite{wang2026lasvad}. All report frame-level AUC; none evaluates a downstream decision.
+
+\textbf{Safe routing.} Galbrun et al.\ cast safe navigation as a biobjective path problem over crime density~\cite{galbrun2014safe}; SafeRoute learns routes from crime reports~\cite{saferoute2020}; OSRM-CCTV routes by camera presence~\cite{osrmcctv2021}; caption-mediated routing scores perceived safety from street images~\cite{parkinson2026caption}. Each treats its risk estimate as correct when evaluating routes.
+
+\textbf{Risk on networks, fairness and uncertainty.} Street-network crime mapping outperforms grids~\cite{rosser2017predictive}. Feedback loops in predictive policing~\cite{ensign2018runaway} motivate auditing where automated risk sends people. Calibration~\cite{guo2017calibration} and adaptive conformal inference~\cite{gibbs2021adaptive} address uncertainty in predictions, not in the decisions built on them.
+
+\section{System}
+PedSafe classifies 16-frame clips with an R3D-18 network fine-tuned on eight UCF-Crime classes. A clip counts as crime when its top class is not Normal and its probability $p \ge \tau$ ($\tau=0.6$ by default). Each crime clip contributes evidence $p \cdot s_k \cdot 0.5^{a/7}$, with class severity $s_k$ and age $a$ in days. A camera's evidence per clip watched is squashed to a relative risk $r_c = 1 - e^{-\text{rate}/\kappa}$, with $\kappa$ set at the 85th percentile of cameras. Risk spreads to streets with a Gaussian kernel ($\sigma = 150$\,m), combined by noisy-OR over a floor of 0.08 for unwatched streets. Routes minimise
+\begin{equation}
+c(e) = \ell(e)\,\bigl(1 + \lambda\, r(e)\bigr), \qquad \lambda = \alpha/(1-\alpha),
+\end{equation}
+swept over nine values of $\alpha$; the recommendation is the least-exposed Pareto route at most 30\% longer than the shortest. The exposure of path $P$ under risk map $M$ is $E_M(P) = \sum_{e \in P} \ell(e)\, r_M(e)$.
+
+\section{Error-Propagation Protocol}
+\textbf{Ground truth.} The Bengaluru bundle places one held-out UCF-Crime video at each of 161 real camera positions on an OpenStreetMap network (18,285 intersections, 25,172 segments). For \EVideos{} videos the class is known; \EWithheld{} from a withheld folder are excluded everywhere. The video's class is its ground truth.
+
+\textbf{Risk maps.} All maps use the same engine. The \emph{oracle} map O labels every clip with its video's true class at confidence 1, i.e.\ a perfect video-level classifier. \emph{Detector} maps D@$\tau$ use the shipped detections, treating crime clips below $\tau \in \{0.6, 0.7, 0.8, 0.9\}$ as Normal. The \emph{shuffled} map moves D@0.6 evidence to the wrong cameras by a random derangement. The \emph{camera-blind} router always takes the shortest path.
+
+\textbf{Layouts and trips.} Layout 0 keeps the shipped positions; \ELayouts{}$-1$ further layouts place the videos at random among all 921 real camera positions. Per layout we sample 80 \emph{near} trips (two intersections about 450\,m either side of a footage camera) and 30 \emph{random} trips (1--3\,km apart).
+
+\textbf{Metrics.} For condition $X$ with route $P_X$, oracle route $P_O$ and shortest path $S$: \emph{agreement} is $P_X = P_O$; a \emph{false detour} is $P_X \ne S$ while $P_O = S$; a \emph{missed detour} is the reverse. \emph{Benefit captured} is
+\begin{equation}
+B_X = \frac{\sum_{\text{trips}} \bigl[E_O(S) - E_O(P_X)\bigr]}{\sum_{\text{trips}} \bigl[E_O(S) - E_O(P_O)\bigr]}.
+\end{equation}
+The system's \emph{claimed} reduction is computed on its own map, $E_X$; the \emph{realised} reduction on the oracle map, $E_O$. A \emph{false claim} promises at least 5\% and realises under 1\%. Intervals are 95\% percentile bootstrap intervals over layouts.
+
+\section{Results}
+\textbf{Detector audit.} Table~\ref{tab:audit} and Fig.~\ref{fig:audit} compare the detector with ground truth. It flagged crime in \ENormalFlagged{} of \ENormalVideos{} normal videos and in none of the clips of \ECrimeMissed{} of \ECrimeVideos{} crime videos. Its majority crime class matched the true class for \ECrimeMajority{} crime videos. Normal videos had \ENormalShare\% of clips flagged as crime on average, against \ECrimeShare\% for crime videos.
+
+\begin{table}[t]\centering\caption{Detector against ground truth, per video ($\tau=0.6$).}\label{tab:audit}\small\input{tables/e1_audit.tex}\end{table}
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{e1_video_audit.pdf}\caption{Share of clips flagged as crime, by the video's true class.}\label{fig:audit}\end{figure}
+
+\textbf{Hotspots.} At $\tau=0.6$, detector hotspots (camera risk above 0.25) had precision \EHotPrec{} and recall \EHotRec{} against oracle hotspots, and camera risks correlated weakly with the oracle's ($\rho=\ERho$, Table~\ref{tab:hot}). \ENormalHot{} of the \ENormalVideos{} normal videos became hotspots.
+
+\begin{table}[t]\centering\caption{Camera hotspots against the oracle, by threshold.}\label{tab:hot}\small\input{tables/e1_hotspots.tex}\end{table}
+
+\textbf{Route decisions.} On near trips, the detector-driven router agreed with the oracle on \EAgree\% of trips (95\% CI \EAgreeCI\%), made a false detour on \EFalseDet\%, missed a needed detour on \EMissedDet\% and took a different detour on \EWrongDet\% (Fig.~\ref{fig:outcomes}, Table~\ref{tab:out}). It captured \ECaptured\% of the achievable benefit (CI \ECapturedCI\%), against \ECapturedShuf\% for shuffled evidence and \ECapturedBlind\% for the camera-blind router. The oracle route itself removed \EOracleRed\% of true exposure on an average near trip. On random 1--3\,km trips the detector agreed with the oracle on \ERandAgree\% and captured \ERandCaptured\%.
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{e1_decision_outcomes.pdf}\caption{Route decisions on near-camera trips, compared with the oracle.}\label{fig:outcomes}\end{figure}
+
+\begin{table}[t]\centering\caption{Decision metrics on near-camera trips (\%, mean over layouts).}\label{tab:out}\small\input{tables/e1_outcomes.tex}\end{table}
+
+\textbf{Claimed versus realised.} When the detector-driven router detoured, it reported a \EClaimed\% exposure reduction while the oracle map shows \ERealised\% (Fig.~\ref{fig:claim}). \EFalseClaim\% of its claims of at least 5\% realised under 1\%. Detours cost \EExtraM\,m on average.
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{e1_claimed_vs_realised.pdf}\caption{Exposure reduction the system claims, and the reduction it delivers on the oracle map, on detoured trips. Bars: 95\% CI over layouts.}\label{fig:claim}\end{figure}
+
+\textbf{Threshold.} Raising $\tau$ reduced false detours but increased missed detours, and lowered the benefit captured (Table~\ref{tab:out}); the best threshold for routing in this setting was $\tau=\EBestTau$.
+
+\section{Discussion and Threats to Validity}
+Two findings matter for practice. First, classification quality and routing quality diverge: a detector whose camera risk barely tracks the truth still captured about half of the achievable benefit, but we could not distinguish it from evidence moved to random cameras. This suggests that, in this setting, the router's gain comes mostly from avoiding \emph{any} camera with evidence rather than from knowing which camera is dangerous. Second, the system overstates its benefit, so a user is told a route is safer than it is.
+
+These results carry clear limits. (i) Video placement is assigned, not observed; the findings describe error propagation, not real Bengaluru risk. (ii) UCF-Crime's test videos are mostly crimes (\ECrimeVideos{} of \EVideos{}), so the oracle marks most cameras hazardous; this favours avoiding any evidence and likely explains why shuffled evidence performs as well as the detector. A deployment-realistic mix, mostly normal footage, needs more normal videos than the dataset's test split provides. (iii) The oracle is video-level: with weak labels, every clip of a crime video counts as crime. (iv) We evaluate one detector checkpoint, one risk engine and one detour budget. (v) Ten layouts give wide intervals.
+
+\section{Conclusion}
+Measured at the decision level, a video crime classifier changed pedestrians' routes in ways its benchmark metrics do not predict, and the system claimed more benefit than it delivered. We recommend that evidence-driven safe-routing systems report decision agreement, benefit captured and realised-versus-claimed reduction alongside classification metrics. Future work will repeat the protocol with real incident data, a deployment-realistic class mix and a 2026 anomaly detector as a gate.
+
+\IfFileExists{IEEEtran.bst}{\bibliographystyle{IEEEtran}}{\bibliographystyle{unsrt}}
+\bibliography{refs}
+
+\end{document}

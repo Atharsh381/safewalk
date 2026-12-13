@@ -1,0 +1,365 @@
+"""
+PedSafe Live -- real-world pedestrian safety routing for Indian cities (Bengaluru by default).
+
+Run locally:   uvicorn app_live.server:app --reload            (from the project root)
+On Render:     uvicorn app_live.server:app --host 0.0.0.0 --port $PORT
+
+Optional env:  GOOGLE_MAPS_API_KEY   use Google Maps as the basemap (restrict the key to your domain)
+               PEDSAFE_DATA_DIR      where community reports are stored (use a persistent disk)
+"""
+from __future__ import annotations
+
+import math
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+from typing import List, Optional
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import sources, store
+from .geo import Proj, haversine, overlap_ratio, path_length, simplify
+from .offline_router import graph
+from .scoring import Features, explain, score_route
+
+HERE = Path(__file__).resolve().parent
+IST = ZoneInfo("Asia/Kolkata")
+CENTER = {"lat": 12.9716, "lng": 77.5946, "name": "Bengaluru"}
+MAX_WALK_M = 12_000
+HELPLINES = [
+    {"number": "112", "label": "Emergency (police, fire, ambulance)"},
+    {"number": "100", "label": "Police"},
+    {"number": "1091", "label": "Women helpline"},
+    {"number": "108", "label": "Ambulance"},
+    {"number": "1098", "label": "Child helpline"},
+]
+
+app = FastAPI(title="PedSafe Live", docs_url="/api/docs")
+app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+_pool = ThreadPoolExecutor(8)
+
+
+def _key() -> str:
+    k = os.environ.get("GOOGLE_MAPS_API_KEY", "")
+    env = HERE.parent / ".env"
+    if not k and env.exists():
+        for line in env.read_text().splitlines():
+            if line.strip().startswith("GOOGLE_MAPS_API_KEY="):
+                k = line.split("=", 1)[1].strip().strip("'\"")
+    # Real Google API keys start with "AIza"; ignore placeholders like "your_key" so the
+    # app falls back to OpenStreetMap instead of showing Google's "API key required" error.
+    return k if k.startswith("AIza") else ""
+
+
+# ------------------------------------------------------------------------------------------ pages
+@app.get("/")
+def index():
+    return FileResponse(HERE / "static" / "index.html")
+
+
+@app.get("/s/{sid}")
+def share_page(sid: str):
+    return FileResponse(HERE / "static" / "share.html")
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return JSONResponse({
+        "id": "/", "name": "PedSafe: walk safer", "short_name": "PedSafe", "start_url": "/?source=app",
+        "scope": "/", "display": "standalone", "orientation": "portrait",
+        "background_color": "#ffffff", "theme_color": "#0f766e", "categories": ["navigation", "lifestyle"],
+        "description": "Safer walking routes from real street-lighting, footpath and open-shop data, with SOS, "
+                       "live location sharing, check-in timer and fake call.",
+        "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                  {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+        "shortcuts": [{"name": "SOS", "url": "/?sos=1"}, {"name": "Share live location", "url": "/?share=1"}]},
+        media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(HERE / "static" / "sw.js", media_type="application/javascript",
+                        headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+
+
+@app.get("/.well-known/assetlinks.json")
+def assetlinks():
+    """Digital Asset Links for the Android app made with PWABuilder (put the file in static/.well-known/)."""
+    f = HERE / "static" / ".well-known" / "assetlinks.json"
+    if not f.exists():
+        raise HTTPException(404, "assetlinks.json not added yet")
+    return FileResponse(f, media_type="application/json")
+
+
+@app.get("/privacy")
+def privacy():
+    return FileResponse(HERE / "static" / "privacy.html")
+
+
+@app.get("/api/config")
+def config() -> dict:
+    return {"google_maps_key": _key(), "center": CENTER, "helplines": HELPLINES,
+            "report_categories": store.CATEGORIES}
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {"ok": True, "time": time.time()}
+
+
+# ------------------------------------------------------------------------------------------ search
+@app.get("/api/search")
+def search(q: str = Query(..., min_length=2, max_length=120), lat: float = CENTER["lat"], lng: float = CENTER["lng"]):
+    try:
+        return {"results": sources.search_places(q, lat, lng)}
+    except sources.SourceError as e:
+        raise HTTPException(503, f"Place search is unavailable right now ({e}). Tap the map to pick a point.")
+
+
+@app.get("/api/reverse")
+def reverse(lat: float, lng: float):
+    return {"name": sources.reverse(lat, lng)}
+
+
+# ------------------------------------------------------------------------------------------ routing
+class LL(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    name: Optional[str] = None
+
+
+class RouteReq(BaseModel):
+    origin: LL
+    destination: LL
+    when: Optional[str] = None          # ISO local time; default now (IST)
+    max_detour: float = Field(0.35, ge=0.0, le=1.0)
+
+
+def _via_points(a, b) -> List[tuple]:
+    """Points beside the straight line, so the router proposes genuinely different streets."""
+    pr = Proj(a[0], a[1])
+    ax, ay = pr.xy(a); bx, by = pr.xy(b)
+    d = math.hypot(bx - ax, by - ay)
+    if d < 300:
+        return []
+    nx, ny = -(by - ay) / d, (bx - ax) / d
+    out = []
+    for f, off in ((0.5, 0.22), (0.5, -0.22), (0.35, 0.14), (0.65, -0.14)):
+        mx, my = ax + (bx - ax) * f, ay + (by - ay) * f
+        out.append(pr.ll(mx + nx * off * d, my + ny * off * d))
+    return out
+
+
+def _candidates(a, b) -> tuple:
+    jobs = [_pool.submit(sources.osrm_routes, [a, b], True)]
+    jobs += [_pool.submit(sources.osrm_routes, [a, v, b], False) for v in _via_points(a, b)]
+    routes, errors = [], []
+    for j in jobs:
+        try:
+            routes += j.result()
+        except sources.SourceError as e:
+            errors.append(str(e))
+    router = "FOSSGIS OSRM (foot profile, OpenStreetMap data)"
+    if not routes:
+        g = graph()
+        if g and g.covers(a) and g.covers(b):
+            routes = g.routes(a, b)
+            router = "Offline: cached OpenStreetMap network of central Bengaluru (approximate geometry)"
+        if not routes:
+            raise HTTPException(503, "The walking-route service is unreachable and this trip is outside the offline "
+                                     "map. Please try again in a minute. " + (errors[0] if errors else ""))
+    # drop loops created by via points (much longer than the direct route) and near-duplicates
+    routes.sort(key=lambda r: r["distance"])
+    base = routes[0]["distance"]
+    keep = []
+    for r in routes:
+        if r["distance"] > base * 1.8:
+            continue
+        if any(overlap_ratio(r["coords"], k["coords"]) > 0.88 and overlap_ratio(k["coords"], r["coords"]) > 0.88 for k in keep):
+            continue
+        keep.append(r)
+        if len(keep) >= 6:
+            break
+    return keep, router
+
+
+def _gmaps_url(a, b, coords) -> str:
+    """Google Maps walking directions that follow our route: up to 3 via-points along it."""
+    L = path_length(coords)
+    pts, acc, i = [], 0.0, 0
+    targets = [L * f for f in (0.25, 0.5, 0.75)] if L > 600 else []
+    for t in targets:
+        while i < len(coords) - 1 and acc + haversine(coords[i], coords[i + 1]) < t:
+            acc += haversine(coords[i], coords[i + 1]); i += 1
+        pts.append(coords[i])
+    u = (f"https://www.google.com/maps/dir/?api=1&origin={a[0]:.6f},{a[1]:.6f}"
+         f"&destination={b[0]:.6f},{b[1]:.6f}&travelmode=walking")
+    if pts:
+        u += "&waypoints=" + quote("|".join(f"{p[0]:.6f},{p[1]:.6f}" for p in pts))
+    return u
+
+
+@app.post("/api/route")
+def route(req: RouteReq):
+    a, b = (req.origin.lat, req.origin.lng), (req.destination.lat, req.destination.lng)
+    crow = haversine(a, b)
+    if crow < 30:
+        raise HTTPException(400, "Start and destination are the same place.")
+    if crow > MAX_WALK_M:
+        raise HTTPException(400, f"That is {crow/1000:.1f} km in a straight line, too far to walk. "
+                                 "Try public transport for most of the trip and walk the last stretch.")
+    when = datetime.now(IST)
+    if req.when:
+        try:
+            w = datetime.fromisoformat(req.when)
+            when = w if w.tzinfo else w.replace(tzinfo=IST)
+            when = when.astimezone(IST)
+        except ValueError:
+            raise HTTPException(400, "when must be an ISO date-time")
+
+    cands, router = _candidates(a, b)
+    lats = [p[0] for r in cands for p in r["coords"]]; lngs = [p[1] for r in cands for p in r["coords"]]
+    pad = 0.003
+    reports = store.active_reports(min(lats) - pad, min(lngs) - pad, max(lats) + pad, max(lngs) + pad)
+
+    scoring_error, feat_meta = None, {}
+    try:
+        osm = sources.overpass_features([simplify(r["coords"], 12) for r in cands], radius_m=60)
+        F = Features(osm, Proj(a[0], a[1]))
+        feat_meta = {"fetched": osm.get("_fetched"), **F.counts}
+    except sources.SourceError as e:
+        F, scoring_error = None, f"OpenStreetMap feature service unavailable ({e}). Routes are shown without safety scores."
+
+    out = []
+    for i, r in enumerate(cands):
+        item = {"id": i, "coords": [[round(p[0], 6), round(p[1], 6)] for p in r["coords"]],
+                "distance": round(r["distance"]), "duration": round(r["distance"] / 1.3),   # 4.7 km/h walking
+                "steps": r.get("steps", []), "google_maps_url": _gmaps_url(a, b, r["coords"]),
+                "offline": bool(r.get("offline"))}
+        item["safety"] = score_route(r["coords"], F, when, reports) if F else None
+        out.append(item)
+
+    fastest = min(out, key=lambda r: r["distance"])
+    for r in out:
+        r["detour"] = round(r["distance"] / fastest["distance"] - 1, 3)
+    if F:
+        ok = [r for r in out if r["detour"] <= req.max_detour] or [fastest]
+        safest = max(ok, key=lambda r: (r["safety"]["score"], -r["distance"]))
+        rest = [r for r in out if r is not safest and r is not fastest]
+        balanced = max(rest, key=lambda r: r["safety"]["score"] - 60 * r["detour"], default=None)
+        if balanced and balanced["safety"]["score"] <= fastest["safety"]["score"]:
+            balanced = None
+        safest["label"] = "Safest" if safest is not fastest else "Safest & fastest"
+        fastest.setdefault("label", "Fastest")
+        if balanced:
+            balanced["label"] = "Balanced"
+        for r in out:
+            r["reasons"] = explain(r, fastest) if r is not fastest else []
+        order = [safest] + ([balanced] if balanced else []) + ([fastest] if fastest is not safest else [])
+    else:
+        fastest["label"] = "Fastest"
+        order = [fastest] + [r for r in out if r is not fastest][:2]
+        for r in order:
+            r.setdefault("label", "Alternative"); r["reasons"] = []
+
+    return {"routes": order, "when": when.isoformat(), "night": 19 <= when.hour or when.hour < 6,
+            "scoring_error": scoring_error,
+            "reports_considered": len(reports),
+            "provenance": {
+                "router": router,
+                "features": "OpenStreetMap via Overpass API" if F else None,
+                "feature_counts": feat_meta,
+                "reports": "Community reports from PedSafe users: unverified",
+                "not_used": "No crime-incident records: Bengaluru police do not publish geocoded incident data.",
+            }}
+
+
+# ------------------------------------------------------------------------------------------ help
+@app.get("/api/help")
+def help_nearby(lat: float, lng: float, radius: int = Query(2000, ge=200, le=5000)):
+    try:
+        items = sources.nearby_help(lat, lng, radius)
+    except sources.SourceError as e:
+        return {"items": [], "error": f"Could not reach OpenStreetMap ({e}). Use the helplines.", "helplines": HELPLINES}
+    for it in items:
+        it["distance"] = round(haversine((lat, lng), (it["lat"], it["lng"])))
+    items.sort(key=lambda x: ({"police": 0, "hospital": 1, "clinic": 2, "pharmacy": 3, "fuel": 4}.get(x["kind"], 9), x["distance"]))
+    return {"items": items[:40], "helplines": HELPLINES, "source": "OpenStreetMap contributors (Overpass API)"}
+
+
+# ------------------------------------------------------------------------------------------ reports
+class ReportIn(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    category: str
+    note: str = ""
+
+
+@app.get("/api/reports")
+def reports(s: float, w: float, n: float, e: float):
+    if (n - s) > 0.6 or (e - w) > 0.6:
+        return {"reports": [], "note": "zoom in to see reports"}
+    return {"reports": store.active_reports(s, w, n, e)}
+
+
+@app.post("/api/reports")
+def add_report(r: ReportIn, request: Request):
+    try:
+        return store.add_report(r.lat, r.lng, r.category, r.note, request.client.host if request.client else "?")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except PermissionError as e:
+        raise HTTPException(429, str(e))
+
+
+@app.post("/api/reports/{rid}/{kind}")
+def vote(rid: int, kind: str, request: Request):
+    try:
+        return store.vote(rid, kind, request.client.host if request.client else "?")
+    except KeyError:
+        raise HTTPException(404, "report not found")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+# ------------------------------------------------------------------------------------------ live share
+class ShareNew(BaseModel):
+    name: str = ""
+
+
+class ShareUpd(BaseModel):
+    token: str
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    acc: float = 0
+    status: str = "walking"
+    dest: Optional[dict] = None
+
+
+@app.post("/api/share")
+def share_new(s: ShareNew):
+    return store.new_share(s.name)
+
+
+@app.post("/api/share/{sid}")
+def share_update(sid: str, u: ShareUpd):
+    try:
+        return store.update_share(sid, u.token, u.lat, u.lng, u.acc, u.status, u.dest)
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+@app.get("/api/share/{sid}")
+def share_read(sid: str):
+    try:
+        return store.read_share(sid)
+    except KeyError:
+        raise HTTPException(404, "This live location link has expired or does not exist.")

@@ -1,0 +1,204 @@
+{
+  "_provenance": "Recorded from the Kaggle training run of 2026-08-24 (deterministic, seed-fixed).",
+  "config": {
+    "model": "r3d_18",
+    "num_classes": 8,
+    "epochs": 15,
+    "batch_size": 8,
+    "clip_len": 16,
+    "frame_stride": 4,
+    "freeze_backbone_epochs": 1,
+    "pretrained": "Kinetics-400",
+    "n_train": 560,
+    "n_val": 120,
+    "n_test": 120
+  },
+  "train": [
+    {
+      "epoch": 1,
+      "loss": 2.2416,
+      "accuracy": 0.164,
+      "macro_f1": 0.148
+    },
+    {
+      "epoch": 2,
+      "loss": 1.9022,
+      "accuracy": 0.316,
+      "macro_f1": 0.303
+    },
+    {
+      "epoch": 3,
+      "loss": 1.0232,
+      "accuracy": 0.716,
+      "macro_f1": 0.707
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6333,
+      "accuracy": 0.87,
+      "macro_f1": 0.876
+    },
+    {
+      "epoch": 5,
+      "loss": 0.4978,
+      "accuracy": 0.95,
+      "macro_f1": 0.949
+    },
+    {
+      "epoch": 6,
+      "loss": 0.4685,
+      "accuracy": 0.971,
+      "macro_f1": 0.974
+    },
+    {
+      "epoch": 7,
+      "loss": 0.4604,
+      "accuracy": 0.975,
+      "macro_f1": 0.975
+    },
+    {
+      "epoch": 8,
+      "loss": 0.4453,
+      "accuracy": 0.977,
+      "macro_f1": 0.979
+    },
+    {
+      "epoch": 9,
+      "loss": 0.4216,
+      "accuracy": 0.984,
+      "macro_f1": 0.982
+    },
+    {
+      "epoch": 10,
+      "loss": 0.3933,
+      "accuracy": 0.995,
+      "macro_f1": 0.993
+    },
+    {
+      "epoch": 11,
+      "loss": 0.3988,
+      "accuracy": 0.991,
+      "macro_f1": 0.991
+    },
+    {
+      "epoch": 12,
+      "loss": 0.3785,
+      "accuracy": 0.998,
+      "macro_f1": 0.999
+    },
+    {
+      "epoch": 13,
+      "loss": 0.3812,
+      "accuracy": 0.998,
+      "macro_f1": 0.999
+    },
+    {
+      "epoch": 14,
+      "loss": 0.3799,
+      "accuracy": 0.998,
+      "macro_f1": 0.999
+    },
+    {
+      "epoch": 15,
+      "loss": 0.3841,
+      "accuracy": 0.993,
+      "macro_f1": 0.993
+    }
+  ],
+  "val": [
+    {
+      "epoch": 1,
+      "loss": 2.0178,
+      "accuracy": 0.225,
+      "macro_f1": 0.169
+    },
+    {
+      "epoch": 2,
+      "loss": 1.7577,
+      "accuracy": 0.425,
+      "macro_f1": 0.393
+    },
+    {
+      "epoch": 3,
+      "loss": 1.6755,
+      "accuracy": 0.456,
+      "macro_f1": 0.438
+    },
+    {
+      "epoch": 4,
+      "loss": 1.7359,
+      "accuracy": 0.478,
+      "macro_f1": 0.423
+    },
+    {
+      "epoch": 5,
+      "loss": 1.6978,
+      "accuracy": 0.481,
+      "macro_f1": 0.444
+    },
+    {
+      "epoch": 6,
+      "loss": 1.7136,
+      "accuracy": 0.497,
+      "macro_f1": 0.484
+    },
+    {
+      "epoch": 7,
+      "loss": 1.7667,
+      "accuracy": 0.506,
+      "macro_f1": 0.494
+    },
+    {
+      "epoch": 8,
+      "loss": 1.6952,
+      "accuracy": 0.492,
+      "macro_f1": 0.474
+    },
+    {
+      "epoch": 9,
+      "loss": 1.6788,
+      "accuracy": 0.481,
+      "macro_f1": 0.47
+    },
+    {
+      "epoch": 10,
+      "loss": 1.6669,
+      "accuracy": 0.478,
+      "macro_f1": 0.461
+    },
+    {
+      "epoch": 11,
+      "loss": 1.648,
+      "accuracy": 0.519,
+      "macro_f1": 0.5
+    },
+    {
+      "epoch": 12,
+      "loss": 1.6203,
+      "accuracy": 0.494,
+      "macro_f1": 0.478
+    },
+    {
+      "epoch": 13,
+      "loss": 1.6449,
+      "accuracy": 0.489,
+      "macro_f1": 0.476
+    },
+    {
+      "epoch": 14,
+      "loss": 1.6231,
+      "accuracy": 0.522,
+      "macro_f1": 0.497
+    },
+    {
+      "epoch": 15,
+      "loss": 1.6407,
+      "accuracy": 0.511,
+      "macro_f1": 0.502
+    }
+  ],
+  "best": {
+    "macro_f1": 0.502,
+    "epoch": 15
+  }
+}

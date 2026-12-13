@@ -1,0 +1,14 @@
+# Minimal set to RUN the routing app (incl. live mode) and the test suite.
+# Training/inference of the 3D-CNN (torch, torchvision), downloading new road
+# networks (osmnx) and the Random Forest baseline (scikit-learn) are NOT needed
+# for this; install the full requirements.txt only if you do those.
+numpy>=1.24
+scipy>=1.11
+PyYAML>=6.0
+opencv-python>=4.8
+matplotlib>=3.7
+networkx>=3.0          # used by tests/test_geo.py (osmnx normally brings it)
+fastapi>=0.110
+uvicorn[standard]>=0.27
+httpx>=0.27
+pytest>=7.0

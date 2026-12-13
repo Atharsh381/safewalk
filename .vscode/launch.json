@@ -1,0 +1,62 @@
+{
+  // Run and Debug panel (Ctrl+Shift+D / Cmd+Shift+D) -> pick one -> F5.
+  // Then open http://127.0.0.1:8000 in a browser.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PedSafe LIVE: real-world app (app_live)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app_live.server:app", "--port", "8000", "--reload"],
+      "cwd": "${workspaceFolder}",
+      "env": {"PYTHONPATH": "${workspaceFolder}"},
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "PedSafe: app, new engine (network)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app/serve.py",
+      "args": ["--city", "data/cities/bengaluru.json", "--engine", "network"],
+      "cwd": "${workspaceFolder}",
+      "env": {"PYTHONPATH": "${workspaceFolder}"},
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "PedSafe: app, LIVE simulated replay (network engine)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app/serve.py",
+      "args": ["--city", "data/cities/bengaluru.json", "--engine", "network",
+               "--live", "--speed", "60"],
+      "cwd": "${workspaceFolder}",
+      "env": {"PYTHONPATH": "${workspaceFolder}"},
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "PedSafe: app, legacy baseline engine",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app/serve.py",
+      "args": ["--city", "data/cities/bengaluru.json", "--engine", "legacy"],
+      "cwd": "${workspaceFolder}",
+      "env": {"PYTHONPATH": "${workspaceFolder}"},
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "PedSafe: run all tests",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}

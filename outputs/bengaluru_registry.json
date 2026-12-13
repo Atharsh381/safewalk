@@ -1,0 +1,5850 @@
+[
+  {
+    "camera_id": "bcam_0001",
+    "node_id": "12134082441",
+    "name": "Bengaluru CCTV (bcam_0001)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson024_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0002",
+    "node_id": "12462506245",
+    "name": "Pole 5",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting038_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0003",
+    "node_id": "11854316017",
+    "name": "Pole 4",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting011_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0004",
+    "node_id": "11833058105",
+    "name": "Bengaluru CCTV (bcam_0004)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion033_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0005",
+    "node_id": "11833058105",
+    "name": "Bengaluru CCTV (bcam_0005)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery068_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0006",
+    "node_id": "11833058105",
+    "name": "Bengaluru CCTV (bcam_0006)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse027_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0007",
+    "node_id": "11841864042",
+    "name": "Bengaluru CCTV (bcam_0007)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents027_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0008",
+    "node_id": "2228433254",
+    "name": "Bengaluru CCTV (bcam_0008)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson019_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0009",
+    "node_id": "12139153726",
+    "name": "Bengaluru CCTV (bcam_0009)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion042_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0010",
+    "node_id": "11664358424",
+    "name": "Bengaluru CCTV (bcam_0010)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse026_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0011",
+    "node_id": "12827961143",
+    "name": "Bengaluru CCTV (bcam_0011)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery138_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0012",
+    "node_id": "5826976049",
+    "name": "Bengaluru CCTV (bcam_0012)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery117_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0013",
+    "node_id": "3641907741",
+    "name": "Bengaluru CCTV (bcam_0013)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism012_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0014",
+    "node_id": "9162183599",
+    "name": "Bengaluru CCTV (bcam_0014)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion047_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0015",
+    "node_id": "10121158782",
+    "name": "Bengaluru CCTV (bcam_0015)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents008_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0016",
+    "node_id": "11668330750",
+    "name": "Bengaluru CCTV (bcam_0016)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_248_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0017",
+    "node_id": "12452723309",
+    "name": "Bengaluru CCTV (bcam_0017)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion044_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0018",
+    "node_id": "4345450915",
+    "name": "Bengaluru CCTV (bcam_0018)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery093_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0019",
+    "node_id": "13695656487",
+    "name": "Bengaluru CCTV (bcam_0019)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault014_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0020",
+    "node_id": "11707402951",
+    "name": "Bengaluru CCTV (bcam_0020)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting014_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0021",
+    "node_id": "12069211426",
+    "name": "Bengaluru CCTV (bcam_0021)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents013_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0022",
+    "node_id": "12069211426",
+    "name": "Bengaluru CCTV (bcam_0022)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary050_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0023",
+    "node_id": "12688097199",
+    "name": "Bengaluru CCTV (bcam_0023)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing103_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0024",
+    "node_id": "12688097199",
+    "name": "Bengaluru CCTV (bcam_0024)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary040_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0025",
+    "node_id": "1462127058",
+    "name": "Bengaluru CCTV (bcam_0025)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery072_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0026",
+    "node_id": "11297929254",
+    "name": "Bengaluru CCTV (bcam_0026)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary020_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0027",
+    "node_id": "11425338173",
+    "name": "Bengaluru CCTV (bcam_0027)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing073_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0028",
+    "node_id": "11425338173",
+    "name": "Bengaluru CCTV (bcam_0028)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery076_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0029",
+    "node_id": "6834406259",
+    "name": "Bengaluru CCTV (bcam_0029)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing009_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0030",
+    "node_id": "248455485",
+    "name": "Bengaluru CCTV (bcam_0030)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents071_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0031",
+    "node_id": "1843532047",
+    "name": "Bengaluru CCTV (bcam_0031)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse020_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0032",
+    "node_id": "11856705106",
+    "name": "Bengaluru CCTV (bcam_0032)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery130_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0033",
+    "node_id": "11856705106",
+    "name": "Bengaluru CCTV (bcam_0033)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary078_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0034",
+    "node_id": "12952280481",
+    "name": "Bengaluru CCTV (bcam_0034)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault030_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0035",
+    "node_id": "12144670571",
+    "name": "Bengaluru CCTV (bcam_0035)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery057_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0036",
+    "node_id": "12452723309",
+    "name": "Bengaluru CCTV (bcam_0036)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents024_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0037",
+    "node_id": "12452722465",
+    "name": "Bengaluru CCTV (bcam_0037)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion015_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0038",
+    "node_id": "3701770823",
+    "name": "Bengaluru CCTV (bcam_0038)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery114_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0039",
+    "node_id": "11286429150",
+    "name": "Bengaluru CCTV (bcam_0039)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting033_x264A.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0040",
+    "node_id": "12190248473",
+    "name": "Bengaluru CCTV (bcam_0040)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents044_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0041",
+    "node_id": "663941113",
+    "name": "Bengaluru CCTV (bcam_0041)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery092_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0042",
+    "node_id": "663558098",
+    "name": "Bengaluru CCTV (bcam_0042)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting018_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0043",
+    "node_id": "11659636809",
+    "name": "Bengaluru CCTV (bcam_0043)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery023_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0044",
+    "node_id": "249088237",
+    "name": "Bengaluru CCTV (bcam_0044)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents030_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0045",
+    "node_id": "249088244",
+    "name": "Bengaluru CCTV (bcam_0045)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault026_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0046",
+    "node_id": "249088244",
+    "name": "Bengaluru CCTV (bcam_0046)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse024_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0047",
+    "node_id": "4044110264",
+    "name": "Bengaluru CCTV (bcam_0047)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing061_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0048",
+    "node_id": "3343241418",
+    "name": "Bengaluru CCTV (bcam_0048)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting008_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0049",
+    "node_id": "4017403934",
+    "name": "Bengaluru CCTV (bcam_0049)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery052_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0050",
+    "node_id": "4017403934",
+    "name": "Bengaluru CCTV (bcam_0050)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary039_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0051",
+    "node_id": "10236025455",
+    "name": "Bengaluru CCTV (bcam_0051)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism031_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0052",
+    "node_id": "11919198697",
+    "name": "Bengaluru CCTV (bcam_0052)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault039_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0053",
+    "node_id": "10016159591",
+    "name": "Bengaluru CCTV (bcam_0053)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting025_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0054",
+    "node_id": "10016159591",
+    "name": "Bengaluru CCTV (bcam_0054)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents140_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0055",
+    "node_id": "12113879981",
+    "name": "Bengaluru CCTV (bcam_0055)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary038_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0056",
+    "node_id": "12147885421",
+    "name": "Bengaluru CCTV (bcam_0056)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_100_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0057",
+    "node_id": "12114002203",
+    "name": "Bengaluru CCTV (bcam_0057)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing067_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0058",
+    "node_id": "12113879981",
+    "name": "Bengaluru CCTV (bcam_0058)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents002_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0059",
+    "node_id": "343088234",
+    "name": "Bengaluru CCTV (bcam_0059)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse012_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0060",
+    "node_id": "343088234",
+    "name": "Bengaluru CCTV (bcam_0060)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse005_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0061",
+    "node_id": "249141698",
+    "name": "Bengaluru CCTV (bcam_0061)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary024_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0062",
+    "node_id": "1843616903",
+    "name": "Bengaluru CCTV (bcam_0062)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting001_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0063",
+    "node_id": "3701773005",
+    "name": "Bengaluru CCTV (bcam_0063)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting013_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0064",
+    "node_id": "10279647095",
+    "name": "Bengaluru CCTV (bcam_0064)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting041_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0065",
+    "node_id": "10279647095",
+    "name": "Bengaluru CCTV (bcam_0065)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting016_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0066",
+    "node_id": "5644436025",
+    "name": "Bengaluru CCTV (bcam_0066)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing049_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0067",
+    "node_id": "11833025768",
+    "name": "Bengaluru CCTV (bcam_0067)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents097_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0068",
+    "node_id": "12110804692",
+    "name": "Bengaluru CCTV (bcam_0068)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery002_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0069",
+    "node_id": "13245207983",
+    "name": "Bengaluru CCTV (bcam_0069)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary015_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0070",
+    "node_id": "11833025767",
+    "name": "Bengaluru CCTV (bcam_0070)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents100_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0071",
+    "node_id": "13377587172",
+    "name": "Bengaluru CCTV (bcam_0071)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting009_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0072",
+    "node_id": "249087379",
+    "name": "Bengaluru CCTV (bcam_0072)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting040_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0073",
+    "node_id": "12119648833",
+    "name": "Bengaluru CCTV (bcam_0073)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism029_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0074",
+    "node_id": "3997461614",
+    "name": "Bengaluru CCTV (bcam_0074)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse046_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0075",
+    "node_id": "3997461614",
+    "name": "Bengaluru CCTV (bcam_0075)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing114_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0076",
+    "node_id": "3997461614",
+    "name": "Bengaluru CCTV (bcam_0076)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting009_x264A.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0077",
+    "node_id": "9835980904",
+    "name": "Bengaluru CCTV (bcam_0077)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson016_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0078",
+    "node_id": "6584009930",
+    "name": "Bengaluru CCTV (bcam_0078)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents036_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0079",
+    "node_id": "11286429146",
+    "name": "Bengaluru CCTV (bcam_0079)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson021_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0080",
+    "node_id": "6584009930",
+    "name": "Bengaluru CCTV (bcam_0080)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion001_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0081",
+    "node_id": "253890176",
+    "name": "Bengaluru CCTV (bcam_0081)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting017_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0082",
+    "node_id": "12119471433",
+    "name": "Bengaluru CCTV (bcam_0082)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting027_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0083",
+    "node_id": "3257973903",
+    "name": "Bengaluru CCTV (bcam_0083)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing072_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0084",
+    "node_id": "3257973903",
+    "name": "Bengaluru CCTV (bcam_0084)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_360_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0085",
+    "node_id": "11898985155",
+    "name": "Bengaluru CCTV (bcam_0085)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting039_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0086",
+    "node_id": "631605749",
+    "name": "Bengaluru CCTV (bcam_0086)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism048_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0087",
+    "node_id": "10019806500",
+    "name": "Bengaluru CCTV (bcam_0087)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary034_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0088",
+    "node_id": "11937017208",
+    "name": "Bengaluru CCTV (bcam_0088)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery038_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0089",
+    "node_id": "12511734436",
+    "name": "Bengaluru CCTV (bcam_0089)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting035_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0090",
+    "node_id": "9981910313",
+    "name": "Bengaluru CCTV (bcam_0090)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents125_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0091",
+    "node_id": "12483048819",
+    "name": "Bengaluru CCTV (bcam_0091)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery058_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0092",
+    "node_id": "10016346058",
+    "name": "Bengaluru CCTV (bcam_0092)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest014_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0093",
+    "node_id": "10991399130",
+    "name": "Bengaluru CCTV (bcam_0093)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents038_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0094",
+    "node_id": "6797112087",
+    "name": "Bengaluru CCTV (bcam_0094)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents042_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0095",
+    "node_id": "3740962156",
+    "name": "Bengaluru CCTV (bcam_0095)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery131_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0096",
+    "node_id": "12492736735",
+    "name": "Bengaluru CCTV (bcam_0096)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing107_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0097",
+    "node_id": "13364006481",
+    "name": "Bengaluru CCTV (bcam_0097)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism014_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0098",
+    "node_id": "12460929619",
+    "name": "Bengaluru CCTV (bcam_0098)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary019_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0099",
+    "node_id": "13954289414",
+    "name": "Bengaluru CCTV (bcam_0099)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting021_x264A.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0100",
+    "node_id": "12749935676",
+    "name": "Bengaluru CCTV (bcam_0100)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery055_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0101",
+    "node_id": "430043529",
+    "name": "Bengaluru CCTV (bcam_0101)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting045_x264A.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0102",
+    "node_id": "10016159594",
+    "name": "Bengaluru CCTV (bcam_0102)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary033_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0103",
+    "node_id": "9981175234",
+    "name": "Bengaluru CCTV (bcam_0103)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents142_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0104",
+    "node_id": "11283488136",
+    "name": "Bengaluru CCTV (bcam_0104)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing026_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0105",
+    "node_id": "12498576060",
+    "name": "Bengaluru CCTV (bcam_0105)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting049_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0106",
+    "node_id": "11283443532",
+    "name": "Bengaluru CCTV (bcam_0106)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting042_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0107",
+    "node_id": "9981175234",
+    "name": "Bengaluru CCTV (bcam_0107)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting047_x264A.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0108",
+    "node_id": "13351794841",
+    "name": "Bengaluru CCTV (bcam_0108)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault006_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0109",
+    "node_id": "11283488050",
+    "name": "Bengaluru CCTV (bcam_0109)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents039_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0110",
+    "node_id": "11385560188",
+    "name": "Bengaluru CCTV (bcam_0110)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse010_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0111",
+    "node_id": "11833058098",
+    "name": "Bengaluru CCTV (bcam_0111)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_621_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0112",
+    "node_id": "11385560188",
+    "name": "Bengaluru CCTV (bcam_0112)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest043_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0113",
+    "node_id": "12492736709",
+    "name": "Bengaluru CCTV (bcam_0113)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents134_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0114",
+    "node_id": "12550783786",
+    "name": "Bengaluru CCTV (bcam_0114)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_452_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0115",
+    "node_id": "3476360258",
+    "name": "Bengaluru CCTV (bcam_0115)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting026_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0116",
+    "node_id": "3476360258",
+    "name": "Bengaluru CCTV (bcam_0116)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion010_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0117",
+    "node_id": "13821823691",
+    "name": "Bengaluru CCTV (bcam_0117)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism040_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0118",
+    "node_id": "334473795",
+    "name": "Bengaluru CCTV (bcam_0118)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents020_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0119",
+    "node_id": "3741079393",
+    "name": "Bengaluru CCTV (bcam_0119)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting003_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0120",
+    "node_id": "2890442001",
+    "name": "Bengaluru CCTV (bcam_0120)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting050_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0121",
+    "node_id": "10120806025",
+    "name": "Bengaluru CCTV (bcam_0121)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest030_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0122",
+    "node_id": "10123614615",
+    "name": "Bengaluru CCTV (bcam_0122)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing059_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0123",
+    "node_id": "3902518302",
+    "name": "Bengaluru CCTV (bcam_0123)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents048_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0124",
+    "node_id": "12864985109",
+    "name": "Bengaluru CCTV (bcam_0124)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery142_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0125",
+    "node_id": "10123752367",
+    "name": "Bengaluru CCTV (bcam_0125)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_597_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0126",
+    "node_id": "12103756253",
+    "name": "Bengaluru CCTV (bcam_0126)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary011_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0127",
+    "node_id": "11868224435",
+    "name": "Bengaluru CCTV (bcam_0127)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_606_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0128",
+    "node_id": "11868224435",
+    "name": "Bengaluru CCTV (bcam_0128)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault024_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0129",
+    "node_id": "11868224435",
+    "name": "Bengaluru CCTV (bcam_0129)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary049_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0130",
+    "node_id": "1837823400",
+    "name": "Bengaluru CCTV (bcam_0130)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing014_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0131",
+    "node_id": "13462186483",
+    "name": "Bengaluru CCTV (bcam_0131)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_722_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0132",
+    "node_id": "13447636735",
+    "name": "Bengaluru CCTV (bcam_0132)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary048_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0133",
+    "node_id": "9546674012",
+    "name": "Outdoor",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest010_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0134",
+    "node_id": "4044110261",
+    "name": "Bengaluru CCTV (bcam_0134)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting044_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0135",
+    "node_id": "663599761",
+    "name": "Bengaluru CCTV (bcam_0135)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism034_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0136",
+    "node_id": "13447636735",
+    "name": "Bengaluru CCTV (bcam_0136)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Vandalism/Vandalism044_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0137",
+    "node_id": "4017403934",
+    "name": "Bengaluru CCTV (bcam_0137)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing074_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0138",
+    "node_id": "11799154692",
+    "name": "Bengaluru CCTV (bcam_0138)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting043_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0139",
+    "node_id": "8989627059",
+    "name": "Bengaluru CCTV (bcam_0139)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault044_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0140",
+    "node_id": "11659636810",
+    "name": "Bengaluru CCTV (bcam_0140)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest001_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0141",
+    "node_id": "7441887249",
+    "name": "Bengaluru CCTV (bcam_0141)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery064_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0142",
+    "node_id": "9103464455",
+    "name": "Bengaluru CCTV (bcam_0142)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing024_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0143",
+    "node_id": "12712748554",
+    "name": "Bengaluru CCTV (bcam_0143)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson032_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0144",
+    "node_id": "4960830623",
+    "name": "Bengaluru CCTV (bcam_0144)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting044_x264A.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0145",
+    "node_id": "4960830623",
+    "name": "Bengaluru CCTV (bcam_0145)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson020_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0146",
+    "node_id": "4960830623",
+    "name": "Bengaluru CCTV (bcam_0146)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery089_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0147",
+    "node_id": "4960830623",
+    "name": "Bengaluru CCTV (bcam_0147)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery126_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0148",
+    "node_id": "4960830623",
+    "name": "Bengaluru CCTV (bcam_0148)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson008_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0149",
+    "node_id": "4960830623",
+    "name": "Bengaluru CCTV (bcam_0149)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest042_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0150",
+    "node_id": "3148752999",
+    "name": "Bengaluru CCTV (bcam_0150)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion029_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0151",
+    "node_id": "3148752999",
+    "name": "Bengaluru CCTV (bcam_0151)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shooting/Shooting051_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0152",
+    "node_id": "3148752999",
+    "name": "Bengaluru CCTV (bcam_0152)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest002_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0153",
+    "node_id": "12943206945",
+    "name": "Bengaluru CCTV (bcam_0153)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing112_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0154",
+    "node_id": "10044013208",
+    "name": "Bengaluru CCTV (bcam_0154)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents130_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0155",
+    "node_id": "10123614615",
+    "name": "Bengaluru CCTV (bcam_0155)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Assault/Assault051_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0156",
+    "node_id": "10123614615",
+    "name": "Bengaluru CCTV (bcam_0156)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting014_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0157",
+    "node_id": "12128921370",
+    "name": "Bengaluru CCTV (bcam_0157)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arson/Arson012_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0158",
+    "node_id": "12135138827",
+    "name": "Bengaluru CCTV (bcam_0158)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest020_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0159",
+    "node_id": "249143297",
+    "name": "Bengaluru CCTV (bcam_0159)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery071_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0160",
+    "node_id": "12145487309",
+    "name": "Bengaluru CCTV (bcam_0160)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Burglary/Burglary090_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0161",
+    "node_id": "263155937",
+    "name": "Bengaluru CCTV (bcam_0161)",
+    "sources": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents115_x264.mp4"
+    ]
+  },
+  {
+    "camera_id": "bcam_0162",
+    "node_id": "316662161",
+    "name": "Bengaluru CCTV (bcam_0162)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0163",
+    "node_id": "11675668173",
+    "name": "Bengaluru CCTV (bcam_0163)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0164",
+    "node_id": "286964496",
+    "name": "Bengaluru CCTV (bcam_0164)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0165",
+    "node_id": "12466406369",
+    "name": "Bengaluru CCTV (bcam_0165)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0166",
+    "node_id": "663941145",
+    "name": "Bengaluru CCTV (bcam_0166)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0167",
+    "node_id": "663941125",
+    "name": "Bengaluru CCTV (bcam_0167)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0168",
+    "node_id": "12190248464",
+    "name": "Bengaluru CCTV (bcam_0168)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0169",
+    "node_id": "3343297211",
+    "name": "Bengaluru CCTV (bcam_0169)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0170",
+    "node_id": "11986919771",
+    "name": "Bengaluru CCTV (bcam_0170)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0171",
+    "node_id": "10917913837",
+    "name": "Bengaluru CCTV (bcam_0171)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0172",
+    "node_id": "677286845",
+    "name": "Bengaluru CCTV (bcam_0172)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0173",
+    "node_id": "12069211373",
+    "name": "Bengaluru CCTV (bcam_0173)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0174",
+    "node_id": "12069211373",
+    "name": "Bengaluru CCTV (bcam_0174)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0175",
+    "node_id": "10010509072",
+    "name": "Public",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0176",
+    "node_id": "347295721",
+    "name": "Dome",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0177",
+    "node_id": "1560168993",
+    "name": "Dome",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0178",
+    "node_id": "10006152758",
+    "name": "Bengaluru CCTV (bcam_0178)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0179",
+    "node_id": "13352359381",
+    "name": "Bengaluru CCTV (bcam_0179)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0180",
+    "node_id": "1560168993",
+    "name": "Bengaluru CCTV (bcam_0180)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0181",
+    "node_id": "1582167837",
+    "name": "Bengaluru CCTV (bcam_0181)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0182",
+    "node_id": "4999327658",
+    "name": "Stairs climb facing",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0183",
+    "node_id": "1582167837",
+    "name": "Bengaluru CCTV (bcam_0183)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0184",
+    "node_id": "13352359379",
+    "name": "Platform",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0185",
+    "node_id": "12147885423",
+    "name": "Bengaluru CCTV (bcam_0185)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0186",
+    "node_id": "3755589255",
+    "name": "Dome",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0187",
+    "node_id": "3676198945",
+    "name": "Bengaluru CCTV (bcam_0187)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0188",
+    "node_id": "3755589251",
+    "name": "Bengaluru CCTV (bcam_0188)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0189",
+    "node_id": "3755605237",
+    "name": "Bengaluru CCTV (bcam_0189)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0190",
+    "node_id": "10006152758",
+    "name": "Bengaluru CCTV (bcam_0190)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0191",
+    "node_id": "4999327658",
+    "name": "Stairs climb facing",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0192",
+    "node_id": "347295716",
+    "name": "Bengaluru CCTV (bcam_0192)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0193",
+    "node_id": "3755589231",
+    "name": "Bengaluru CCTV (bcam_0193)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0194",
+    "node_id": "3755605237",
+    "name": "Bengaluru CCTV (bcam_0194)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0195",
+    "node_id": "1636820456",
+    "name": "Dome",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0196",
+    "node_id": "680021334",
+    "name": "Bengaluru CCTV (bcam_0196)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0197",
+    "node_id": "10015684285",
+    "name": "Bengaluru CCTV (bcam_0197)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0198",
+    "node_id": "12102882513",
+    "name": "Bengaluru CCTV (bcam_0198)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0199",
+    "node_id": "11425338076",
+    "name": "Bengaluru CCTV (bcam_0199)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0200",
+    "node_id": "12128921373",
+    "name": "Bengaluru CCTV (bcam_0200)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0201",
+    "node_id": "1611272572",
+    "name": "Bengaluru CCTV (bcam_0201)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0202",
+    "node_id": "12134185334",
+    "name": "Bengaluru CCTV (bcam_0202)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0203",
+    "node_id": "12690542172",
+    "name": "Bengaluru CCTV (bcam_0203)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0204",
+    "node_id": "13396930934",
+    "name": "Bengaluru CCTV (bcam_0204)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0205",
+    "node_id": "314698439",
+    "name": "Bengaluru CCTV (bcam_0205)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0206",
+    "node_id": "3755589240",
+    "name": "Bengaluru CCTV (bcam_0206)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0207",
+    "node_id": "1820387917",
+    "name": "Bengaluru CCTV (bcam_0207)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0208",
+    "node_id": "10082172712",
+    "name": "Bengaluru CCTV (bcam_0208)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0209",
+    "node_id": "10082185847",
+    "name": "Bengaluru CCTV (bcam_0209)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0210",
+    "node_id": "10099892035",
+    "name": "Bengaluru CCTV (bcam_0210)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0211",
+    "node_id": "13659423540",
+    "name": "Bengaluru CCTV (bcam_0211)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0212",
+    "node_id": "347295589",
+    "name": "Bengaluru CCTV (bcam_0212)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0213",
+    "node_id": "12096420237",
+    "name": "Bengaluru CCTV (bcam_0213)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0214",
+    "node_id": "12096420237",
+    "name": "Bengaluru CCTV (bcam_0214)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0215",
+    "node_id": "12096420228",
+    "name": "Bengaluru CCTV (bcam_0215)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0216",
+    "node_id": "12096420228",
+    "name": "Bengaluru CCTV (bcam_0216)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0217",
+    "node_id": "12109661043",
+    "name": "Bengaluru CCTV (bcam_0217)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0218",
+    "node_id": "248459878",
+    "name": "Two cameras",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0219",
+    "node_id": "248459878",
+    "name": "Two cameras",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0220",
+    "node_id": "10099892050",
+    "name": "Bengaluru CCTV (bcam_0220)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0221",
+    "node_id": "12767846131",
+    "name": "Four cameras",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0222",
+    "node_id": "248459878",
+    "name": "Two cameras",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0223",
+    "node_id": "429415724",
+    "name": "Bengaluru CCTV (bcam_0223)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0224",
+    "node_id": "429415724",
+    "name": "Bengaluru CCTV (bcam_0224)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0225",
+    "node_id": "10120941857",
+    "name": "Bengaluru CCTV (bcam_0225)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0226",
+    "node_id": "12120691290",
+    "name": "Bengaluru CCTV (bcam_0226)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0227",
+    "node_id": "12143428802",
+    "name": "Bengaluru CCTV (bcam_0227)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0228",
+    "node_id": "11286303326",
+    "name": "Bengaluru CCTV (bcam_0228)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0229",
+    "node_id": "12113879981",
+    "name": "Bengaluru CCTV (bcam_0229)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0230",
+    "node_id": "13094641852",
+    "name": "Bengaluru CCTV (bcam_0230)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0231",
+    "node_id": "661987297",
+    "name": "Bengaluru CCTV (bcam_0231)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0232",
+    "node_id": "7135058060",
+    "name": "Bengaluru CCTV (bcam_0232)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0233",
+    "node_id": "1842803378",
+    "name": "Bengaluru CCTV (bcam_0233)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0234",
+    "node_id": "663317745",
+    "name": "Bengaluru CCTV (bcam_0234)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0235",
+    "node_id": "3701772912",
+    "name": "Bengaluru CCTV (bcam_0235)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0236",
+    "node_id": "3701772935",
+    "name": "Bengaluru CCTV (bcam_0236)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0237",
+    "node_id": "3701772978",
+    "name": "Bengaluru CCTV (bcam_0237)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0238",
+    "node_id": "3701772978",
+    "name": "Bengaluru CCTV (bcam_0238)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0239",
+    "node_id": "663551392",
+    "name": "Bengaluru CCTV (bcam_0239)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0240",
+    "node_id": "12190250104",
+    "name": "Bengaluru CCTV (bcam_0240)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0241",
+    "node_id": "663309948",
+    "name": "Bengaluru CCTV (bcam_0241)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0242",
+    "node_id": "661987292",
+    "name": "Bengaluru CCTV (bcam_0242)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0243",
+    "node_id": "12462431271",
+    "name": "Bengaluru CCTV (bcam_0243)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0244",
+    "node_id": "12462431271",
+    "name": "Bengaluru CCTV (bcam_0244)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0245",
+    "node_id": "12190248433",
+    "name": "Bengaluru CCTV (bcam_0245)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0246",
+    "node_id": "677286850",
+    "name": "Bengaluru CCTV (bcam_0246)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0247",
+    "node_id": "677286850",
+    "name": "Bengaluru CCTV (bcam_0247)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0248",
+    "node_id": "663321357",
+    "name": "Bengaluru CCTV (bcam_0248)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0249",
+    "node_id": "1232953264",
+    "name": "Bengaluru CCTV (bcam_0249)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0250",
+    "node_id": "1232953264",
+    "name": "Bengaluru CCTV (bcam_0250)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0251",
+    "node_id": "10080463668",
+    "name": "Bengaluru CCTV (bcam_0251)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0252",
+    "node_id": "10091881698",
+    "name": "Bengaluru CCTV (bcam_0252)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0253",
+    "node_id": "10091881698",
+    "name": "Bengaluru CCTV (bcam_0253)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0254",
+    "node_id": "12103003050",
+    "name": "Bengaluru CCTV (bcam_0254)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0255",
+    "node_id": "663311724",
+    "name": "Bengaluru CCTV (bcam_0255)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0256",
+    "node_id": "12550783786",
+    "name": "Bengaluru CCTV (bcam_0256)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0257",
+    "node_id": "12550783786",
+    "name": "Bengaluru CCTV (bcam_0257)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0258",
+    "node_id": "12550783786",
+    "name": "Bengaluru CCTV (bcam_0258)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0259",
+    "node_id": "11888858856",
+    "name": "Bengaluru CCTV (bcam_0259)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0260",
+    "node_id": "1435578886",
+    "name": "Bengaluru CCTV (bcam_0260)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0261",
+    "node_id": "12422953360",
+    "name": "Bengaluru CCTV (bcam_0261)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0262",
+    "node_id": "12422953360",
+    "name": "Bengaluru CCTV (bcam_0262)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0263",
+    "node_id": "12422943879",
+    "name": "Bengaluru CCTV (bcam_0263)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0264",
+    "node_id": "1989699986",
+    "name": "Bengaluru CCTV (bcam_0264)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0265",
+    "node_id": "10020558305",
+    "name": "Bengaluru CCTV (bcam_0265)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0266",
+    "node_id": "11432437448",
+    "name": "Bengaluru CCTV (bcam_0266)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0267",
+    "node_id": "12452722462",
+    "name": "Bengaluru CCTV (bcam_0267)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0268",
+    "node_id": "430043558",
+    "name": "Bengaluru CCTV (bcam_0268)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0269",
+    "node_id": "465232461",
+    "name": "Bengaluru CCTV (bcam_0269)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0270",
+    "node_id": "465232461",
+    "name": "Bengaluru CCTV (bcam_0270)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0271",
+    "node_id": "467441381",
+    "name": "Bengaluru CCTV (bcam_0271)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0272",
+    "node_id": "465232461",
+    "name": "Bengaluru CCTV (bcam_0272)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0273",
+    "node_id": "467441381",
+    "name": "Bengaluru CCTV (bcam_0273)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0274",
+    "node_id": "467441381",
+    "name": "Bengaluru CCTV (bcam_0274)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0275",
+    "node_id": "11898969973",
+    "name": "Bengaluru CCTV (bcam_0275)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0276",
+    "node_id": "11898969973",
+    "name": "Bengaluru CCTV (bcam_0276)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0277",
+    "node_id": "11898969973",
+    "name": "Bengaluru CCTV (bcam_0277)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0278",
+    "node_id": "12067463106",
+    "name": "Bengaluru CCTV (bcam_0278)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0279",
+    "node_id": "10011007476",
+    "name": "Bengaluru CCTV (bcam_0279)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0280",
+    "node_id": "12067528999",
+    "name": "Bengaluru CCTV (bcam_0280)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0281",
+    "node_id": "12749935678",
+    "name": "Bengaluru CCTV (bcam_0281)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0282",
+    "node_id": "429415655",
+    "name": "Bengaluru CCTV (bcam_0282)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0283",
+    "node_id": "1567429331",
+    "name": "Bengaluru CCTV (bcam_0283)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0284",
+    "node_id": "429415688",
+    "name": "Bengaluru CCTV (bcam_0284)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0285",
+    "node_id": "249082071",
+    "name": "Bengaluru CCTV (bcam_0285)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0286",
+    "node_id": "583094744",
+    "name": "Bengaluru CCTV (bcam_0286)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0287",
+    "node_id": "12629746503",
+    "name": "Bengaluru CCTV (bcam_0287)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0288",
+    "node_id": "12629746503",
+    "name": "Bengaluru CCTV (bcam_0288)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0289",
+    "node_id": "10123663855",
+    "name": "Bengaluru CCTV (bcam_0289)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0290",
+    "node_id": "1567429330",
+    "name": "Bengaluru CCTV (bcam_0290)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0291",
+    "node_id": "11671067548",
+    "name": "Bengaluru CCTV (bcam_0291)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0292",
+    "node_id": "10123663856",
+    "name": "Bengaluru CCTV (bcam_0292)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0293",
+    "node_id": "13038526143",
+    "name": "Bengaluru CCTV (bcam_0293)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0294",
+    "node_id": "13038526143",
+    "name": "Bengaluru CCTV (bcam_0294)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0295",
+    "node_id": "303959815",
+    "name": "Bengaluru CCTV (bcam_0295)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0296",
+    "node_id": "13020089136",
+    "name": "Bengaluru CCTV (bcam_0296)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0297",
+    "node_id": "13020089130",
+    "name": "Bengaluru CCTV (bcam_0297)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0298",
+    "node_id": "12000425064",
+    "name": "Bengaluru CCTV (bcam_0298)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0299",
+    "node_id": "249262576",
+    "name": "Bengaluru CCTV (bcam_0299)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0300",
+    "node_id": "13245235109",
+    "name": "Bengaluru CCTV (bcam_0300)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0301",
+    "node_id": "13245235109",
+    "name": "Bengaluru CCTV (bcam_0301)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0302",
+    "node_id": "13161545545",
+    "name": "Bengaluru CCTV (bcam_0302)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0303",
+    "node_id": "12103003040",
+    "name": "Bengaluru CCTV (bcam_0303)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0304",
+    "node_id": "12103003050",
+    "name": "Bengaluru CCTV (bcam_0304)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0305",
+    "node_id": "12121490910",
+    "name": "Bengaluru CCTV (bcam_0305)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0306",
+    "node_id": "12121490910",
+    "name": "Bengaluru CCTV (bcam_0306)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0307",
+    "node_id": "4227954756",
+    "name": "Bengaluru CCTV (bcam_0307)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0308",
+    "node_id": "4227954756",
+    "name": "Bengaluru CCTV (bcam_0308)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0309",
+    "node_id": "12134082441",
+    "name": "Bengaluru CCTV (bcam_0309)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0310",
+    "node_id": "10980051591",
+    "name": "Bengaluru CCTV (bcam_0310)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0311",
+    "node_id": "459554610",
+    "name": "Bengaluru CCTV (bcam_0311)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0312",
+    "node_id": "1820394700",
+    "name": "Bengaluru CCTV (bcam_0312)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0313",
+    "node_id": "10693266725",
+    "name": "Bengaluru CCTV (bcam_0313)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0314",
+    "node_id": "1859880665",
+    "name": "Bengaluru CCTV (bcam_0314)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0315",
+    "node_id": "2382044454",
+    "name": "Bengaluru CCTV (bcam_0315)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0316",
+    "node_id": "2382044454",
+    "name": "Bengaluru CCTV (bcam_0316)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0317",
+    "node_id": "5344535530",
+    "name": "Bengaluru CCTV (bcam_0317)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0318",
+    "node_id": "13245235109",
+    "name": "Bengaluru CCTV (bcam_0318)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0319",
+    "node_id": "2227865026",
+    "name": "Bengaluru CCTV (bcam_0319)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0320",
+    "node_id": "12168378243",
+    "name": "Bengaluru CCTV (bcam_0320)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0321",
+    "node_id": "294084230",
+    "name": "Bengaluru CCTV (bcam_0321)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0322",
+    "node_id": "581466118",
+    "name": "Bengaluru CCTV (bcam_0322)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0323",
+    "node_id": "12429482555",
+    "name": "Bengaluru CCTV (bcam_0323)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0324",
+    "node_id": "12119649222",
+    "name": "Bengaluru CCTV (bcam_0324)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0325",
+    "node_id": "2407023036",
+    "name": "Bengaluru CCTV (bcam_0325)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0326",
+    "node_id": "2407023045",
+    "name": "Bengaluru CCTV (bcam_0326)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0327",
+    "node_id": "2407023045",
+    "name": "Bengaluru CCTV (bcam_0327)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0328",
+    "node_id": "2407023036",
+    "name": "Bengaluru CCTV (bcam_0328)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0329",
+    "node_id": "347243184",
+    "name": "Bengaluru CCTV (bcam_0329)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0330",
+    "node_id": "347257334",
+    "name": "Bengaluru CCTV (bcam_0330)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0331",
+    "node_id": "347257334",
+    "name": "Bengaluru CCTV (bcam_0331)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0332",
+    "node_id": "459554599",
+    "name": "Bengaluru CCTV (bcam_0332)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0333",
+    "node_id": "347256345",
+    "name": "Bengaluru CCTV (bcam_0333)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0334",
+    "node_id": "347256291",
+    "name": "Bengaluru CCTV (bcam_0334)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0335",
+    "node_id": "2405825784",
+    "name": "Bengaluru CCTV (bcam_0335)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0336",
+    "node_id": "459811912",
+    "name": "Bengaluru CCTV (bcam_0336)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0337",
+    "node_id": "459811912",
+    "name": "Bengaluru CCTV (bcam_0337)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0338",
+    "node_id": "308924725",
+    "name": "Bengaluru CCTV (bcam_0338)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0339",
+    "node_id": "308924725",
+    "name": "Bengaluru CCTV (bcam_0339)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0340",
+    "node_id": "459781797",
+    "name": "Bengaluru CCTV (bcam_0340)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0341",
+    "node_id": "11190377751",
+    "name": "Bengaluru CCTV (bcam_0341)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0342",
+    "node_id": "11190377751",
+    "name": "Bengaluru CCTV (bcam_0342)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0343",
+    "node_id": "13800870761",
+    "name": "Bengaluru CCTV (bcam_0343)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0344",
+    "node_id": "13800870761",
+    "name": "Bengaluru CCTV (bcam_0344)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0345",
+    "node_id": "13800870761",
+    "name": "Bengaluru CCTV (bcam_0345)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0346",
+    "node_id": "308924547",
+    "name": "Bengaluru CCTV (bcam_0346)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0347",
+    "node_id": "308924547",
+    "name": "Bengaluru CCTV (bcam_0347)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0348",
+    "node_id": "308924547",
+    "name": "Bengaluru CCTV (bcam_0348)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0349",
+    "node_id": "309593163",
+    "name": "Bengaluru CCTV (bcam_0349)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0350",
+    "node_id": "309593163",
+    "name": "Bengaluru CCTV (bcam_0350)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0351",
+    "node_id": "309593163",
+    "name": "Bengaluru CCTV (bcam_0351)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0352",
+    "node_id": "11017150565",
+    "name": "Bengaluru CCTV (bcam_0352)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0353",
+    "node_id": "6904610900",
+    "name": "Bengaluru CCTV (bcam_0353)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0354",
+    "node_id": "6904610900",
+    "name": "Bengaluru CCTV (bcam_0354)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0355",
+    "node_id": "6904570957",
+    "name": "Bengaluru CCTV (bcam_0355)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0356",
+    "node_id": "6904570957",
+    "name": "Bengaluru CCTV (bcam_0356)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0357",
+    "node_id": "4073604939",
+    "name": "Bengaluru CCTV (bcam_0357)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0358",
+    "node_id": "4073604939",
+    "name": "Bengaluru CCTV (bcam_0358)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0359",
+    "node_id": "287793596",
+    "name": "Bengaluru CCTV (bcam_0359)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0360",
+    "node_id": "10120806024",
+    "name": "Bengaluru CCTV (bcam_0360)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0361",
+    "node_id": "12462507950",
+    "name": "Bengaluru CCTV (bcam_0361)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0362",
+    "node_id": "12462507950",
+    "name": "Bengaluru CCTV (bcam_0362)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0363",
+    "node_id": "249098610",
+    "name": "Bengaluru CCTV (bcam_0363)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0364",
+    "node_id": "249098610",
+    "name": "Bengaluru CCTV (bcam_0364)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0365",
+    "node_id": "249098610",
+    "name": "Bengaluru CCTV (bcam_0365)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0366",
+    "node_id": "12103756253",
+    "name": "Bengaluru CCTV (bcam_0366)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0367",
+    "node_id": "247958462",
+    "name": "Bengaluru CCTV (bcam_0367)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0368",
+    "node_id": "247958462",
+    "name": "Bengaluru CCTV (bcam_0368)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0369",
+    "node_id": "248003861",
+    "name": "Bengaluru CCTV (bcam_0369)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0370",
+    "node_id": "247966134",
+    "name": "Bengaluru CCTV (bcam_0370)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0371",
+    "node_id": "247966134",
+    "name": "Bengaluru CCTV (bcam_0371)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0372",
+    "node_id": "247966134",
+    "name": "Bengaluru CCTV (bcam_0372)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0373",
+    "node_id": "247966134",
+    "name": "Bengaluru CCTV (bcam_0373)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0374",
+    "node_id": "459752789",
+    "name": "Bengaluru CCTV (bcam_0374)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0375",
+    "node_id": "11986548658",
+    "name": "Bengaluru CCTV (bcam_0375)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0376",
+    "node_id": "11283443539",
+    "name": "Bengaluru CCTV (bcam_0376)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0377",
+    "node_id": "11496183613",
+    "name": "Bengaluru CCTV (bcam_0377)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0378",
+    "node_id": "11496183613",
+    "name": "Bengaluru CCTV (bcam_0378)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0379",
+    "node_id": "11496183613",
+    "name": "Bengaluru CCTV (bcam_0379)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0380",
+    "node_id": "11496183613",
+    "name": "Bengaluru CCTV (bcam_0380)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0381",
+    "node_id": "11496183613",
+    "name": "Bengaluru CCTV (bcam_0381)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0382",
+    "node_id": "13447636734",
+    "name": "Bengaluru CCTV (bcam_0382)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0383",
+    "node_id": "3701772914",
+    "name": "Bengaluru CCTV (bcam_0383)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0384",
+    "node_id": "11898969992",
+    "name": "Bengaluru CCTV (bcam_0384)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0385",
+    "node_id": "11898969992",
+    "name": "Bengaluru CCTV (bcam_0385)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0386",
+    "node_id": "447079475",
+    "name": "Bengaluru CCTV (bcam_0386)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0387",
+    "node_id": "447079475",
+    "name": "Bengaluru CCTV (bcam_0387)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0388",
+    "node_id": "13094641898",
+    "name": "Bengaluru CCTV (bcam_0388)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0389",
+    "node_id": "10086459886",
+    "name": "Bengaluru CCTV (bcam_0389)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0390",
+    "node_id": "10086459886",
+    "name": "Bengaluru CCTV (bcam_0390)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0391",
+    "node_id": "10086459886",
+    "name": "Bengaluru CCTV (bcam_0391)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0392",
+    "node_id": "10086459886",
+    "name": "Bengaluru CCTV (bcam_0392)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0393",
+    "node_id": "427531037",
+    "name": "Bengaluru CCTV (bcam_0393)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0394",
+    "node_id": "427531037",
+    "name": "Bengaluru CCTV (bcam_0394)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0395",
+    "node_id": "11690829576",
+    "name": "Bengaluru CCTV (bcam_0395)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0396",
+    "node_id": "10272772657",
+    "name": "Bengaluru CCTV (bcam_0396)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0397",
+    "node_id": "10272772657",
+    "name": "Bengaluru CCTV (bcam_0397)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0398",
+    "node_id": "11659636814",
+    "name": "Bengaluru CCTV (bcam_0398)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0399",
+    "node_id": "12452723320",
+    "name": "Bengaluru CCTV (bcam_0399)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0400",
+    "node_id": "11707402956",
+    "name": "Bengaluru CCTV (bcam_0400)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0401",
+    "node_id": "9363518173",
+    "name": "Bengaluru CCTV (bcam_0401)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0402",
+    "node_id": "11493846401",
+    "name": "Bengaluru CCTV (bcam_0402)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0403",
+    "node_id": "12069211372",
+    "name": "Bengaluru CCTV (bcam_0403)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0404",
+    "node_id": "4044110264",
+    "name": "Bengaluru CCTV (bcam_0404)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0405",
+    "node_id": "465232502",
+    "name": "Bengaluru CCTV (bcam_0405)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0406",
+    "node_id": "12088405631",
+    "name": "Bengaluru CCTV (bcam_0406)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0407",
+    "node_id": "9162183600",
+    "name": "Bengaluru CCTV (bcam_0407)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0408",
+    "node_id": "12088405631",
+    "name": "Bengaluru CCTV (bcam_0408)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0409",
+    "node_id": "12712668069",
+    "name": "Bengaluru CCTV (bcam_0409)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0410",
+    "node_id": "10121033904",
+    "name": "Bengaluru CCTV (bcam_0410)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0411",
+    "node_id": "319889847",
+    "name": "Bengaluru CCTV (bcam_0411)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0412",
+    "node_id": "12712668069",
+    "name": "Bengaluru CCTV (bcam_0412)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0413",
+    "node_id": "12827961143",
+    "name": "Bengaluru CCTV (bcam_0413)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0414",
+    "node_id": "10121033904",
+    "name": "Bengaluru CCTV (bcam_0414)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0415",
+    "node_id": "10121033904",
+    "name": "Bengaluru CCTV (bcam_0415)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0416",
+    "node_id": "12827961143",
+    "name": "Bengaluru CCTV (bcam_0416)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0417",
+    "node_id": "11986919771",
+    "name": "Bengaluru CCTV (bcam_0417)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0418",
+    "node_id": "10036347979",
+    "name": "Bengaluru CCTV (bcam_0418)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0419",
+    "node_id": "10036347979",
+    "name": "Bengaluru CCTV (bcam_0419)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0420",
+    "node_id": "10036347979",
+    "name": "Bengaluru CCTV (bcam_0420)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0421",
+    "node_id": "13503199220",
+    "name": "Bengaluru CCTV (bcam_0421)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0422",
+    "node_id": "10121158751",
+    "name": "Bengaluru CCTV (bcam_0422)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0423",
+    "node_id": "11986919771",
+    "name": "Bengaluru CCTV (bcam_0423)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0424",
+    "node_id": "11986919771",
+    "name": "Bengaluru CCTV (bcam_0424)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0425",
+    "node_id": "3641907748",
+    "name": "Bengaluru CCTV (bcam_0425)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0426",
+    "node_id": "11286303352",
+    "name": "Bengaluru CCTV (bcam_0426)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0427",
+    "node_id": "11668330753",
+    "name": "Bengaluru CCTV (bcam_0427)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0428",
+    "node_id": "11668330749",
+    "name": "Bengaluru CCTV (bcam_0428)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0429",
+    "node_id": "13428002784",
+    "name": "Bengaluru CCTV (bcam_0429)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0430",
+    "node_id": "10038438802",
+    "name": "Bengaluru CCTV (bcam_0430)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0431",
+    "node_id": "10038438802",
+    "name": "Bengaluru CCTV (bcam_0431)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0432",
+    "node_id": "10082185824",
+    "name": "Bengaluru CCTV (bcam_0432)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0433",
+    "node_id": "12119649231",
+    "name": "Bengaluru CCTV (bcam_0433)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0434",
+    "node_id": "3943325845",
+    "name": "Bengaluru CCTV (bcam_0434)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0435",
+    "node_id": "3943325845",
+    "name": "Bengaluru CCTV (bcam_0435)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0436",
+    "node_id": "1560168993",
+    "name": "Bengaluru CCTV (bcam_0436)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0437",
+    "node_id": "1560168993",
+    "name": "Bengaluru CCTV (bcam_0437)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0438",
+    "node_id": "1560168993",
+    "name": "Bengaluru CCTV (bcam_0438)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0439",
+    "node_id": "12523047689",
+    "name": "Bengaluru CCTV (bcam_0439)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0440",
+    "node_id": "12523047685",
+    "name": "Bengaluru CCTV (bcam_0440)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0441",
+    "node_id": "12523047689",
+    "name": "Bengaluru CCTV (bcam_0441)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0442",
+    "node_id": "1820387919",
+    "name": "Bengaluru CCTV (bcam_0442)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0443",
+    "node_id": "1820387919",
+    "name": "Bengaluru CCTV (bcam_0443)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0444",
+    "node_id": "1820394700",
+    "name": "Bengaluru CCTV (bcam_0444)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0445",
+    "node_id": "1820394700",
+    "name": "Bengaluru CCTV (bcam_0445)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0446",
+    "node_id": "1820394700",
+    "name": "Bengaluru CCTV (bcam_0446)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0447",
+    "node_id": "429286802",
+    "name": "Bengaluru CCTV (bcam_0447)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0448",
+    "node_id": "429286802",
+    "name": "Bengaluru CCTV (bcam_0448)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0449",
+    "node_id": "11898958123",
+    "name": "Bengaluru CCTV (bcam_0449)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0450",
+    "node_id": "11898958123",
+    "name": "Bengaluru CCTV (bcam_0450)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0451",
+    "node_id": "11898958123",
+    "name": "Bengaluru CCTV (bcam_0451)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0452",
+    "node_id": "11898958123",
+    "name": "Bengaluru CCTV (bcam_0452)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0453",
+    "node_id": "12736500201",
+    "name": "Bengaluru CCTV (bcam_0453)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0454",
+    "node_id": "12736500201",
+    "name": "Bengaluru CCTV (bcam_0454)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0455",
+    "node_id": "12736500201",
+    "name": "Bengaluru CCTV (bcam_0455)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0456",
+    "node_id": "9573433532",
+    "name": "Bengaluru CCTV (bcam_0456)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0457",
+    "node_id": "9573433532",
+    "name": "Bengaluru CCTV (bcam_0457)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0458",
+    "node_id": "11283443532",
+    "name": "Bengaluru CCTV (bcam_0458)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0459",
+    "node_id": "4381063047",
+    "name": "Bengaluru CCTV (bcam_0459)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0460",
+    "node_id": "347257384",
+    "name": "Bengaluru CCTV (bcam_0460)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0461",
+    "node_id": "459781818",
+    "name": "Bengaluru CCTV (bcam_0461)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0462",
+    "node_id": "459781818",
+    "name": "Bengaluru CCTV (bcam_0462)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0463",
+    "node_id": "423784673",
+    "name": "Bengaluru CCTV (bcam_0463)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0464",
+    "node_id": "11283488159",
+    "name": "Bengaluru CCTV (bcam_0464)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0465",
+    "node_id": "11283488159",
+    "name": "Bengaluru CCTV (bcam_0465)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0466",
+    "node_id": "1434179296",
+    "name": "Bengaluru CCTV (bcam_0466)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0467",
+    "node_id": "13377650797",
+    "name": "Bengaluru CCTV (bcam_0467)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0468",
+    "node_id": "11195725340",
+    "name": "Bengaluru CCTV (bcam_0468)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0469",
+    "node_id": "2631157971",
+    "name": "Bengaluru CCTV (bcam_0469)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0470",
+    "node_id": "461755154",
+    "name": "Bengaluru CCTV (bcam_0470)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0471",
+    "node_id": "11898958148",
+    "name": "Bengaluru CCTV (bcam_0471)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0472",
+    "node_id": "13503179446",
+    "name": "Bengaluru CCTV (bcam_0472)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0473",
+    "node_id": "11195725340",
+    "name": "Bengaluru CCTV (bcam_0473)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0474",
+    "node_id": "13094641898",
+    "name": "Bengaluru CCTV (bcam_0474)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0475",
+    "node_id": "12102866560",
+    "name": "Bengaluru CCTV (bcam_0475)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0476",
+    "node_id": "12102866560",
+    "name": "Bengaluru CCTV (bcam_0476)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0477",
+    "node_id": "12096420221",
+    "name": "Bengaluru CCTV (bcam_0477)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0478",
+    "node_id": "12952280481",
+    "name": "Bengaluru CCTV (bcam_0478)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0479",
+    "node_id": "11475453355",
+    "name": "Bengaluru CCTV (bcam_0479)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0480",
+    "node_id": "11475453355",
+    "name": "Bengaluru CCTV (bcam_0480)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0481",
+    "node_id": "11475453355",
+    "name": "Bengaluru CCTV (bcam_0481)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0482",
+    "node_id": "10601663776",
+    "name": "Bengaluru CCTV (bcam_0482)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0483",
+    "node_id": "12020051776",
+    "name": "Bengaluru CCTV (bcam_0483)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0484",
+    "node_id": "12020051776",
+    "name": "Bengaluru CCTV (bcam_0484)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0485",
+    "node_id": "12067464260",
+    "name": "Bengaluru CCTV (bcam_0485)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0486",
+    "node_id": "12067464260",
+    "name": "Bengaluru CCTV (bcam_0486)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0487",
+    "node_id": "294081383",
+    "name": "Bengaluru CCTV (bcam_0487)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0488",
+    "node_id": "427593166",
+    "name": "Bengaluru CCTV (bcam_0488)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0489",
+    "node_id": "11195725340",
+    "name": "Bengaluru CCTV (bcam_0489)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0490",
+    "node_id": "11195725340",
+    "name": "Bengaluru CCTV (bcam_0490)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0491",
+    "node_id": "11195725429",
+    "name": "Bengaluru CCTV (bcam_0491)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0492",
+    "node_id": "11195725429",
+    "name": "Bengaluru CCTV (bcam_0492)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0493",
+    "node_id": "11195725429",
+    "name": "Bengaluru CCTV (bcam_0493)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0494",
+    "node_id": "11195725429",
+    "name": "Bengaluru CCTV (bcam_0494)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0495",
+    "node_id": "12169419218",
+    "name": "Bengaluru CCTV (bcam_0495)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0496",
+    "node_id": "12460840976",
+    "name": "Bengaluru CCTV (bcam_0496)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0497",
+    "node_id": "426962381",
+    "name": "Bengaluru CCTV (bcam_0497)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0498",
+    "node_id": "4585191595",
+    "name": "Bengaluru CCTV (bcam_0498)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0499",
+    "node_id": "4585191595",
+    "name": "Bengaluru CCTV (bcam_0499)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0500",
+    "node_id": "9708788394",
+    "name": "Bengaluru CCTV (bcam_0500)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0501",
+    "node_id": "9708788394",
+    "name": "Bengaluru CCTV (bcam_0501)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0502",
+    "node_id": "9708788394",
+    "name": "Bengaluru CCTV (bcam_0502)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0503",
+    "node_id": "13945376782",
+    "name": "Bengaluru CCTV (bcam_0503)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0504",
+    "node_id": "10697561501",
+    "name": "Bengaluru CCTV (bcam_0504)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0505",
+    "node_id": "10697561501",
+    "name": "Bengaluru CCTV (bcam_0505)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0506",
+    "node_id": "13447636716",
+    "name": "Bengaluru CCTV (bcam_0506)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0507",
+    "node_id": "248455447",
+    "name": "Bengaluru CCTV (bcam_0507)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0508",
+    "node_id": "13321896551",
+    "name": "Bengaluru CCTV (bcam_0508)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0509",
+    "node_id": "12462400266",
+    "name": "Bengaluru CCTV (bcam_0509)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0510",
+    "node_id": "314698529",
+    "name": "Bengaluru CCTV (bcam_0510)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0511",
+    "node_id": "314698529",
+    "name": "Bengaluru CCTV (bcam_0511)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0512",
+    "node_id": "12103003048",
+    "name": "Bengaluru CCTV (bcam_0512)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0513",
+    "node_id": "12103003048",
+    "name": "Bengaluru CCTV (bcam_0513)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0514",
+    "node_id": "12103003048",
+    "name": "Bengaluru CCTV (bcam_0514)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0515",
+    "node_id": "427531050",
+    "name": "Bengaluru CCTV (bcam_0515)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0516",
+    "node_id": "427531050",
+    "name": "Bengaluru CCTV (bcam_0516)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0517",
+    "node_id": "427531050",
+    "name": "Bengaluru CCTV (bcam_0517)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0518",
+    "node_id": "1843615733",
+    "name": "Bengaluru CCTV (bcam_0518)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0519",
+    "node_id": "11854316017",
+    "name": "Bengaluru CCTV (bcam_0519)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0520",
+    "node_id": "9835980904",
+    "name": "Bengaluru CCTV (bcam_0520)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0521",
+    "node_id": "3343241409",
+    "name": "Bengaluru CCTV (bcam_0521)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0522",
+    "node_id": "10123752379",
+    "name": "Bengaluru CCTV (bcam_0522)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0523",
+    "node_id": "9835980904",
+    "name": "Bengaluru CCTV (bcam_0523)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0524",
+    "node_id": "9835980904",
+    "name": "Bengaluru CCTV (bcam_0524)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0525",
+    "node_id": "12452722465",
+    "name": "Bengaluru CCTV (bcam_0525)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0526",
+    "node_id": "1274615225",
+    "name": "Bengaluru CCTV (bcam_0526)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0527",
+    "node_id": "11707460716",
+    "name": "Bengaluru CCTV (bcam_0527)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0528",
+    "node_id": "3329646421",
+    "name": "Bengaluru CCTV (bcam_0528)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0529",
+    "node_id": "2631157973",
+    "name": "Bengaluru CCTV (bcam_0529)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0530",
+    "node_id": "2631157973",
+    "name": "Bengaluru CCTV (bcam_0530)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0531",
+    "node_id": "12553312314",
+    "name": "Bengaluru CCTV (bcam_0531)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0532",
+    "node_id": "12553312314",
+    "name": "Bengaluru CCTV (bcam_0532)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0533",
+    "node_id": "10272772657",
+    "name": "Bengaluru CCTV (bcam_0533)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0534",
+    "node_id": "12145487310",
+    "name": "Bengaluru CCTV (bcam_0534)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0535",
+    "node_id": "316662161",
+    "name": "Bengaluru CCTV (bcam_0535)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0536",
+    "node_id": "316662161",
+    "name": "Bengaluru CCTV (bcam_0536)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0537",
+    "node_id": "11664358424",
+    "name": "Bengaluru CCTV (bcam_0537)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0538",
+    "node_id": "11664358424",
+    "name": "Bengaluru CCTV (bcam_0538)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0539",
+    "node_id": "11664358424",
+    "name": "Bengaluru CCTV (bcam_0539)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0540",
+    "node_id": "1707859994",
+    "name": "Bengaluru CCTV (bcam_0540)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0541",
+    "node_id": "1707859994",
+    "name": "Bengaluru CCTV (bcam_0541)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0542",
+    "node_id": "1707859994",
+    "name": "Bengaluru CCTV (bcam_0542)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0543",
+    "node_id": "1707859994",
+    "name": "Bengaluru CCTV (bcam_0543)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0544",
+    "node_id": "11668330749",
+    "name": "Bengaluru CCTV (bcam_0544)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0545",
+    "node_id": "11668330749",
+    "name": "Bengaluru CCTV (bcam_0545)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0546",
+    "node_id": "11860350949",
+    "name": "Bengaluru CCTV (bcam_0546)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0547",
+    "node_id": "11860350950",
+    "name": "Bengaluru CCTV (bcam_0547)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0548",
+    "node_id": "11731358824",
+    "name": "Bengaluru CCTV (bcam_0548)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0549",
+    "node_id": "11731358824",
+    "name": "Bengaluru CCTV (bcam_0549)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0550",
+    "node_id": "11178628650",
+    "name": "Bengaluru CCTV (bcam_0550)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0551",
+    "node_id": "11178628650",
+    "name": "Bengaluru CCTV (bcam_0551)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0552",
+    "node_id": "1559373157",
+    "name": "Bengaluru CCTV (bcam_0552)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0553",
+    "node_id": "1559373157",
+    "name": "Bengaluru CCTV (bcam_0553)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0554",
+    "node_id": "1559373157",
+    "name": "Bengaluru CCTV (bcam_0554)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0555",
+    "node_id": "1559373157",
+    "name": "Bengaluru CCTV (bcam_0555)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0556",
+    "node_id": "1559373157",
+    "name": "Bengaluru CCTV (bcam_0556)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0557",
+    "node_id": "249595874",
+    "name": "Bengaluru CCTV (bcam_0557)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0558",
+    "node_id": "11178595208",
+    "name": "Bengaluru CCTV (bcam_0558)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0559",
+    "node_id": "11178595208",
+    "name": "Bengaluru CCTV (bcam_0559)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0560",
+    "node_id": "11155354078",
+    "name": "Bengaluru CCTV (bcam_0560)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0561",
+    "node_id": "249086438",
+    "name": "Bengaluru CCTV (bcam_0561)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0562",
+    "node_id": "249086438",
+    "name": "Bengaluru CCTV (bcam_0562)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0563",
+    "node_id": "249086438",
+    "name": "Bengaluru CCTV (bcam_0563)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0564",
+    "node_id": "493493643",
+    "name": "Bengaluru CCTV (bcam_0564)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0565",
+    "node_id": "11178628644",
+    "name": "Bengaluru CCTV (bcam_0565)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0566",
+    "node_id": "2227651436",
+    "name": "Bengaluru CCTV (bcam_0566)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0567",
+    "node_id": "1135758456",
+    "name": "Bengaluru CCTV (bcam_0567)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0568",
+    "node_id": "11156420394",
+    "name": "Bengaluru CCTV (bcam_0568)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0569",
+    "node_id": "5305832620",
+    "name": "Bengaluru CCTV (bcam_0569)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0570",
+    "node_id": "1410617130",
+    "name": "Bengaluru CCTV (bcam_0570)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0571",
+    "node_id": "3997461616",
+    "name": "Bengaluru CCTV (bcam_0571)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0572",
+    "node_id": "10038561361",
+    "name": "Bengaluru CCTV (bcam_0572)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0573",
+    "node_id": "456086082",
+    "name": "Bengaluru CCTV (bcam_0573)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0574",
+    "node_id": "1276378401",
+    "name": "Bengaluru CCTV (bcam_0574)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0575",
+    "node_id": "1276378401",
+    "name": "Bengaluru CCTV (bcam_0575)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0576",
+    "node_id": "1276378401",
+    "name": "Bengaluru CCTV (bcam_0576)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0577",
+    "node_id": "1276378401",
+    "name": "Bengaluru CCTV (bcam_0577)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0578",
+    "node_id": "10917911200",
+    "name": "Bengaluru CCTV (bcam_0578)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0579",
+    "node_id": "10917911200",
+    "name": "Bengaluru CCTV (bcam_0579)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0580",
+    "node_id": "12077841376",
+    "name": "Bengaluru CCTV (bcam_0580)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0581",
+    "node_id": "9786116673",
+    "name": "Bengaluru CCTV (bcam_0581)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0582",
+    "node_id": "456036154",
+    "name": "Bengaluru CCTV (bcam_0582)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0583",
+    "node_id": "10036028772",
+    "name": "Bengaluru CCTV (bcam_0583)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0584",
+    "node_id": "10036028772",
+    "name": "Bengaluru CCTV (bcam_0584)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0585",
+    "node_id": "465232507",
+    "name": "Bengaluru CCTV (bcam_0585)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0586",
+    "node_id": "465232507",
+    "name": "Bengaluru CCTV (bcam_0586)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0587",
+    "node_id": "1837445449",
+    "name": "Bengaluru CCTV (bcam_0587)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0588",
+    "node_id": "2227865026",
+    "name": "Bengaluru CCTV (bcam_0588)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0589",
+    "node_id": "10685000244",
+    "name": "Bengaluru CCTV (bcam_0589)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0590",
+    "node_id": "10685000244",
+    "name": "Bengaluru CCTV (bcam_0590)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0591",
+    "node_id": "13343543419",
+    "name": "Bengaluru CCTV (bcam_0591)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0592",
+    "node_id": "13347971878",
+    "name": "Bengaluru CCTV (bcam_0592)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0593",
+    "node_id": "12623154382",
+    "name": "Bengaluru CCTV (bcam_0593)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0594",
+    "node_id": "11283443539",
+    "name": "Bengaluru CCTV (bcam_0594)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0595",
+    "node_id": "10814598069",
+    "name": "Bengaluru CCTV (bcam_0595)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0596",
+    "node_id": "11064985032",
+    "name": "Bengaluru CCTV (bcam_0596)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0597",
+    "node_id": "2227865145",
+    "name": "Bengaluru CCTV (bcam_0597)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0598",
+    "node_id": "2227865145",
+    "name": "Bengaluru CCTV (bcam_0598)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0599",
+    "node_id": "249137655",
+    "name": "Bengaluru CCTV (bcam_0599)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0600",
+    "node_id": "249137655",
+    "name": "Bengaluru CCTV (bcam_0600)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0601",
+    "node_id": "1836983539",
+    "name": "Bengaluru CCTV (bcam_0601)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0602",
+    "node_id": "12466444275",
+    "name": "Bengaluru CCTV (bcam_0602)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0603",
+    "node_id": "459820588",
+    "name": "Bengaluru CCTV (bcam_0603)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0604",
+    "node_id": "1442068026",
+    "name": "Bengaluru CCTV (bcam_0604)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0605",
+    "node_id": "1442068026",
+    "name": "Bengaluru CCTV (bcam_0605)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0606",
+    "node_id": "1442068026",
+    "name": "Bengaluru CCTV (bcam_0606)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0607",
+    "node_id": "12110804692",
+    "name": "Bengaluru CCTV (bcam_0607)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0608",
+    "node_id": "12110804692",
+    "name": "Bengaluru CCTV (bcam_0608)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0609",
+    "node_id": "12553473320",
+    "name": "Bengaluru CCTV (bcam_0609)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0610",
+    "node_id": "13351778836",
+    "name": "Bengaluru CCTV (bcam_0610)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0611",
+    "node_id": "4562270101",
+    "name": "Bengaluru CCTV (bcam_0611)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0612",
+    "node_id": "4562270101",
+    "name": "Bengaluru CCTV (bcam_0612)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0613",
+    "node_id": "4562270104",
+    "name": "Bengaluru CCTV (bcam_0613)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0614",
+    "node_id": "4562270101",
+    "name": "Bengaluru CCTV (bcam_0614)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0615",
+    "node_id": "11856705106",
+    "name": "Bengaluru CCTV (bcam_0615)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0616",
+    "node_id": "11856705106",
+    "name": "Bengaluru CCTV (bcam_0616)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0617",
+    "node_id": "11856705124",
+    "name": "Bengaluru CCTV (bcam_0617)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0618",
+    "node_id": "11856705102",
+    "name": "Bengaluru CCTV (bcam_0618)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0619",
+    "node_id": "11856705102",
+    "name": "Bengaluru CCTV (bcam_0619)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0620",
+    "node_id": "11856705102",
+    "name": "Bengaluru CCTV (bcam_0620)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0621",
+    "node_id": "249129969",
+    "name": "Bengaluru CCTV (bcam_0621)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0622",
+    "node_id": "3740962156",
+    "name": "Bengaluru CCTV (bcam_0622)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0623",
+    "node_id": "3740962156",
+    "name": "Bengaluru CCTV (bcam_0623)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0624",
+    "node_id": "11853713921",
+    "name": "Bengaluru CCTV (bcam_0624)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0625",
+    "node_id": "12099941391",
+    "name": "Bengaluru CCTV (bcam_0625)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0626",
+    "node_id": "8504197398",
+    "name": "Bengaluru CCTV (bcam_0626)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0627",
+    "node_id": "8504197398",
+    "name": "Bengaluru CCTV (bcam_0627)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0628",
+    "node_id": "8504197398",
+    "name": "Bengaluru CCTV (bcam_0628)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0629",
+    "node_id": "12550783793",
+    "name": "Bengaluru CCTV (bcam_0629)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0630",
+    "node_id": "9999163277",
+    "name": "Bengaluru CCTV (bcam_0630)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0631",
+    "node_id": "10814598080",
+    "name": "Bengaluru CCTV (bcam_0631)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0632",
+    "node_id": "427593071",
+    "name": "Bengaluru CCTV (bcam_0632)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0633",
+    "node_id": "427593071",
+    "name": "Bengaluru CCTV (bcam_0633)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0634",
+    "node_id": "12006314374",
+    "name": "Bengaluru CCTV (bcam_0634)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0635",
+    "node_id": "9103464466",
+    "name": "Bengaluru CCTV (bcam_0635)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0636",
+    "node_id": "663194591",
+    "name": "Bengaluru CCTV (bcam_0636)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0637",
+    "node_id": "1568922475",
+    "name": "Bengaluru CCTV (bcam_0637)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0638",
+    "node_id": "1568922475",
+    "name": "Bengaluru CCTV (bcam_0638)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0639",
+    "node_id": "10016370962",
+    "name": "Bengaluru CCTV (bcam_0639)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0640",
+    "node_id": "12139050247",
+    "name": "Bengaluru CCTV (bcam_0640)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0641",
+    "node_id": "10016370962",
+    "name": "Bengaluru CCTV (bcam_0641)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0642",
+    "node_id": "12139050203",
+    "name": "Bengaluru CCTV (bcam_0642)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0643",
+    "node_id": "12139050203",
+    "name": "Bengaluru CCTV (bcam_0643)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0644",
+    "node_id": "12139050203",
+    "name": "Bengaluru CCTV (bcam_0644)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0645",
+    "node_id": "12139050203",
+    "name": "Bengaluru CCTV (bcam_0645)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0646",
+    "node_id": "10092099787",
+    "name": "Bengaluru CCTV (bcam_0646)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0647",
+    "node_id": "10092099787",
+    "name": "Bengaluru CCTV (bcam_0647)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0648",
+    "node_id": "10092099787",
+    "name": "Bengaluru CCTV (bcam_0648)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0649",
+    "node_id": "427593364",
+    "name": "Bengaluru CCTV (bcam_0649)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0650",
+    "node_id": "429286721",
+    "name": "Bengaluru CCTV (bcam_0650)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0651",
+    "node_id": "429286721",
+    "name": "Bengaluru CCTV (bcam_0651)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0652",
+    "node_id": "429286721",
+    "name": "Bengaluru CCTV (bcam_0652)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0653",
+    "node_id": "12429469459",
+    "name": "Bengaluru CCTV (bcam_0653)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0654",
+    "node_id": "427593276",
+    "name": "Bengaluru CCTV (bcam_0654)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0655",
+    "node_id": "427593276",
+    "name": "Bengaluru CCTV (bcam_0655)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0656",
+    "node_id": "11434604022",
+    "name": "Bengaluru CCTV (bcam_0656)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0657",
+    "node_id": "11434604022",
+    "name": "Bengaluru CCTV (bcam_0657)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0658",
+    "node_id": "11434604028",
+    "name": "Bengaluru CCTV (bcam_0658)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0659",
+    "node_id": "248455485",
+    "name": "Bengaluru CCTV (bcam_0659)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0660",
+    "node_id": "248455485",
+    "name": "Bengaluru CCTV (bcam_0660)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0661",
+    "node_id": "1808727822",
+    "name": "Bengaluru CCTV (bcam_0661)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0662",
+    "node_id": "1808727822",
+    "name": "Bengaluru CCTV (bcam_0662)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0663",
+    "node_id": "1808727822",
+    "name": "Bengaluru CCTV (bcam_0663)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0664",
+    "node_id": "3801887809",
+    "name": "Bengaluru CCTV (bcam_0664)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0665",
+    "node_id": "3801887809",
+    "name": "Bengaluru CCTV (bcam_0665)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0666",
+    "node_id": "11003420608",
+    "name": "Bengaluru CCTV (bcam_0666)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0667",
+    "node_id": "11003420608",
+    "name": "Bengaluru CCTV (bcam_0667)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0668",
+    "node_id": "11003420608",
+    "name": "Bengaluru CCTV (bcam_0668)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0669",
+    "node_id": "11464483506",
+    "name": "Bengaluru CCTV (bcam_0669)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0670",
+    "node_id": "11464483506",
+    "name": "Bengaluru CCTV (bcam_0670)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0671",
+    "node_id": "456086064",
+    "name": "Bengaluru CCTV (bcam_0671)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0672",
+    "node_id": "3526264534",
+    "name": "Bengaluru CCTV (bcam_0672)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0673",
+    "node_id": "3526264534",
+    "name": "Bengaluru CCTV (bcam_0673)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0674",
+    "node_id": "12135211579",
+    "name": "Bengaluru CCTV (bcam_0674)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0675",
+    "node_id": "461789737",
+    "name": "Bengaluru CCTV (bcam_0675)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0676",
+    "node_id": "461789737",
+    "name": "Bengaluru CCTV (bcam_0676)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0677",
+    "node_id": "3292067386",
+    "name": "Bengaluru CCTV (bcam_0677)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0678",
+    "node_id": "3292067386",
+    "name": "Bengaluru CCTV (bcam_0678)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0679",
+    "node_id": "2631157910",
+    "name": "Bengaluru CCTV (bcam_0679)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0680",
+    "node_id": "12022786190",
+    "name": "Bengaluru CCTV (bcam_0680)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0681",
+    "node_id": "12125807043",
+    "name": "Bengaluru CCTV (bcam_0681)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0682",
+    "node_id": "12125807043",
+    "name": "Bengaluru CCTV (bcam_0682)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0683",
+    "node_id": "11668335763",
+    "name": "Bengaluru CCTV (bcam_0683)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0684",
+    "node_id": "11668335763",
+    "name": "Bengaluru CCTV (bcam_0684)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0685",
+    "node_id": "11668335763",
+    "name": "Bengaluru CCTV (bcam_0685)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0686",
+    "node_id": "11668335763",
+    "name": "Bengaluru CCTV (bcam_0686)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0687",
+    "node_id": "461789800",
+    "name": "Bengaluru CCTV (bcam_0687)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0688",
+    "node_id": "10036222160",
+    "name": "Bengaluru CCTV (bcam_0688)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0689",
+    "node_id": "10121158807",
+    "name": "Bengaluru CCTV (bcam_0689)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0690",
+    "node_id": "11707402925",
+    "name": "Bengaluru CCTV (bcam_0690)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0691",
+    "node_id": "12134185375",
+    "name": "Bengaluru CCTV (bcam_0691)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0692",
+    "node_id": "10094511427",
+    "name": "Bengaluru CCTV (bcam_0692)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0693",
+    "node_id": "341621942",
+    "name": "Bengaluru CCTV (bcam_0693)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0694",
+    "node_id": "11690829541",
+    "name": "Bengaluru CCTV (bcam_0694)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0695",
+    "node_id": "12452734631",
+    "name": "Bengaluru CCTV (bcam_0695)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0696",
+    "node_id": "12452734637",
+    "name": "Bengaluru CCTV (bcam_0696)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0697",
+    "node_id": "12087194114",
+    "name": "Bengaluru CCTV (bcam_0697)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0698",
+    "node_id": "12087194114",
+    "name": "Bengaluru CCTV (bcam_0698)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0699",
+    "node_id": "7132452567",
+    "name": "Bengaluru CCTV (bcam_0699)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0700",
+    "node_id": "10123663875",
+    "name": "Bengaluru CCTV (bcam_0700)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0701",
+    "node_id": "12067463085",
+    "name": "Bengaluru CCTV (bcam_0701)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0702",
+    "node_id": "12067463085",
+    "name": "Bengaluru CCTV (bcam_0702)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0703",
+    "node_id": "429415624",
+    "name": "Bengaluru CCTV (bcam_0703)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0704",
+    "node_id": "12104217378",
+    "name": "Bengaluru CCTV (bcam_0704)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0705",
+    "node_id": "12104217378",
+    "name": "Bengaluru CCTV (bcam_0705)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0706",
+    "node_id": "10841378309",
+    "name": "Bengaluru CCTV (bcam_0706)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0707",
+    "node_id": "10841378307",
+    "name": "Bengaluru CCTV (bcam_0707)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0708",
+    "node_id": "1435578902",
+    "name": "Bengaluru CCTV (bcam_0708)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0709",
+    "node_id": "12145487309",
+    "name": "Bengaluru CCTV (bcam_0709)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0710",
+    "node_id": "249082850",
+    "name": "Bengaluru CCTV (bcam_0710)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0711",
+    "node_id": "249082850",
+    "name": "Bengaluru CCTV (bcam_0711)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0712",
+    "node_id": "7157992209",
+    "name": "Bengaluru CCTV (bcam_0712)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0713",
+    "node_id": "7157992209",
+    "name": "Bengaluru CCTV (bcam_0713)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0714",
+    "node_id": "12078411929",
+    "name": "Bengaluru CCTV (bcam_0714)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0715",
+    "node_id": "11283488000",
+    "name": "Bengaluru CCTV (bcam_0715)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0716",
+    "node_id": "12460840976",
+    "name": "Bengaluru CCTV (bcam_0716)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0717",
+    "node_id": "423784673",
+    "name": "Bengaluru CCTV (bcam_0717)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0718",
+    "node_id": "12120691290",
+    "name": "Bengaluru CCTV (bcam_0718)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0719",
+    "node_id": "12184570425",
+    "name": "Bengaluru CCTV (bcam_0719)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0720",
+    "node_id": "11286314194",
+    "name": "Bengaluru CCTV (bcam_0720)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0721",
+    "node_id": "12429482560",
+    "name": "Bengaluru CCTV (bcam_0721)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0722",
+    "node_id": "12429482560",
+    "name": "Bengaluru CCTV (bcam_0722)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0723",
+    "node_id": "12429482560",
+    "name": "Bengaluru CCTV (bcam_0723)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0724",
+    "node_id": "11898958158",
+    "name": "Bengaluru CCTV (bcam_0724)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0725",
+    "node_id": "12150894280",
+    "name": "Bengaluru CCTV (bcam_0725)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0726",
+    "node_id": "12150894280",
+    "name": "Bengaluru CCTV (bcam_0726)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0727",
+    "node_id": "12150894280",
+    "name": "Bengaluru CCTV (bcam_0727)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0728",
+    "node_id": "456086365",
+    "name": "Bengaluru CCTV (bcam_0728)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0729",
+    "node_id": "456086365",
+    "name": "Bengaluru CCTV (bcam_0729)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0730",
+    "node_id": "610179647",
+    "name": "Bengaluru CCTV (bcam_0730)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0731",
+    "node_id": "610179647",
+    "name": "Bengaluru CCTV (bcam_0731)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0732",
+    "node_id": "461755155",
+    "name": "Bengaluru CCTV (bcam_0732)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0733",
+    "node_id": "427531048",
+    "name": "Bengaluru CCTV (bcam_0733)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0734",
+    "node_id": "427531053",
+    "name": "Bengaluru CCTV (bcam_0734)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0735",
+    "node_id": "427531053",
+    "name": "Bengaluru CCTV (bcam_0735)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0736",
+    "node_id": "12553312315",
+    "name": "Bengaluru CCTV (bcam_0736)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0737",
+    "node_id": "9958668791",
+    "name": "Bengaluru CCTV (bcam_0737)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0738",
+    "node_id": "9958668791",
+    "name": "Bengaluru CCTV (bcam_0738)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0739",
+    "node_id": "426962381",
+    "name": "Bengaluru CCTV (bcam_0739)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0740",
+    "node_id": "456086064",
+    "name": "Bengaluru CCTV (bcam_0740)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0741",
+    "node_id": "426962387",
+    "name": "Bengaluru CCTV (bcam_0741)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0742",
+    "node_id": "426962387",
+    "name": "Bengaluru CCTV (bcam_0742)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0743",
+    "node_id": "426962387",
+    "name": "Bengaluru CCTV (bcam_0743)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0744",
+    "node_id": "461755368",
+    "name": "Bengaluru CCTV (bcam_0744)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0745",
+    "node_id": "461755368",
+    "name": "Bengaluru CCTV (bcam_0745)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0746",
+    "node_id": "461755368",
+    "name": "Bengaluru CCTV (bcam_0746)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0747",
+    "node_id": "461755368",
+    "name": "Bengaluru CCTV (bcam_0747)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0748",
+    "node_id": "461755368",
+    "name": "Bengaluru CCTV (bcam_0748)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0749",
+    "node_id": "347257334",
+    "name": "Bengaluru CCTV (bcam_0749)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0750",
+    "node_id": "347243210",
+    "name": "Bengaluru CCTV (bcam_0750)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0751",
+    "node_id": "12425345229",
+    "name": "Bengaluru CCTV (bcam_0751)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0752",
+    "node_id": "1469249224",
+    "name": "Bengaluru CCTV (bcam_0752)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0753",
+    "node_id": "13153859610",
+    "name": "Bengaluru CCTV (bcam_0753)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0754",
+    "node_id": "13153859610",
+    "name": "Bengaluru CCTV (bcam_0754)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0755",
+    "node_id": "11155354065",
+    "name": "Bengaluru CCTV (bcam_0755)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0756",
+    "node_id": "11155354065",
+    "name": "Bengaluru CCTV (bcam_0756)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0757",
+    "node_id": "11155354065",
+    "name": "Bengaluru CCTV (bcam_0757)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0758",
+    "node_id": "11155354065",
+    "name": "Bengaluru CCTV (bcam_0758)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0759",
+    "node_id": "11155354065",
+    "name": "Bengaluru CCTV (bcam_0759)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0760",
+    "node_id": "11178491752",
+    "name": "Bengaluru CCTV (bcam_0760)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0761",
+    "node_id": "12141911057",
+    "name": "Bengaluru CCTV (bcam_0761)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0762",
+    "node_id": "12141911057",
+    "name": "Bengaluru CCTV (bcam_0762)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0763",
+    "node_id": "10091812712",
+    "name": "Bengaluru CCTV (bcam_0763)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0764",
+    "node_id": "12119471447",
+    "name": "Bengaluru CCTV (bcam_0764)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0765",
+    "node_id": "11464483506",
+    "name": "Bengaluru CCTV (bcam_0765)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0766",
+    "node_id": "12128921373",
+    "name": "Bengaluru CCTV (bcam_0766)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0767",
+    "node_id": "12096420239",
+    "name": "Bengaluru CCTV (bcam_0767)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0768",
+    "node_id": "1067769815",
+    "name": "Bengaluru CCTV (bcam_0768)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0769",
+    "node_id": "248462919",
+    "name": "Bengaluru CCTV (bcam_0769)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0770",
+    "node_id": "10603767296",
+    "name": "Bengaluru CCTV (bcam_0770)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0771",
+    "node_id": "1448815656",
+    "name": "Bengaluru CCTV (bcam_0771)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0772",
+    "node_id": "459752789",
+    "name": "Bengaluru CCTV (bcam_0772)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0773",
+    "node_id": "248550899",
+    "name": "Bengaluru CCTV (bcam_0773)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0774",
+    "node_id": "12102946066",
+    "name": "Bengaluru CCTV (bcam_0774)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0775",
+    "node_id": "60952294",
+    "name": "Bengaluru CCTV (bcam_0775)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0776",
+    "node_id": "11707402925",
+    "name": "Bengaluru CCTV (bcam_0776)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0777",
+    "node_id": "11707402926",
+    "name": "Bengaluru CCTV (bcam_0777)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0778",
+    "node_id": "10053692471",
+    "name": "Bengaluru CCTV (bcam_0778)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0779",
+    "node_id": "12103003492",
+    "name": "Bengaluru CCTV (bcam_0779)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0780",
+    "node_id": "459656136",
+    "name": "Bengaluru CCTV (bcam_0780)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0781",
+    "node_id": "12092190216",
+    "name": "Bengaluru CCTV (bcam_0781)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0782",
+    "node_id": "12092190216",
+    "name": "Bengaluru CCTV (bcam_0782)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0783",
+    "node_id": "2678833759",
+    "name": "Bengaluru CCTV (bcam_0783)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0784",
+    "node_id": "2678833759",
+    "name": "Bengaluru CCTV (bcam_0784)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0785",
+    "node_id": "13377587172",
+    "name": "Bengaluru CCTV (bcam_0785)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0786",
+    "node_id": "13377587172",
+    "name": "Bengaluru CCTV (bcam_0786)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0787",
+    "node_id": "13377587172",
+    "name": "Bengaluru CCTV (bcam_0787)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0788",
+    "node_id": "12119471457",
+    "name": "Bengaluru CCTV (bcam_0788)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0789",
+    "node_id": "12119648833",
+    "name": "Bengaluru CCTV (bcam_0789)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0790",
+    "node_id": "423784680",
+    "name": "Bengaluru CCTV (bcam_0790)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0791",
+    "node_id": "12119648833",
+    "name": "Bengaluru CCTV (bcam_0791)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0792",
+    "node_id": "12119648833",
+    "name": "Bengaluru CCTV (bcam_0792)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0793",
+    "node_id": "12119648833",
+    "name": "Bengaluru CCTV (bcam_0793)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0794",
+    "node_id": "11425324466",
+    "name": "Bengaluru CCTV (bcam_0794)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0795",
+    "node_id": "11283443534",
+    "name": "Bengaluru CCTV (bcam_0795)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0796",
+    "node_id": "12135993282",
+    "name": "Bengaluru CCTV (bcam_0796)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0797",
+    "node_id": "12135993282",
+    "name": "Bengaluru CCTV (bcam_0797)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0798",
+    "node_id": "10082185863",
+    "name": "Bengaluru CCTV (bcam_0798)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0799",
+    "node_id": "10082185863",
+    "name": "Bengaluru CCTV (bcam_0799)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0800",
+    "node_id": "10082185863",
+    "name": "Bengaluru CCTV (bcam_0800)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0801",
+    "node_id": "12134088491",
+    "name": "Bengaluru CCTV (bcam_0801)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0802",
+    "node_id": "12134088491",
+    "name": "Bengaluru CCTV (bcam_0802)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0803",
+    "node_id": "12137671665",
+    "name": "Bengaluru CCTV (bcam_0803)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0804",
+    "node_id": "12137671665",
+    "name": "Bengaluru CCTV (bcam_0804)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0805",
+    "node_id": "12137671665",
+    "name": "Bengaluru CCTV (bcam_0805)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0806",
+    "node_id": "11409911729",
+    "name": "Bengaluru CCTV (bcam_0806)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0807",
+    "node_id": "11409911729",
+    "name": "Bengaluru CCTV (bcam_0807)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0808",
+    "node_id": "11420343310",
+    "name": "Bengaluru CCTV (bcam_0808)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0809",
+    "node_id": "10044013205",
+    "name": "Bengaluru CCTV (bcam_0809)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0810",
+    "node_id": "12134115996",
+    "name": "Bengaluru CCTV (bcam_0810)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0811",
+    "node_id": "12128921370",
+    "name": "Bengaluru CCTV (bcam_0811)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0812",
+    "node_id": "4209350090",
+    "name": "Bengaluru CCTV (bcam_0812)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0813",
+    "node_id": "4209350090",
+    "name": "Bengaluru CCTV (bcam_0813)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0814",
+    "node_id": "4209350090",
+    "name": "Bengaluru CCTV (bcam_0814)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0815",
+    "node_id": "12137671805",
+    "name": "Bengaluru CCTV (bcam_0815)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0816",
+    "node_id": "12137671805",
+    "name": "Bengaluru CCTV (bcam_0816)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0817",
+    "node_id": "12137671805",
+    "name": "Bengaluru CCTV (bcam_0817)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0818",
+    "node_id": "12139050232",
+    "name": "Bengaluru CCTV (bcam_0818)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0819",
+    "node_id": "1436067886",
+    "name": "Bengaluru CCTV (bcam_0819)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0820",
+    "node_id": "12113879994",
+    "name": "Bengaluru CCTV (bcam_0820)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0821",
+    "node_id": "11668889354",
+    "name": "Bengaluru CCTV (bcam_0821)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0822",
+    "node_id": "11668889354",
+    "name": "Bengaluru CCTV (bcam_0822)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0823",
+    "node_id": "11669548667",
+    "name": "Bengaluru CCTV (bcam_0823)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0824",
+    "node_id": "12067464262",
+    "name": "Bengaluru CCTV (bcam_0824)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0825",
+    "node_id": "12067464262",
+    "name": "Bengaluru CCTV (bcam_0825)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0826",
+    "node_id": "12067464262",
+    "name": "Bengaluru CCTV (bcam_0826)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0827",
+    "node_id": "12067464257",
+    "name": "Bengaluru CCTV (bcam_0827)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0828",
+    "node_id": "11659636809",
+    "name": "Bengaluru CCTV (bcam_0828)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0829",
+    "node_id": "461789835",
+    "name": "Bengaluru CCTV (bcam_0829)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0830",
+    "node_id": "461789835",
+    "name": "Bengaluru CCTV (bcam_0830)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0831",
+    "node_id": "10016225589",
+    "name": "Bengaluru CCTV (bcam_0831)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0832",
+    "node_id": "10016225589",
+    "name": "Bengaluru CCTV (bcam_0832)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0833",
+    "node_id": "3428132050",
+    "name": "Bengaluru CCTV (bcam_0833)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0834",
+    "node_id": "13377587172",
+    "name": "Bengaluru CCTV (bcam_0834)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0835",
+    "node_id": "13377587172",
+    "name": "Bengaluru CCTV (bcam_0835)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0836",
+    "node_id": "13377587172",
+    "name": "Bengaluru CCTV (bcam_0836)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0837",
+    "node_id": "11857026782",
+    "name": "Bengaluru CCTV (bcam_0837)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0838",
+    "node_id": "11283443532",
+    "name": "Bengaluru CCTV (bcam_0838)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0839",
+    "node_id": "10075533189",
+    "name": "Bengaluru CCTV (bcam_0839)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0840",
+    "node_id": "11856875823",
+    "name": "Bengaluru CCTV (bcam_0840)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0841",
+    "node_id": "11857026782",
+    "name": "Bengaluru CCTV (bcam_0841)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0842",
+    "node_id": "9214185028",
+    "name": "Bengaluru CCTV (bcam_0842)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0843",
+    "node_id": "9214185028",
+    "name": "Bengaluru CCTV (bcam_0843)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0844",
+    "node_id": "9214185028",
+    "name": "Bengaluru CCTV (bcam_0844)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0845",
+    "node_id": "1560168981",
+    "name": "Bengaluru CCTV (bcam_0845)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0846",
+    "node_id": "12452722452",
+    "name": "Bengaluru CCTV (bcam_0846)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0847",
+    "node_id": "247958462",
+    "name": "Bengaluru CCTV (bcam_0847)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0848",
+    "node_id": "12943244643",
+    "name": "Bengaluru CCTV (bcam_0848)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0849",
+    "node_id": "1843615733",
+    "name": "Bengaluru CCTV (bcam_0849)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0850",
+    "node_id": "1843615733",
+    "name": "Bengaluru CCTV (bcam_0850)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0851",
+    "node_id": "1843615733",
+    "name": "Bengaluru CCTV (bcam_0851)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0852",
+    "node_id": "1843615733",
+    "name": "Bengaluru CCTV (bcam_0852)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0853",
+    "node_id": "12523047688",
+    "name": "Bengaluru CCTV (bcam_0853)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0854",
+    "node_id": "12426224468",
+    "name": "Bengaluru CCTV (bcam_0854)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0855",
+    "node_id": "12426224468",
+    "name": "Bengaluru CCTV (bcam_0855)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0856",
+    "node_id": "12426224468",
+    "name": "Bengaluru CCTV (bcam_0856)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0857",
+    "node_id": "13392366409",
+    "name": "Bengaluru CCTV (bcam_0857)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0858",
+    "node_id": "11731358827",
+    "name": "Bengaluru CCTV (bcam_0858)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0859",
+    "node_id": "12134082441",
+    "name": "Bengaluru CCTV (bcam_0859)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0860",
+    "node_id": "10887289993",
+    "name": "Bengaluru CCTV (bcam_0860)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0861",
+    "node_id": "11283443533",
+    "name": "Bengaluru CCTV (bcam_0861)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0862",
+    "node_id": "12462434290",
+    "name": "Bengaluru CCTV (bcam_0862)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0863",
+    "node_id": "12462447307",
+    "name": "Bengaluru CCTV (bcam_0863)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0864",
+    "node_id": "12462447306",
+    "name": "Bengaluru CCTV (bcam_0864)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0865",
+    "node_id": "11342928940",
+    "name": "Bengaluru CCTV (bcam_0865)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0866",
+    "node_id": "11342975173",
+    "name": "Bengaluru CCTV (bcam_0866)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0867",
+    "node_id": "1567429298",
+    "name": "Bengaluru CCTV (bcam_0867)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0868",
+    "node_id": "3701772997",
+    "name": "Bengaluru CCTV (bcam_0868)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0869",
+    "node_id": "10123752398",
+    "name": "Bengaluru CCTV (bcam_0869)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0870",
+    "node_id": "11659636792",
+    "name": "Bengaluru CCTV (bcam_0870)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0871",
+    "node_id": "12078411931",
+    "name": "Bengaluru CCTV (bcam_0871)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0872",
+    "node_id": "12078411931",
+    "name": "Bengaluru CCTV (bcam_0872)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0873",
+    "node_id": "12078411929",
+    "name": "Bengaluru CCTV (bcam_0873)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0874",
+    "node_id": "2187438204",
+    "name": "Bengaluru CCTV (bcam_0874)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0875",
+    "node_id": "12077806030",
+    "name": "Bengaluru CCTV (bcam_0875)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0876",
+    "node_id": "10010432711",
+    "name": "Bengaluru CCTV (bcam_0876)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0877",
+    "node_id": "10010432711",
+    "name": "Bengaluru CCTV (bcam_0877)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0878",
+    "node_id": "10010432711",
+    "name": "Bengaluru CCTV (bcam_0878)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0879",
+    "node_id": "576099520",
+    "name": "Bengaluru CCTV (bcam_0879)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0880",
+    "node_id": "576099520",
+    "name": "Bengaluru CCTV (bcam_0880)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0881",
+    "node_id": "427593298",
+    "name": "Bengaluru CCTV (bcam_0881)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0882",
+    "node_id": "427593298",
+    "name": "Bengaluru CCTV (bcam_0882)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0883",
+    "node_id": "427593298",
+    "name": "Bengaluru CCTV (bcam_0883)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0884",
+    "node_id": "493493827",
+    "name": "Bengaluru CCTV (bcam_0884)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0885",
+    "node_id": "493493827",
+    "name": "Bengaluru CCTV (bcam_0885)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0886",
+    "node_id": "263156256",
+    "name": "Bengaluru CCTV (bcam_0886)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0887",
+    "node_id": "263156256",
+    "name": "Bengaluru CCTV (bcam_0887)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0888",
+    "node_id": "263156256",
+    "name": "Bengaluru CCTV (bcam_0888)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0889",
+    "node_id": "13078310258",
+    "name": "Bengaluru CCTV (bcam_0889)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0890",
+    "node_id": "10024099203",
+    "name": "Bengaluru CCTV (bcam_0890)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0891",
+    "node_id": "10024099203",
+    "name": "Bengaluru CCTV (bcam_0891)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0892",
+    "node_id": "10138074562",
+    "name": "Bengaluru CCTV (bcam_0892)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0893",
+    "node_id": "10138074562",
+    "name": "Bengaluru CCTV (bcam_0893)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0894",
+    "node_id": "13695656486",
+    "name": "Bengaluru CCTV (bcam_0894)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0895",
+    "node_id": "427593284",
+    "name": "Bengaluru CCTV (bcam_0895)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0896",
+    "node_id": "427593284",
+    "name": "Bengaluru CCTV (bcam_0896)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0897",
+    "node_id": "11286429155",
+    "name": "Bengaluru CCTV (bcam_0897)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0898",
+    "node_id": "12183974676",
+    "name": "Bengaluru CCTV (bcam_0898)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0899",
+    "node_id": "11286429155",
+    "name": "Bengaluru CCTV (bcam_0899)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0900",
+    "node_id": "11286429155",
+    "name": "Bengaluru CCTV (bcam_0900)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0901",
+    "node_id": "11286429155",
+    "name": "Bengaluru CCTV (bcam_0901)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0902",
+    "node_id": "11286429155",
+    "name": "Bengaluru CCTV (bcam_0902)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0903",
+    "node_id": "249076473",
+    "name": "Bengaluru CCTV (bcam_0903)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0904",
+    "node_id": "9952942410",
+    "name": "Bengaluru CCTV (bcam_0904)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0905",
+    "node_id": "320647365",
+    "name": "Bengaluru CCTV (bcam_0905)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0906",
+    "node_id": "429231089",
+    "name": "Bengaluru CCTV (bcam_0906)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0907",
+    "node_id": "11155354070",
+    "name": "Bengaluru CCTV (bcam_0907)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0908",
+    "node_id": "12466460005",
+    "name": "Bengaluru CCTV (bcam_0908)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0909",
+    "node_id": "11155354070",
+    "name": "Bengaluru CCTV (bcam_0909)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0910",
+    "node_id": "1837716646",
+    "name": "Bengaluru CCTV (bcam_0910)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0911",
+    "node_id": "12466460005",
+    "name": "Bengaluru CCTV (bcam_0911)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0912",
+    "node_id": "6584009930",
+    "name": "Bengaluru CCTV (bcam_0912)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0913",
+    "node_id": "12614947497",
+    "name": "Bengaluru CCTV (bcam_0913)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0914",
+    "node_id": "6584009927",
+    "name": "Bengaluru CCTV (bcam_0914)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0915",
+    "node_id": "6584009927",
+    "name": "Bengaluru CCTV (bcam_0915)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0916",
+    "node_id": "6584009927",
+    "name": "Bengaluru CCTV (bcam_0916)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0917",
+    "node_id": "429001176",
+    "name": "Bengaluru CCTV (bcam_0917)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0918",
+    "node_id": "429001176",
+    "name": "Bengaluru CCTV (bcam_0918)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0919",
+    "node_id": "12451306660",
+    "name": "Bengaluru CCTV (bcam_0919)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0920",
+    "node_id": "12451306660",
+    "name": "Bengaluru CCTV (bcam_0920)",
+    "sources": []
+  },
+  {
+    "camera_id": "bcam_0921",
+    "node_id": "12451306660",
+    "name": "Bengaluru CCTV (bcam_0921)",
+    "sources": []
+  }
+]

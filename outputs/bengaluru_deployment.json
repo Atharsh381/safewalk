@@ -1,0 +1,1252 @@
+{
+  "placement_mode": "file",
+  "area_label": "12.9716, 77.5946 (r=3500 m)",
+  "note": "UCF-Crime videos carry no geographic metadata. The mapping from video to camera position recorded here was ASSIGNED for this experiment, not measured. Camera POSITIONS are real coordinates on a real street network; the footage attributed to each is held-out test video.",
+  "n_cameras": 921,
+  "n_videos": 161,
+  "assignments": {
+    "bcam_0001": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting025_x264.mp4"
+    ],
+    "bcam_0002": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing061_x264.mp4"
+    ],
+    "bcam_0003": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents013_x264.mp4"
+    ],
+    "bcam_0004": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents002_x264.mp4"
+    ],
+    "bcam_0005": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_722_x264.mp4"
+    ],
+    "bcam_0006": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_a68b4b4a.mp4"
+    ],
+    "bcam_0007": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_13cecf04.mp4"
+    ],
+    "bcam_0008": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery131_x264.mp4"
+    ],
+    "bcam_0009": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting026_x264.mp4"
+    ],
+    "bcam_0010": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents097_x264.mp4"
+    ],
+    "bcam_0011": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_c12f6fda.mp4"
+    ],
+    "bcam_0012": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_55bc29b6.mp4"
+    ],
+    "bcam_0013": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting016_x264.mp4"
+    ],
+    "bcam_0014": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting049_x264.mp4"
+    ],
+    "bcam_0015": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents039_x264.mp4"
+    ],
+    "bcam_0016": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_c0e01b2a.mp4"
+    ],
+    "bcam_0017": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents020_x264.mp4"
+    ],
+    "bcam_0018": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_40c9aceb.mp4"
+    ],
+    "bcam_0019": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_c9a522e8.mp4"
+    ],
+    "bcam_0020": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest020_x264.mp4"
+    ],
+    "bcam_0021": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting027_x264.mp4"
+    ],
+    "bcam_0022": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse046_x264.mp4"
+    ],
+    "bcam_0023": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest030_x264.mp4"
+    ],
+    "bcam_0024": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_bff67964.mp4"
+    ],
+    "bcam_0025": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting009_x264A.mp4"
+    ],
+    "bcam_0026": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting045_x264A.mp4"
+    ],
+    "bcam_0027": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery058_x264.mp4"
+    ],
+    "bcam_0028": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_b2744b79.mp4"
+    ],
+    "bcam_0029": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery002_x264.mp4"
+    ],
+    "bcam_0030": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_452_x264.mp4"
+    ],
+    "bcam_0031": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse010_x264.mp4"
+    ],
+    "bcam_0032": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery089_x264.mp4"
+    ],
+    "bcam_0033": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents042_x264.mp4"
+    ],
+    "bcam_0034": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting050_x264.mp4"
+    ],
+    "bcam_0035": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing026_x264.mp4"
+    ],
+    "bcam_0036": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_bc113f1c.mp4"
+    ],
+    "bcam_0037": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_cc07b431.mp4"
+    ],
+    "bcam_0038": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_f34d0f2a.mp4"
+    ],
+    "bcam_0039": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_ebf2a8c0.mp4"
+    ],
+    "bcam_0040": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_072ef037.mp4"
+    ],
+    "bcam_0041": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_2797851a.mp4"
+    ],
+    "bcam_0042": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_337b397f.mp4"
+    ],
+    "bcam_0043": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing112_x264.mp4"
+    ],
+    "bcam_0044": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_621_x264.mp4"
+    ],
+    "bcam_0045": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents044_x264.mp4"
+    ],
+    "bcam_0046": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_23768fa1.mp4"
+    ],
+    "bcam_0047": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery068_x264.mp4"
+    ],
+    "bcam_0048": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_606_x264.mp4"
+    ],
+    "bcam_0049": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting044_x264.mp4"
+    ],
+    "bcam_0050": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_e8a8765f.mp4"
+    ],
+    "bcam_0051": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_569258d4.mp4"
+    ],
+    "bcam_0052": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse012_x264.mp4"
+    ],
+    "bcam_0053": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery023_x264.mp4"
+    ],
+    "bcam_0054": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery052_x264.mp4"
+    ],
+    "bcam_0055": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents071_x264.mp4"
+    ],
+    "bcam_0056": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_1bc8138b.mp4"
+    ],
+    "bcam_0057": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents024_x264.mp4"
+    ],
+    "bcam_0058": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents008_x264.mp4"
+    ],
+    "bcam_0059": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents048_x264.mp4"
+    ],
+    "bcam_0060": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery117_x264.mp4"
+    ],
+    "bcam_0061": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing024_x264.mp4"
+    ],
+    "bcam_0062": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse027_x264.mp4"
+    ],
+    "bcam_0063": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery093_x264.mp4"
+    ],
+    "bcam_0064": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting009_x264.mp4"
+    ],
+    "bcam_0065": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_ce97ca74.mp4"
+    ],
+    "bcam_0066": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_153eaf10.mp4"
+    ],
+    "bcam_0067": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_7effc718.mp4"
+    ],
+    "bcam_0068": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_49226ce5.mp4"
+    ],
+    "bcam_0069": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery130_x264.mp4"
+    ],
+    "bcam_0070": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest042_x264.mp4"
+    ],
+    "bcam_0071": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery057_x264.mp4"
+    ],
+    "bcam_0072": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_1bf465a1.mp4"
+    ],
+    "bcam_0073": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting044_x264A.mp4"
+    ],
+    "bcam_0074": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_950b28f2.mp4"
+    ],
+    "bcam_0075": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting041_x264.mp4"
+    ],
+    "bcam_0076": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents027_x264.mp4"
+    ],
+    "bcam_0077": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing074_x264.mp4"
+    ],
+    "bcam_0078": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting035_x264.mp4"
+    ],
+    "bcam_0079": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_69a1cfe4.mp4"
+    ],
+    "bcam_0080": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest014_x264.mp4"
+    ],
+    "bcam_0081": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing073_x264.mp4"
+    ],
+    "bcam_0082": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_607087dd.mp4"
+    ],
+    "bcam_0083": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery126_x264.mp4"
+    ],
+    "bcam_0084": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery138_x264.mp4"
+    ],
+    "bcam_0085": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_61bf94b8.mp4"
+    ],
+    "bcam_0086": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents125_x264.mp4"
+    ],
+    "bcam_0087": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting043_x264.mp4"
+    ],
+    "bcam_0088": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting011_x264.mp4"
+    ],
+    "bcam_0089": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing114_x264.mp4"
+    ],
+    "bcam_0090": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing059_x264.mp4"
+    ],
+    "bcam_0091": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_df10c6b1.mp4"
+    ],
+    "bcam_0092": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting047_x264A.mp4"
+    ],
+    "bcam_0093": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_d40dbdde.mp4"
+    ],
+    "bcam_0094": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_2264e958.mp4"
+    ],
+    "bcam_0095": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing067_x264.mp4"
+    ],
+    "bcam_0096": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_8a453cf8.mp4"
+    ],
+    "bcam_0097": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents140_x264.mp4"
+    ],
+    "bcam_0098": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery114_x264.mp4"
+    ],
+    "bcam_0099": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_248_x264.mp4"
+    ],
+    "bcam_0100": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest043_x264.mp4"
+    ],
+    "bcam_0101": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing014_x264.mp4"
+    ],
+    "bcam_0102": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_ffa5b198.mp4"
+    ],
+    "bcam_0103": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_597_x264.mp4"
+    ],
+    "bcam_0104": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents134_x264.mp4"
+    ],
+    "bcam_0105": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents130_x264.mp4"
+    ],
+    "bcam_0106": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing107_x264.mp4"
+    ],
+    "bcam_0107": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery038_x264.mp4"
+    ],
+    "bcam_0108": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents038_x264.mp4"
+    ],
+    "bcam_0109": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_8994211c.mp4"
+    ],
+    "bcam_0110": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_08f58c2a.mp4"
+    ],
+    "bcam_0111": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents142_x264.mp4"
+    ],
+    "bcam_0112": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest002_x264.mp4"
+    ],
+    "bcam_0113": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_49b92fde.mp4"
+    ],
+    "bcam_0114": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing009_x264.mp4"
+    ],
+    "bcam_0115": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery072_x264.mp4"
+    ],
+    "bcam_0116": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing103_x264.mp4"
+    ],
+    "bcam_0117": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse024_x264.mp4"
+    ],
+    "bcam_0118": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents036_x264.mp4"
+    ],
+    "bcam_0119": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_7a6c47d7.mp4"
+    ],
+    "bcam_0120": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_a9472770.mp4"
+    ],
+    "bcam_0121": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting033_x264A.mp4"
+    ],
+    "bcam_0122": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_cebc7781.mp4"
+    ],
+    "bcam_0123": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_b905cce9.mp4"
+    ],
+    "bcam_0124": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents100_x264.mp4"
+    ],
+    "bcam_0125": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_100_x264.mp4"
+    ],
+    "bcam_0126": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_74748293.mp4"
+    ],
+    "bcam_0127": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting014_x264.mp4"
+    ],
+    "bcam_0128": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_eb9dca71.mp4"
+    ],
+    "bcam_0129": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_54c52cab.mp4"
+    ],
+    "bcam_0130": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_37e122a8.mp4"
+    ],
+    "bcam_0131": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_fd56767d.mp4"
+    ],
+    "bcam_0132": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse026_x264.mp4"
+    ],
+    "bcam_0133": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing072_x264.mp4"
+    ],
+    "bcam_0134": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_d5b00d15.mp4"
+    ],
+    "bcam_0135": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_80022bd4.mp4"
+    ],
+    "bcam_0136": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents030_x264.mp4"
+    ],
+    "bcam_0137": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest001_x264.mp4"
+    ],
+    "bcam_0138": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery092_x264.mp4"
+    ],
+    "bcam_0139": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery055_x264.mp4"
+    ],
+    "bcam_0140": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery076_x264.mp4"
+    ],
+    "bcam_0141": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Arrest/Arrest010_x264.mp4"
+    ],
+    "bcam_0142": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Stealing/Stealing049_x264.mp4"
+    ],
+    "bcam_0143": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting017_x264.mp4"
+    ],
+    "bcam_0144": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_9f832409.mp4"
+    ],
+    "bcam_0145": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_feeb5bc0.mp4"
+    ],
+    "bcam_0146": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery071_x264.mp4"
+    ],
+    "bcam_0147": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/RoadAccidents/RoadAccidents115_x264.mp4"
+    ],
+    "bcam_0148": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse020_x264.mp4"
+    ],
+    "bcam_0149": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Abuse/Abuse005_x264.mp4"
+    ],
+    "bcam_0150": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting021_x264A.mp4"
+    ],
+    "bcam_0151": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting038_x264.mp4"
+    ],
+    "bcam_0152": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_be3e9b3e.mp4"
+    ],
+    "bcam_0153": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_4738a045.mp4"
+    ],
+    "bcam_0154": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Shoplifting/Shoplifting014_x264.mp4"
+    ],
+    "bcam_0155": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery142_x264.mp4"
+    ],
+    "bcam_0156": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Fighting/Fighting008_x264.mp4"
+    ],
+    "bcam_0157": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_33b914ca.mp4"
+    ],
+    "bcam_0158": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Normal/Normal_Videos_360_x264.mp4"
+    ],
+    "bcam_0159": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_efbcf689.mp4"
+    ],
+    "bcam_0160": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Robbery/Robbery064_x264.mp4"
+    ],
+    "bcam_0161": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Withheld/withheld_b0368334.mp4"
+    ],
+    "bcam_0162": [],
+    "bcam_0163": [],
+    "bcam_0164": [],
+    "bcam_0165": [],
+    "bcam_0166": [],
+    "bcam_0167": [],
+    "bcam_0168": [],
+    "bcam_0169": [],
+    "bcam_0170": [],
+    "bcam_0171": [],
+    "bcam_0172": [],
+    "bcam_0173": [],
+    "bcam_0174": [],
+    "bcam_0175": [],
+    "bcam_0176": [],
+    "bcam_0177": [],
+    "bcam_0178": [],
+    "bcam_0179": [],
+    "bcam_0180": [],
+    "bcam_0181": [],
+    "bcam_0182": [],
+    "bcam_0183": [],
+    "bcam_0184": [],
+    "bcam_0185": [],
+    "bcam_0186": [],
+    "bcam_0187": [],
+    "bcam_0188": [],
+    "bcam_0189": [],
+    "bcam_0190": [],
+    "bcam_0191": [],
+    "bcam_0192": [],
+    "bcam_0193": [],
+    "bcam_0194": [],
+    "bcam_0195": [],
+    "bcam_0196": [],
+    "bcam_0197": [],
+    "bcam_0198": [],
+    "bcam_0199": [],
+    "bcam_0200": [],
+    "bcam_0201": [],
+    "bcam_0202": [],
+    "bcam_0203": [],
+    "bcam_0204": [],
+    "bcam_0205": [],
+    "bcam_0206": [],
+    "bcam_0207": [],
+    "bcam_0208": [],
+    "bcam_0209": [],
+    "bcam_0210": [],
+    "bcam_0211": [],
+    "bcam_0212": [],
+    "bcam_0213": [],
+    "bcam_0214": [],
+    "bcam_0215": [],
+    "bcam_0216": [],
+    "bcam_0217": [],
+    "bcam_0218": [],
+    "bcam_0219": [],
+    "bcam_0220": [],
+    "bcam_0221": [],
+    "bcam_0222": [],
+    "bcam_0223": [],
+    "bcam_0224": [],
+    "bcam_0225": [],
+    "bcam_0226": [],
+    "bcam_0227": [],
+    "bcam_0228": [],
+    "bcam_0229": [],
+    "bcam_0230": [],
+    "bcam_0231": [],
+    "bcam_0232": [],
+    "bcam_0233": [],
+    "bcam_0234": [],
+    "bcam_0235": [],
+    "bcam_0236": [],
+    "bcam_0237": [],
+    "bcam_0238": [],
+    "bcam_0239": [],
+    "bcam_0240": [],
+    "bcam_0241": [],
+    "bcam_0242": [],
+    "bcam_0243": [],
+    "bcam_0244": [],
+    "bcam_0245": [],
+    "bcam_0246": [],
+    "bcam_0247": [],
+    "bcam_0248": [],
+    "bcam_0249": [],
+    "bcam_0250": [],
+    "bcam_0251": [],
+    "bcam_0252": [],
+    "bcam_0253": [],
+    "bcam_0254": [],
+    "bcam_0255": [],
+    "bcam_0256": [],
+    "bcam_0257": [],
+    "bcam_0258": [],
+    "bcam_0259": [],
+    "bcam_0260": [],
+    "bcam_0261": [],
+    "bcam_0262": [],
+    "bcam_0263": [],
+    "bcam_0264": [],
+    "bcam_0265": [],
+    "bcam_0266": [],
+    "bcam_0267": [],
+    "bcam_0268": [],
+    "bcam_0269": [],
+    "bcam_0270": [],
+    "bcam_0271": [],
+    "bcam_0272": [],
+    "bcam_0273": [],
+    "bcam_0274": [],
+    "bcam_0275": [],
+    "bcam_0276": [],
+    "bcam_0277": [],
+    "bcam_0278": [],
+    "bcam_0279": [],
+    "bcam_0280": [],
+    "bcam_0281": [],
+    "bcam_0282": [],
+    "bcam_0283": [],
+    "bcam_0284": [],
+    "bcam_0285": [],
+    "bcam_0286": [],
+    "bcam_0287": [],
+    "bcam_0288": [],
+    "bcam_0289": [],
+    "bcam_0290": [],
+    "bcam_0291": [],
+    "bcam_0292": [],
+    "bcam_0293": [],
+    "bcam_0294": [],
+    "bcam_0295": [],
+    "bcam_0296": [],
+    "bcam_0297": [],
+    "bcam_0298": [],
+    "bcam_0299": [],
+    "bcam_0300": [],
+    "bcam_0301": [],
+    "bcam_0302": [],
+    "bcam_0303": [],
+    "bcam_0304": [],
+    "bcam_0305": [],
+    "bcam_0306": [],
+    "bcam_0307": [],
+    "bcam_0308": [],
+    "bcam_0309": [],
+    "bcam_0310": [],
+    "bcam_0311": [],
+    "bcam_0312": [],
+    "bcam_0313": [],
+    "bcam_0314": [],
+    "bcam_0315": [],
+    "bcam_0316": [],
+    "bcam_0317": [],
+    "bcam_0318": [],
+    "bcam_0319": [],
+    "bcam_0320": [],
+    "bcam_0321": [],
+    "bcam_0322": [],
+    "bcam_0323": [],
+    "bcam_0324": [],
+    "bcam_0325": [],
+    "bcam_0326": [],
+    "bcam_0327": [],
+    "bcam_0328": [],
+    "bcam_0329": [],
+    "bcam_0330": [],
+    "bcam_0331": [],
+    "bcam_0332": [],
+    "bcam_0333": [],
+    "bcam_0334": [],
+    "bcam_0335": [],
+    "bcam_0336": [],
+    "bcam_0337": [],
+    "bcam_0338": [],
+    "bcam_0339": [],
+    "bcam_0340": [],
+    "bcam_0341": [],
+    "bcam_0342": [],
+    "bcam_0343": [],
+    "bcam_0344": [],
+    "bcam_0345": [],
+    "bcam_0346": [],
+    "bcam_0347": [],
+    "bcam_0348": [],
+    "bcam_0349": [],
+    "bcam_0350": [],
+    "bcam_0351": [],
+    "bcam_0352": [],
+    "bcam_0353": [],
+    "bcam_0354": [],
+    "bcam_0355": [],
+    "bcam_0356": [],
+    "bcam_0357": [],
+    "bcam_0358": [],
+    "bcam_0359": [],
+    "bcam_0360": [],
+    "bcam_0361": [],
+    "bcam_0362": [],
+    "bcam_0363": [],
+    "bcam_0364": [],
+    "bcam_0365": [],
+    "bcam_0366": [],
+    "bcam_0367": [],
+    "bcam_0368": [],
+    "bcam_0369": [],
+    "bcam_0370": [],
+    "bcam_0371": [],
+    "bcam_0372": [],
+    "bcam_0373": [],
+    "bcam_0374": [],
+    "bcam_0375": [],
+    "bcam_0376": [],
+    "bcam_0377": [],
+    "bcam_0378": [],
+    "bcam_0379": [],
+    "bcam_0380": [],
+    "bcam_0381": [],
+    "bcam_0382": [],
+    "bcam_0383": [],
+    "bcam_0384": [],
+    "bcam_0385": [],
+    "bcam_0386": [],
+    "bcam_0387": [],
+    "bcam_0388": [],
+    "bcam_0389": [],
+    "bcam_0390": [],
+    "bcam_0391": [],
+    "bcam_0392": [],
+    "bcam_0393": [],
+    "bcam_0394": [],
+    "bcam_0395": [],
+    "bcam_0396": [],
+    "bcam_0397": [],
+    "bcam_0398": [],
+    "bcam_0399": [],
+    "bcam_0400": [],
+    "bcam_0401": [],
+    "bcam_0402": [],
+    "bcam_0403": [],
+    "bcam_0404": [],
+    "bcam_0405": [],
+    "bcam_0406": [],
+    "bcam_0407": [],
+    "bcam_0408": [],
+    "bcam_0409": [],
+    "bcam_0410": [],
+    "bcam_0411": [],
+    "bcam_0412": [],
+    "bcam_0413": [],
+    "bcam_0414": [],
+    "bcam_0415": [],
+    "bcam_0416": [],
+    "bcam_0417": [],
+    "bcam_0418": [],
+    "bcam_0419": [],
+    "bcam_0420": [],
+    "bcam_0421": [],
+    "bcam_0422": [],
+    "bcam_0423": [],
+    "bcam_0424": [],
+    "bcam_0425": [],
+    "bcam_0426": [],
+    "bcam_0427": [],
+    "bcam_0428": [],
+    "bcam_0429": [],
+    "bcam_0430": [],
+    "bcam_0431": [],
+    "bcam_0432": [],
+    "bcam_0433": [],
+    "bcam_0434": [],
+    "bcam_0435": [],
+    "bcam_0436": [],
+    "bcam_0437": [],
+    "bcam_0438": [],
+    "bcam_0439": [],
+    "bcam_0440": [],
+    "bcam_0441": [],
+    "bcam_0442": [],
+    "bcam_0443": [],
+    "bcam_0444": [],
+    "bcam_0445": [],
+    "bcam_0446": [],
+    "bcam_0447": [],
+    "bcam_0448": [],
+    "bcam_0449": [],
+    "bcam_0450": [],
+    "bcam_0451": [],
+    "bcam_0452": [],
+    "bcam_0453": [],
+    "bcam_0454": [],
+    "bcam_0455": [],
+    "bcam_0456": [],
+    "bcam_0457": [],
+    "bcam_0458": [],
+    "bcam_0459": [],
+    "bcam_0460": [],
+    "bcam_0461": [],
+    "bcam_0462": [],
+    "bcam_0463": [],
+    "bcam_0464": [],
+    "bcam_0465": [],
+    "bcam_0466": [],
+    "bcam_0467": [],
+    "bcam_0468": [],
+    "bcam_0469": [],
+    "bcam_0470": [],
+    "bcam_0471": [],
+    "bcam_0472": [],
+    "bcam_0473": [],
+    "bcam_0474": [],
+    "bcam_0475": [],
+    "bcam_0476": [],
+    "bcam_0477": [],
+    "bcam_0478": [],
+    "bcam_0479": [],
+    "bcam_0480": [],
+    "bcam_0481": [],
+    "bcam_0482": [],
+    "bcam_0483": [],
+    "bcam_0484": [],
+    "bcam_0485": [],
+    "bcam_0486": [],
+    "bcam_0487": [],
+    "bcam_0488": [],
+    "bcam_0489": [],
+    "bcam_0490": [],
+    "bcam_0491": [],
+    "bcam_0492": [],
+    "bcam_0493": [],
+    "bcam_0494": [],
+    "bcam_0495": [],
+    "bcam_0496": [],
+    "bcam_0497": [],
+    "bcam_0498": [],
+    "bcam_0499": [],
+    "bcam_0500": [],
+    "bcam_0501": [],
+    "bcam_0502": [],
+    "bcam_0503": [],
+    "bcam_0504": [],
+    "bcam_0505": [],
+    "bcam_0506": [],
+    "bcam_0507": [],
+    "bcam_0508": [],
+    "bcam_0509": [],
+    "bcam_0510": [],
+    "bcam_0511": [],
+    "bcam_0512": [],
+    "bcam_0513": [],
+    "bcam_0514": [],
+    "bcam_0515": [],
+    "bcam_0516": [],
+    "bcam_0517": [],
+    "bcam_0518": [],
+    "bcam_0519": [],
+    "bcam_0520": [],
+    "bcam_0521": [],
+    "bcam_0522": [],
+    "bcam_0523": [],
+    "bcam_0524": [],
+    "bcam_0525": [],
+    "bcam_0526": [],
+    "bcam_0527": [],
+    "bcam_0528": [],
+    "bcam_0529": [],
+    "bcam_0530": [],
+    "bcam_0531": [],
+    "bcam_0532": [],
+    "bcam_0533": [],
+    "bcam_0534": [],
+    "bcam_0535": [],
+    "bcam_0536": [],
+    "bcam_0537": [],
+    "bcam_0538": [],
+    "bcam_0539": [],
+    "bcam_0540": [],
+    "bcam_0541": [],
+    "bcam_0542": [],
+    "bcam_0543": [],
+    "bcam_0544": [],
+    "bcam_0545": [],
+    "bcam_0546": [],
+    "bcam_0547": [],
+    "bcam_0548": [],
+    "bcam_0549": [],
+    "bcam_0550": [],
+    "bcam_0551": [],
+    "bcam_0552": [],
+    "bcam_0553": [],
+    "bcam_0554": [],
+    "bcam_0555": [],
+    "bcam_0556": [],
+    "bcam_0557": [],
+    "bcam_0558": [],
+    "bcam_0559": [],
+    "bcam_0560": [],
+    "bcam_0561": [],
+    "bcam_0562": [],
+    "bcam_0563": [],
+    "bcam_0564": [],
+    "bcam_0565": [],
+    "bcam_0566": [],
+    "bcam_0567": [],
+    "bcam_0568": [],
+    "bcam_0569": [],
+    "bcam_0570": [],
+    "bcam_0571": [],
+    "bcam_0572": [],
+    "bcam_0573": [],
+    "bcam_0574": [],
+    "bcam_0575": [],
+    "bcam_0576": [],
+    "bcam_0577": [],
+    "bcam_0578": [],
+    "bcam_0579": [],
+    "bcam_0580": [],
+    "bcam_0581": [],
+    "bcam_0582": [],
+    "bcam_0583": [],
+    "bcam_0584": [],
+    "bcam_0585": [],
+    "bcam_0586": [],
+    "bcam_0587": [],
+    "bcam_0588": [],
+    "bcam_0589": [],
+    "bcam_0590": [],
+    "bcam_0591": [],
+    "bcam_0592": [],
+    "bcam_0593": [],
+    "bcam_0594": [],
+    "bcam_0595": [],
+    "bcam_0596": [],
+    "bcam_0597": [],
+    "bcam_0598": [],
+    "bcam_0599": [],
+    "bcam_0600": [],
+    "bcam_0601": [],
+    "bcam_0602": [],
+    "bcam_0603": [],
+    "bcam_0604": [],
+    "bcam_0605": [],
+    "bcam_0606": [],
+    "bcam_0607": [],
+    "bcam_0608": [],
+    "bcam_0609": [],
+    "bcam_0610": [],
+    "bcam_0611": [],
+    "bcam_0612": [],
+    "bcam_0613": [],
+    "bcam_0614": [],
+    "bcam_0615": [],
+    "bcam_0616": [],
+    "bcam_0617": [],
+    "bcam_0618": [],
+    "bcam_0619": [],
+    "bcam_0620": [],
+    "bcam_0621": [],
+    "bcam_0622": [],
+    "bcam_0623": [],
+    "bcam_0624": [],
+    "bcam_0625": [],
+    "bcam_0626": [],
+    "bcam_0627": [],
+    "bcam_0628": [],
+    "bcam_0629": [],
+    "bcam_0630": [],
+    "bcam_0631": [],
+    "bcam_0632": [],
+    "bcam_0633": [],
+    "bcam_0634": [],
+    "bcam_0635": [],
+    "bcam_0636": [],
+    "bcam_0637": [],
+    "bcam_0638": [],
+    "bcam_0639": [],
+    "bcam_0640": [],
+    "bcam_0641": [],
+    "bcam_0642": [],
+    "bcam_0643": [],
+    "bcam_0644": [],
+    "bcam_0645": [],
+    "bcam_0646": [],
+    "bcam_0647": [],
+    "bcam_0648": [],
+    "bcam_0649": [],
+    "bcam_0650": [],
+    "bcam_0651": [],
+    "bcam_0652": [],
+    "bcam_0653": [],
+    "bcam_0654": [],
+    "bcam_0655": [],
+    "bcam_0656": [],
+    "bcam_0657": [],
+    "bcam_0658": [],
+    "bcam_0659": [],
+    "bcam_0660": [],
+    "bcam_0661": [],
+    "bcam_0662": [],
+    "bcam_0663": [],
+    "bcam_0664": [],
+    "bcam_0665": [],
+    "bcam_0666": [],
+    "bcam_0667": [],
+    "bcam_0668": [],
+    "bcam_0669": [],
+    "bcam_0670": [],
+    "bcam_0671": [],
+    "bcam_0672": [],
+    "bcam_0673": [],
+    "bcam_0674": [],
+    "bcam_0675": [],
+    "bcam_0676": [],
+    "bcam_0677": [],
+    "bcam_0678": [],
+    "bcam_0679": [],
+    "bcam_0680": [],
+    "bcam_0681": [],
+    "bcam_0682": [],
+    "bcam_0683": [],
+    "bcam_0684": [],
+    "bcam_0685": [],
+    "bcam_0686": [],
+    "bcam_0687": [],
+    "bcam_0688": [],
+    "bcam_0689": [],
+    "bcam_0690": [],
+    "bcam_0691": [],
+    "bcam_0692": [],
+    "bcam_0693": [],
+    "bcam_0694": [],
+    "bcam_0695": [],
+    "bcam_0696": [],
+    "bcam_0697": [],
+    "bcam_0698": [],
+    "bcam_0699": [],
+    "bcam_0700": [],
+    "bcam_0701": [],
+    "bcam_0702": [],
+    "bcam_0703": [],
+    "bcam_0704": [],
+    "bcam_0705": [],
+    "bcam_0706": [],
+    "bcam_0707": [],
+    "bcam_0708": [],
+    "bcam_0709": [],
+    "bcam_0710": [],
+    "bcam_0711": [],
+    "bcam_0712": [],
+    "bcam_0713": [],
+    "bcam_0714": [],
+    "bcam_0715": [],
+    "bcam_0716": [],
+    "bcam_0717": [],
+    "bcam_0718": [],
+    "bcam_0719": [],
+    "bcam_0720": [],
+    "bcam_0721": [],
+    "bcam_0722": [],
+    "bcam_0723": [],
+    "bcam_0724": [],
+    "bcam_0725": [],
+    "bcam_0726": [],
+    "bcam_0727": [],
+    "bcam_0728": [],
+    "bcam_0729": [],
+    "bcam_0730": [],
+    "bcam_0731": [],
+    "bcam_0732": [],
+    "bcam_0733": [],
+    "bcam_0734": [],
+    "bcam_0735": [],
+    "bcam_0736": [],
+    "bcam_0737": [],
+    "bcam_0738": [],
+    "bcam_0739": [],
+    "bcam_0740": [],
+    "bcam_0741": [],
+    "bcam_0742": [],
+    "bcam_0743": [],
+    "bcam_0744": [],
+    "bcam_0745": [],
+    "bcam_0746": [],
+    "bcam_0747": [],
+    "bcam_0748": [],
+    "bcam_0749": [],
+    "bcam_0750": [],
+    "bcam_0751": [],
+    "bcam_0752": [],
+    "bcam_0753": [],
+    "bcam_0754": [],
+    "bcam_0755": [],
+    "bcam_0756": [],
+    "bcam_0757": [],
+    "bcam_0758": [],
+    "bcam_0759": [],
+    "bcam_0760": [],
+    "bcam_0761": [],
+    "bcam_0762": [],
+    "bcam_0763": [],
+    "bcam_0764": [],
+    "bcam_0765": [],
+    "bcam_0766": [],
+    "bcam_0767": [],
+    "bcam_0768": [],
+    "bcam_0769": [],
+    "bcam_0770": [],
+    "bcam_0771": [],
+    "bcam_0772": [],
+    "bcam_0773": [],
+    "bcam_0774": [],
+    "bcam_0775": [],
+    "bcam_0776": [],
+    "bcam_0777": [],
+    "bcam_0778": [],
+    "bcam_0779": [],
+    "bcam_0780": [],
+    "bcam_0781": [],
+    "bcam_0782": [],
+    "bcam_0783": [],
+    "bcam_0784": [],
+    "bcam_0785": [],
+    "bcam_0786": [],
+    "bcam_0787": [],
+    "bcam_0788": [],
+    "bcam_0789": [],
+    "bcam_0790": [],
+    "bcam_0791": [],
+    "bcam_0792": [],
+    "bcam_0793": [],
+    "bcam_0794": [],
+    "bcam_0795": [],
+    "bcam_0796": [],
+    "bcam_0797": [],
+    "bcam_0798": [],
+    "bcam_0799": [],
+    "bcam_0800": [],
+    "bcam_0801": [],
+    "bcam_0802": [],
+    "bcam_0803": [],
+    "bcam_0804": [],
+    "bcam_0805": [],
+    "bcam_0806": [],
+    "bcam_0807": [],
+    "bcam_0808": [],
+    "bcam_0809": [],
+    "bcam_0810": [],
+    "bcam_0811": [],
+    "bcam_0812": [],
+    "bcam_0813": [],
+    "bcam_0814": [],
+    "bcam_0815": [],
+    "bcam_0816": [],
+    "bcam_0817": [],
+    "bcam_0818": [],
+    "bcam_0819": [],
+    "bcam_0820": [],
+    "bcam_0821": [],
+    "bcam_0822": [],
+    "bcam_0823": [],
+    "bcam_0824": [],
+    "bcam_0825": [],
+    "bcam_0826": [],
+    "bcam_0827": [],
+    "bcam_0828": [],
+    "bcam_0829": [],
+    "bcam_0830": [],
+    "bcam_0831": [],
+    "bcam_0832": [],
+    "bcam_0833": [],
+    "bcam_0834": [],
+    "bcam_0835": [],
+    "bcam_0836": [],
+    "bcam_0837": [],
+    "bcam_0838": [],
+    "bcam_0839": [],
+    "bcam_0840": [],
+    "bcam_0841": [],
+    "bcam_0842": [],
+    "bcam_0843": [],
+    "bcam_0844": [],
+    "bcam_0845": [],
+    "bcam_0846": [],
+    "bcam_0847": [],
+    "bcam_0848": [],
+    "bcam_0849": [],
+    "bcam_0850": [],
+    "bcam_0851": [],
+    "bcam_0852": [],
+    "bcam_0853": [],
+    "bcam_0854": [],
+    "bcam_0855": [],
+    "bcam_0856": [],
+    "bcam_0857": [],
+    "bcam_0858": [],
+    "bcam_0859": [],
+    "bcam_0860": [],
+    "bcam_0861": [],
+    "bcam_0862": [],
+    "bcam_0863": [],
+    "bcam_0864": [],
+    "bcam_0865": [],
+    "bcam_0866": [],
+    "bcam_0867": [],
+    "bcam_0868": [],
+    "bcam_0869": [],
+    "bcam_0870": [],
+    "bcam_0871": [],
+    "bcam_0872": [],
+    "bcam_0873": [],
+    "bcam_0874": [],
+    "bcam_0875": [],
+    "bcam_0876": [],
+    "bcam_0877": [],
+    "bcam_0878": [],
+    "bcam_0879": [],
+    "bcam_0880": [],
+    "bcam_0881": [],
+    "bcam_0882": [],
+    "bcam_0883": [],
+    "bcam_0884": [],
+    "bcam_0885": [],
+    "bcam_0886": [],
+    "bcam_0887": [],
+    "bcam_0888": [],
+    "bcam_0889": [],
+    "bcam_0890": [],
+    "bcam_0891": [],
+    "bcam_0892": [],
+    "bcam_0893": [],
+    "bcam_0894": [],
+    "bcam_0895": [],
+    "bcam_0896": [],
+    "bcam_0897": [],
+    "bcam_0898": [],
+    "bcam_0899": [],
+    "bcam_0900": [],
+    "bcam_0901": [],
+    "bcam_0902": [],
+    "bcam_0903": [],
+    "bcam_0904": [],
+    "bcam_0905": [],
+    "bcam_0906": [],
+    "bcam_0907": [],
+    "bcam_0908": [],
+    "bcam_0909": [],
+    "bcam_0910": [],
+    "bcam_0911": [],
+    "bcam_0912": [],
+    "bcam_0913": [],
+    "bcam_0914": [],
+    "bcam_0915": [],
+    "bcam_0916": [],
+    "bcam_0917": [],
+    "bcam_0918": [],
+    "bcam_0919": [],
+    "bcam_0920": [],
+    "bcam_0921": []
+  }
+}

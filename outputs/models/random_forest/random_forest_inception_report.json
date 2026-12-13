@@ -1,0 +1,196 @@
+{
+  "feature_type": "inception",
+  "match_report": {
+    "feature_type": "inception",
+    "n_videos": 1050,
+    "n_features": 999,
+    "n_matched": 999,
+    "match_rate": 0.9514285714285714,
+    "unmatched_videos": [
+      "/kaggle/working/pedsafe/data/raw/UCF-Crime/Explosion/Explosion046_x264.mp4"
+    ],
+    "unmatched_features": [],
+    "dimension_conflicts": {}
+  },
+  "n_train": 704,
+  "n_val": 160,
+  "n_test": 160,
+  "test_metrics": {
+    "per_class": [
+      {
+        "class": "Abuse",
+        "support": 8,
+        "tp": 1,
+        "fp": 0,
+        "fn": 7,
+        "precision": 1.0,
+        "recall": 0.125,
+        "f1": 0.2222222222222222
+      },
+      {
+        "class": "Arrest",
+        "support": 8,
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "class": "Arson",
+        "support": 8,
+        "tp": 2,
+        "fp": 0,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1": 0.4
+      },
+      {
+        "class": "Assault",
+        "support": 8,
+        "tp": 1,
+        "fp": 2,
+        "fn": 7,
+        "precision": 0.3333333333333333,
+        "recall": 0.125,
+        "f1": 0.18181818181818182
+      },
+      {
+        "class": "Burglary",
+        "support": 15,
+        "tp": 6,
+        "fp": 3,
+        "fn": 9,
+        "precision": 0.6666666666666666,
+        "recall": 0.4,
+        "f1": 0.5
+      },
+      {
+        "class": "Explosion",
+        "support": 8,
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "class": "Fighting",
+        "support": 14,
+        "tp": 12,
+        "fp": 3,
+        "fn": 2,
+        "precision": 0.8,
+        "recall": 0.8571428571428571,
+        "f1": 0.8275862068965518
+      },
+      {
+        "class": "RoadAccidents",
+        "support": 22,
+        "tp": 17,
+        "fp": 33,
+        "fn": 5,
+        "precision": 0.34,
+        "recall": 0.7727272727272727,
+        "f1": 0.47222222222222227
+      },
+      {
+        "class": "Robbery",
+        "support": 22,
+        "tp": 17,
+        "fp": 44,
+        "fn": 5,
+        "precision": 0.2786885245901639,
+        "recall": 0.7727272727272727,
+        "f1": 0.40963855421686746
+      },
+      {
+        "class": "Shooting",
+        "support": 8,
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "class": "Shoplifting",
+        "support": 8,
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "class": "Stealing",
+        "support": 15,
+        "tp": 9,
+        "fp": 9,
+        "fn": 6,
+        "precision": 0.5,
+        "recall": 0.6,
+        "f1": 0.5454545454545454
+      },
+      {
+        "class": "Vandalism",
+        "support": 8,
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      {
+        "class": "Normal",
+        "support": 8,
+        "tp": 1,
+        "fp": 0,
+        "fn": 7,
+        "precision": 1.0,
+        "recall": 0.125,
+        "f1": 0.2222222222222222
+      }
+    ],
+    "summary": {
+      "accuracy": 0.4125,
+      "balanced_accuracy": 0.28768552875695735,
+      "macro_f1": 0.2700831539323438,
+      "weighted_f1": 0.3429941448133181,
+      "n_samples": 160,
+      "n_classes_present": 14
+    },
+    "binary": {
+      "tp": 152,
+      "fp": 7,
+      "fn": 0,
+      "tn": 1,
+      "precision": 0.9559748427672956,
+      "recall": 1.0,
+      "f1": 0.977491961414791,
+      "false_alarm_rate": 0.875,
+      "accuracy": 0.95625
+    }
+  },
+  "config": {
+    "feature_types": [
+      "inception",
+      "c3d"
+    ],
+    "inception_root": null,
+    "c3d_root": null,
+    "frame_pooling": "mean",
+    "n_estimators": 300,
+    "max_depth": null,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced",
+    "n_jobs": -1,
+    "seed": 42
+  }
+}

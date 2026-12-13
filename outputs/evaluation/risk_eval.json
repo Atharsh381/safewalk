@@ -1,0 +1,22 @@
+{
+  "auc": 0.8246,
+  "auc_persistence_baseline": 0.8158,
+  "pai_by_topk_pct": {
+    "5": 5.666,
+    "10": 3.328,
+    "20": 3.213,
+    "30": 2.746
+  },
+  "hit_rate_by_topk_pct": {
+    "5": 0.2891,
+    "10": 0.3412,
+    "20": 0.6445,
+    "30": 0.8246
+  },
+  "n_train_detections": 1529,
+  "n_holdout_crimes": 211,
+  "n_positive_cameras": 19,
+  "n_negative_cameras": 3,
+  "cutoff_timestamp": 1786644000.0,
+  "notes": []
+}

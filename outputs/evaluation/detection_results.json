@@ -1,0 +1,173 @@
+{
+  "_provenance": "Reconstructed from the recorded Kaggle training run of 2026-08-24 (deterministic, seed-fixed). Numbers are verbatim from that run's evaluate.py output; the figure was re-rendered locally.",
+  "checkpoint": "outputs/models/run_8class/best.pt",
+  "n_test_videos": 120,
+  "classes": [
+    "Abuse",
+    "Arrest",
+    "Fighting",
+    "RoadAccidents",
+    "Robbery",
+    "Shoplifting",
+    "Stealing",
+    "Normal"
+  ],
+  "video_level": {
+    "accuracy": 0.575,
+    "balanced_accuracy": 0.577,
+    "macro_f1": 0.564,
+    "weighted_f1": 0.573,
+    "chance": 0.125,
+    "per_class": {
+      "RoadAccidents": {
+        "precision": 0.545,
+        "recall": 0.545,
+        "f1": 0.545,
+        "support": 22
+      },
+      "Robbery": {
+        "precision": 0.75,
+        "recall": 0.545,
+        "f1": 0.632,
+        "support": 22
+      },
+      "Abuse": {
+        "precision": 0.591,
+        "recall": 0.867,
+        "f1": 0.703,
+        "support": 15
+      },
+      "Arrest": {
+        "precision": 0.636,
+        "recall": 0.467,
+        "f1": 0.538,
+        "support": 15
+      },
+      "Fighting": {
+        "precision": 0.636,
+        "recall": 0.467,
+        "f1": 0.538,
+        "support": 15
+      },
+      "Stealing": {
+        "precision": 0.474,
+        "recall": 0.6,
+        "f1": 0.529,
+        "support": 15
+      },
+      "Shoplifting": {
+        "precision": 0.5,
+        "recall": 0.625,
+        "f1": 0.556,
+        "support": 8
+      },
+      "Normal": {
+        "precision": 0.444,
+        "recall": 0.5,
+        "f1": 0.471,
+        "support": 8
+      }
+    },
+    "confusion_matrix": [
+      [
+        13,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        7,
+        1,
+        2,
+        0,
+        1,
+        2,
+        1
+      ],
+      [
+        4,
+        1,
+        7,
+        0,
+        0,
+        0,
+        2,
+        1
+      ],
+      [
+        3,
+        1,
+        1,
+        12,
+        1,
+        0,
+        3,
+        1
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        12,
+        3,
+        3,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        1,
+        5,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        2,
+        2,
+        1,
+        9,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        3,
+        0,
+        0,
+        0,
+        4
+      ]
+    ],
+    "binary_crime_vs_normal": {
+      "recall": 0.955,
+      "precision": 0.964,
+      "f1": 0.96,
+      "false_alarm_rate": 0.5
+    }
+  },
+  "clip_level": {
+    "accuracy": 0.51,
+    "balanced_accuracy": 0.509,
+    "macro_f1": 0.496,
+    "weighted_f1": 0.507,
+    "binary_crime_vs_normal": {
+      "recall": 0.943,
+      "precision": 0.964,
+      "f1": 0.953,
+      "false_alarm_rate": 0.5
+    },
+    "note": "context only - inherits UCF-Crime weak-label noise; report video-level"
+  }
+}

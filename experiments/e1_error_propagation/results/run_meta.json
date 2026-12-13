@@ -1,0 +1,18 @@
+{
+ "city": "bengaluru.json",
+ "layouts": 10,
+ "near": 80,
+ "random": 30,
+ "seed": 2026,
+ "thresholds": [
+  0.6,
+  0.7,
+  0.8,
+  0.9
+ ],
+ "known_videos": 106,
+ "excluded_withheld": 55,
+ "detour_budget_pct": 30,
+ "hotspot_threshold": 0.25,
+ "seconds": 528.3
+}

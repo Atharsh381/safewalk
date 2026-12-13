@@ -1,0 +1,6 @@
+# PedSafe Live (the real-world app in app_live/). Small on purpose: no numpy, no torch.
+fastapi>=0.110
+uvicorn[standard]>=0.27
+tzdata             # timezone data (needed on Windows for Asia/Kolkata)
+httpx>=0.27        # only for the test client
+pytest>=7.0        # only for tests

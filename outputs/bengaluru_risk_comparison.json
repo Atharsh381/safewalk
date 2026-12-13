@@ -1,0 +1,37 @@
+{
+  "gaussian_stats": {
+    "n_edges": 25172.0,
+    "mean_edge_risk": 0.161615058424642,
+    "length_weighted_mean_risk": 0.1557241372270512,
+    "median_edge_risk": 0.07999999999999996,
+    "p90_edge_risk": 0.41003477644548764,
+    "max_edge_risk": 0.9944388896483382,
+    "min_edge_risk": 0.07999999999999996,
+    "frac_edges_above_0.5": 0.07520260607023677,
+    "n_active_cameras": 120.0
+  },
+  "dbscan_stats": {
+    "n_edges": 25172.0,
+    "mean_edge_risk": 0.13787725734798592,
+    "median_edge_risk": 0.07999999999999996,
+    "p90_edge_risk": 0.2896500400757845,
+    "max_edge_risk": 0.8990961570215976,
+    "min_edge_risk": 0.07999999999999996,
+    "frac_edges_above_0.5": 0.04087875417130145,
+    "n_clusters": 58.0,
+    "n_singleton_clusters": 38.0
+  },
+  "comparison": {
+    "n_edges": 25172,
+    "pearson_correlation": 0.8965893929032983,
+    "mean_abs_difference": 0.024007366663062475,
+    "max_abs_difference": 0.7779196812708826,
+    "gaussian_mean_risk": 0.16161505842464202,
+    "dbscan_mean_risk": 0.13787725734798595,
+    "gaussian_frac_above_0.5": 0.07520260607023677,
+    "dbscan_frac_above_0.5": 0.04087875417130145
+  },
+  "n_detections": 18694,
+  "n_crime_detections": 4145,
+  "n_cameras_attached": 921
+}

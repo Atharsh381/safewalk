@@ -1,0 +1,1486 @@
+[
+ {
+  "camera": "bcam_0001",
+  "true_class": "Fighting",
+  "clips": 53,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0002",
+  "true_class": "Stealing",
+  "clips": 87,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0003",
+  "true_class": "RoadAccidents",
+  "clips": 256,
+  "crime_clips": 41,
+  "crime_clip_share": 0.16015625,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 41,
+   "0.7": 22,
+   "0.8": 7,
+   "0.9": 2
+  }
+ },
+ {
+  "camera": "bcam_0004",
+  "true_class": "RoadAccidents",
+  "clips": 42,
+  "crime_clips": 5,
+  "crime_clip_share": 0.11904761904761904,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 5,
+   "0.7": 2,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0005",
+  "true_class": "Normal",
+  "clips": 11,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0008",
+  "true_class": "Robbery",
+  "clips": 3944,
+  "crime_clips": 805,
+  "crime_clip_share": 0.20410750507099393,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 805,
+   "0.7": 388,
+   "0.8": 121,
+   "0.9": 1
+  }
+ },
+ {
+  "camera": "bcam_0009",
+  "true_class": "Shoplifting",
+  "clips": 54,
+  "crime_clips": 5,
+  "crime_clip_share": 0.09259259259259259,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 5,
+   "0.7": 2,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0010",
+  "true_class": "RoadAccidents",
+  "clips": 61,
+  "crime_clips": 2,
+  "crime_clip_share": 0.03278688524590164,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 2,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0013",
+  "true_class": "Shoplifting",
+  "clips": 25,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0014",
+  "true_class": "Fighting",
+  "clips": 37,
+  "crime_clips": 33,
+  "crime_clip_share": 0.8918918918918919,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 33,
+   "0.7": 30,
+   "0.8": 4,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0015",
+  "true_class": "RoadAccidents",
+  "clips": 40,
+  "crime_clips": 3,
+  "crime_clip_share": 0.075,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 3,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0017",
+  "true_class": "RoadAccidents",
+  "clips": 21,
+  "crime_clips": 14,
+  "crime_clip_share": 0.6666666666666666,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 14,
+   "0.7": 10,
+   "0.8": 7,
+   "0.9": 1
+  }
+ },
+ {
+  "camera": "bcam_0020",
+  "true_class": "Arrest",
+  "clips": 140,
+  "crime_clips": 2,
+  "crime_clip_share": 0.014285714285714285,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 2,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0021",
+  "true_class": "Shoplifting",
+  "clips": 29,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0022",
+  "true_class": "Abuse",
+  "clips": 30,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0023",
+  "true_class": "Arrest",
+  "clips": 186,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0025",
+  "true_class": "Fighting",
+  "clips": 42,
+  "crime_clips": 3,
+  "crime_clip_share": 0.07142857142857142,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 3,
+   "0.7": 1,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0026",
+  "true_class": "Fighting",
+  "clips": 102,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0027",
+  "true_class": "Robbery",
+  "clips": 46,
+  "crime_clips": 3,
+  "crime_clip_share": 0.06521739130434782,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 3,
+   "0.7": 1,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0029",
+  "true_class": "Robbery",
+  "clips": 48,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0030",
+  "true_class": "Normal",
+  "clips": 18,
+  "crime_clips": 3,
+  "crime_clip_share": 0.16666666666666666,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 3,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0031",
+  "true_class": "Abuse",
+  "clips": 69,
+  "crime_clips": 38,
+  "crime_clip_share": 0.5507246376811594,
+  "majority_crime_class": "Abuse",
+  "crime_clips_by_conf": {
+   "0.6": 38,
+   "0.7": 32,
+   "0.8": 24,
+   "0.9": 13
+  }
+ },
+ {
+  "camera": "bcam_0032",
+  "true_class": "Robbery",
+  "clips": 56,
+  "crime_clips": 6,
+  "crime_clip_share": 0.10714285714285714,
+  "majority_crime_class": "Robbery",
+  "crime_clips_by_conf": {
+   "0.6": 6,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0033",
+  "true_class": "RoadAccidents",
+  "clips": 0,
+  "crime_clips": 0,
+  "crime_clip_share": null,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0034",
+  "true_class": "Shoplifting",
+  "clips": 54,
+  "crime_clips": 1,
+  "crime_clip_share": 0.018518518518518517,
+  "majority_crime_class": "Abuse",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0035",
+  "true_class": "Stealing",
+  "clips": 66,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0043",
+  "true_class": "Stealing",
+  "clips": 33,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0044",
+  "true_class": "Normal",
+  "clips": 39,
+  "crime_clips": 31,
+  "crime_clip_share": 0.7948717948717948,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 31,
+   "0.7": 31,
+   "0.8": 29,
+   "0.9": 23
+  }
+ },
+ {
+  "camera": "bcam_0045",
+  "true_class": "RoadAccidents",
+  "clips": 25,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0047",
+  "true_class": "Robbery",
+  "clips": 74,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0048",
+  "true_class": "Normal",
+  "clips": 401,
+  "crime_clips": 139,
+  "crime_clip_share": 0.34663341645885287,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 139,
+   "0.7": 76,
+   "0.8": 36,
+   "0.9": 3
+  }
+ },
+ {
+  "camera": "bcam_0049",
+  "true_class": "Fighting",
+  "clips": 104,
+  "crime_clips": 2,
+  "crime_clip_share": 0.019230769230769232,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 2,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0052",
+  "true_class": "Abuse",
+  "clips": 8,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0053",
+  "true_class": "Robbery",
+  "clips": 148,
+  "crime_clips": 10,
+  "crime_clip_share": 0.06756756756756757,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 10,
+   "0.7": 2,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0054",
+  "true_class": "Robbery",
+  "clips": 60,
+  "crime_clips": 17,
+  "crime_clip_share": 0.2833333333333333,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 17,
+   "0.7": 4,
+   "0.8": 4,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0055",
+  "true_class": "RoadAccidents",
+  "clips": 26,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0057",
+  "true_class": "RoadAccidents",
+  "clips": 64,
+  "crime_clips": 6,
+  "crime_clip_share": 0.09375,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 6,
+   "0.7": 3,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0058",
+  "true_class": "RoadAccidents",
+  "clips": 9,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0059",
+  "true_class": "RoadAccidents",
+  "clips": 159,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0060",
+  "true_class": "Robbery",
+  "clips": 27,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0061",
+  "true_class": "Stealing",
+  "clips": 111,
+  "crime_clips": 1,
+  "crime_clip_share": 0.009009009009009009,
+  "majority_crime_class": "Shoplifting",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0062",
+  "true_class": "Abuse",
+  "clips": 6,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0063",
+  "true_class": "Robbery",
+  "clips": 19,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0064",
+  "true_class": "Shoplifting",
+  "clips": 384,
+  "crime_clips": 57,
+  "crime_clip_share": 0.1484375,
+  "majority_crime_class": "Shoplifting",
+  "crime_clips_by_conf": {
+   "0.6": 57,
+   "0.7": 20,
+   "0.8": 9,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0069",
+  "true_class": "Robbery",
+  "clips": 34,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0070",
+  "true_class": "Arrest",
+  "clips": 15,
+  "crime_clips": 15,
+  "crime_clip_share": 1.0,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 15,
+   "0.7": 15,
+   "0.8": 15,
+   "0.9": 15
+  }
+ },
+ {
+  "camera": "bcam_0071",
+  "true_class": "Robbery",
+  "clips": 161,
+  "crime_clips": 10,
+  "crime_clip_share": 0.062111801242236024,
+  "majority_crime_class": "Shoplifting",
+  "crime_clips_by_conf": {
+   "0.6": 10,
+   "0.7": 1,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0073",
+  "true_class": "Fighting",
+  "clips": 13,
+  "crime_clips": 2,
+  "crime_clip_share": 0.15384615384615385,
+  "majority_crime_class": "Abuse",
+  "crime_clips_by_conf": {
+   "0.6": 2,
+   "0.7": 1,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0075",
+  "true_class": "Shoplifting",
+  "clips": 37,
+  "crime_clips": 5,
+  "crime_clip_share": 0.13513513513513514,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 5,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0076",
+  "true_class": "RoadAccidents",
+  "clips": 65,
+  "crime_clips": 65,
+  "crime_clip_share": 1.0,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 65,
+   "0.7": 65,
+   "0.8": 65,
+   "0.9": 53
+  }
+ },
+ {
+  "camera": "bcam_0077",
+  "true_class": "Stealing",
+  "clips": 55,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0078",
+  "true_class": "Fighting",
+  "clips": 38,
+  "crime_clips": 1,
+  "crime_clip_share": 0.02631578947368421,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0080",
+  "true_class": "Arrest",
+  "clips": 18,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0081",
+  "true_class": "Stealing",
+  "clips": 63,
+  "crime_clips": 3,
+  "crime_clip_share": 0.047619047619047616,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 3,
+   "0.7": 2,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0083",
+  "true_class": "Robbery",
+  "clips": 361,
+  "crime_clips": 336,
+  "crime_clip_share": 0.9307479224376731,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 336,
+   "0.7": 280,
+   "0.8": 63,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0084",
+  "true_class": "Robbery",
+  "clips": 29,
+  "crime_clips": 1,
+  "crime_clip_share": 0.034482758620689655,
+  "majority_crime_class": "Shoplifting",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0086",
+  "true_class": "RoadAccidents",
+  "clips": 223,
+  "crime_clips": 1,
+  "crime_clip_share": 0.004484304932735426,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0087",
+  "true_class": "Fighting",
+  "clips": 38,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0088",
+  "true_class": "Fighting",
+  "clips": 56,
+  "crime_clips": 6,
+  "crime_clip_share": 0.10714285714285714,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 6,
+   "0.7": 4,
+   "0.8": 2,
+   "0.9": 1
+  }
+ },
+ {
+  "camera": "bcam_0089",
+  "true_class": "Stealing",
+  "clips": 29,
+  "crime_clips": 19,
+  "crime_clip_share": 0.6551724137931034,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 19,
+   "0.7": 14,
+   "0.8": 6,
+   "0.9": 3
+  }
+ },
+ {
+  "camera": "bcam_0090",
+  "true_class": "Stealing",
+  "clips": 54,
+  "crime_clips": 36,
+  "crime_clip_share": 0.6666666666666666,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 36,
+   "0.7": 18,
+   "0.8": 3,
+   "0.9": 1
+  }
+ },
+ {
+  "camera": "bcam_0092",
+  "true_class": "Fighting",
+  "clips": 47,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0095",
+  "true_class": "Stealing",
+  "clips": 46,
+  "crime_clips": 21,
+  "crime_clip_share": 0.45652173913043476,
+  "majority_crime_class": "Robbery",
+  "crime_clips_by_conf": {
+   "0.6": 21,
+   "0.7": 14,
+   "0.8": 11,
+   "0.9": 8
+  }
+ },
+ {
+  "camera": "bcam_0097",
+  "true_class": "RoadAccidents",
+  "clips": 12,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0098",
+  "true_class": "Robbery",
+  "clips": 87,
+  "crime_clips": 10,
+  "crime_clip_share": 0.11494252873563218,
+  "majority_crime_class": "Robbery",
+  "crime_clips_by_conf": {
+   "0.6": 10,
+   "0.7": 5,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0099",
+  "true_class": "Normal",
+  "clips": 110,
+  "crime_clips": 37,
+  "crime_clip_share": 0.33636363636363636,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 37,
+   "0.7": 19,
+   "0.8": 4,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0100",
+  "true_class": "Arrest",
+  "clips": 296,
+  "crime_clips": 1,
+  "crime_clip_share": 0.0033783783783783786,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0101",
+  "true_class": "Stealing",
+  "clips": 183,
+  "crime_clips": 123,
+  "crime_clip_share": 0.6721311475409836,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 123,
+   "0.7": 101,
+   "0.8": 66,
+   "0.9": 23
+  }
+ },
+ {
+  "camera": "bcam_0103",
+  "true_class": "Normal",
+  "clips": 134,
+  "crime_clips": 74,
+  "crime_clip_share": 0.5522388059701493,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 74,
+   "0.7": 43,
+   "0.8": 9,
+   "0.9": 1
+  }
+ },
+ {
+  "camera": "bcam_0104",
+  "true_class": "RoadAccidents",
+  "clips": 85,
+  "crime_clips": 85,
+  "crime_clip_share": 1.0,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 85,
+   "0.7": 85,
+   "0.8": 84,
+   "0.9": 73
+  }
+ },
+ {
+  "camera": "bcam_0105",
+  "true_class": "RoadAccidents",
+  "clips": 47,
+  "crime_clips": 11,
+  "crime_clip_share": 0.23404255319148937,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 11,
+   "0.7": 6,
+   "0.8": 2,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0106",
+  "true_class": "Stealing",
+  "clips": 46,
+  "crime_clips": 4,
+  "crime_clip_share": 0.08695652173913043,
+  "majority_crime_class": "Robbery",
+  "crime_clips_by_conf": {
+   "0.6": 4,
+   "0.7": 2,
+   "0.8": 1,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0107",
+  "true_class": "Robbery",
+  "clips": 138,
+  "crime_clips": 81,
+  "crime_clip_share": 0.5869565217391305,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 81,
+   "0.7": 61,
+   "0.8": 34,
+   "0.9": 7
+  }
+ },
+ {
+  "camera": "bcam_0108",
+  "true_class": "RoadAccidents",
+  "clips": 252,
+  "crime_clips": 123,
+  "crime_clip_share": 0.4880952380952381,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 123,
+   "0.7": 96,
+   "0.8": 68,
+   "0.9": 29
+  }
+ },
+ {
+  "camera": "bcam_0111",
+  "true_class": "RoadAccidents",
+  "clips": 149,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0112",
+  "true_class": "Arrest",
+  "clips": 336,
+  "crime_clips": 45,
+  "crime_clip_share": 0.13392857142857142,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 45,
+   "0.7": 17,
+   "0.8": 2,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0114",
+  "true_class": "Stealing",
+  "clips": 12,
+  "crime_clips": 1,
+  "crime_clip_share": 0.08333333333333333,
+  "majority_crime_class": "Abuse",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0115",
+  "true_class": "Robbery",
+  "clips": 43,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0116",
+  "true_class": "Stealing",
+  "clips": 74,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0117",
+  "true_class": "Abuse",
+  "clips": 31,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0118",
+  "true_class": "RoadAccidents",
+  "clips": 54,
+  "crime_clips": 50,
+  "crime_clip_share": 0.9259259259259259,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 50,
+   "0.7": 41,
+   "0.8": 31,
+   "0.9": 11
+  }
+ },
+ {
+  "camera": "bcam_0121",
+  "true_class": "Fighting",
+  "clips": 269,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0124",
+  "true_class": "RoadAccidents",
+  "clips": 77,
+  "crime_clips": 11,
+  "crime_clip_share": 0.14285714285714285,
+  "majority_crime_class": "Robbery",
+  "crime_clips_by_conf": {
+   "0.6": 11,
+   "0.7": 3,
+   "0.8": 1,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0125",
+  "true_class": "Normal",
+  "clips": 68,
+  "crime_clips": 6,
+  "crime_clip_share": 0.08823529411764706,
+  "majority_crime_class": "Shoplifting",
+  "crime_clips_by_conf": {
+   "0.6": 6,
+   "0.7": 1,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0127",
+  "true_class": "Fighting",
+  "clips": 37,
+  "crime_clips": 1,
+  "crime_clip_share": 0.02702702702702703,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0132",
+  "true_class": "Abuse",
+  "clips": 26,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0133",
+  "true_class": "Stealing",
+  "clips": 80,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0136",
+  "true_class": "RoadAccidents",
+  "clips": 142,
+  "crime_clips": 81,
+  "crime_clip_share": 0.5704225352112676,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 81,
+   "0.7": 58,
+   "0.8": 45,
+   "0.9": 34
+  }
+ },
+ {
+  "camera": "bcam_0137",
+  "true_class": "Arrest",
+  "clips": 69,
+  "crime_clips": 47,
+  "crime_clip_share": 0.6811594202898551,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 47,
+   "0.7": 22,
+   "0.8": 7,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0138",
+  "true_class": "Robbery",
+  "clips": 94,
+  "crime_clips": 9,
+  "crime_clip_share": 0.09574468085106383,
+  "majority_crime_class": "Stealing",
+  "crime_clips_by_conf": {
+   "0.6": 9,
+   "0.7": 2,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0139",
+  "true_class": "Robbery",
+  "clips": 22,
+  "crime_clips": 9,
+  "crime_clip_share": 0.4090909090909091,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 9,
+   "0.7": 6,
+   "0.8": 2,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0140",
+  "true_class": "Robbery",
+  "clips": 73,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0141",
+  "true_class": "Arrest",
+  "clips": 43,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0142",
+  "true_class": "Stealing",
+  "clips": 76,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0143",
+  "true_class": "Fighting",
+  "clips": 71,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0146",
+  "true_class": "Robbery",
+  "clips": 7,
+  "crime_clips": 1,
+  "crime_clip_share": 0.14285714285714285,
+  "majority_crime_class": "Robbery",
+  "crime_clips_by_conf": {
+   "0.6": 1,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0147",
+  "true_class": "RoadAccidents",
+  "clips": 47,
+  "crime_clips": 19,
+  "crime_clip_share": 0.40425531914893614,
+  "majority_crime_class": "Robbery",
+  "crime_clips_by_conf": {
+   "0.6": 19,
+   "0.7": 3,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0148",
+  "true_class": "Abuse",
+  "clips": 34,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0149",
+  "true_class": "Abuse",
+  "clips": 48,
+  "crime_clips": 8,
+  "crime_clip_share": 0.16666666666666666,
+  "majority_crime_class": "Arrest",
+  "crime_clips_by_conf": {
+   "0.6": 8,
+   "0.7": 1,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0150",
+  "true_class": "Fighting",
+  "clips": 74,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0151",
+  "true_class": "Shoplifting",
+  "clips": 38,
+  "crime_clips": 19,
+  "crime_clip_share": 0.5,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 19,
+   "0.7": 17,
+   "0.8": 17,
+   "0.9": 15
+  }
+ },
+ {
+  "camera": "bcam_0154",
+  "true_class": "Shoplifting",
+  "clips": 36,
+  "crime_clips": 0,
+  "crime_clip_share": 0.0,
+  "majority_crime_class": null,
+  "crime_clips_by_conf": {
+   "0.6": 0,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0155",
+  "true_class": "Robbery",
+  "clips": 17,
+  "crime_clips": 2,
+  "crime_clip_share": 0.11764705882352941,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 2,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0156",
+  "true_class": "Fighting",
+  "clips": 2083,
+  "crime_clips": 472,
+  "crime_clip_share": 0.22659625540086414,
+  "majority_crime_class": "Shoplifting",
+  "crime_clips_by_conf": {
+   "0.6": 472,
+   "0.7": 235,
+   "0.8": 65,
+   "0.9": 10
+  }
+ },
+ {
+  "camera": "bcam_0158",
+  "true_class": "Normal",
+  "clips": 90,
+  "crime_clips": 4,
+  "crime_clip_share": 0.044444444444444446,
+  "majority_crime_class": "Fighting",
+  "crime_clips_by_conf": {
+   "0.6": 4,
+   "0.7": 2,
+   "0.8": 0,
+   "0.9": 0
+  }
+ },
+ {
+  "camera": "bcam_0160",
+  "true_class": "Robbery",
+  "clips": 85,
+  "crime_clips": 3,
+  "crime_clip_share": 0.03529411764705882,
+  "majority_crime_class": "RoadAccidents",
+  "crime_clips_by_conf": {
+   "0.6": 3,
+   "0.7": 0,
+   "0.8": 0,
+   "0.9": 0
+  }
+ }
+]

@@ -1,0 +1,53 @@
+PedSafe detection evaluation - 8-class R3D-18
+==============================================================
+
+PROVENANCE: reconstructed from the recorded Kaggle run of 2026-08-24
+(deterministic / seed-fixed). Figures re-rendered locally; metrics are
+verbatim from that run. Re-generate with:
+  python -m pedsafe.detection.evaluate \
+      --checkpoint outputs/models/run_8class/best.pt \
+      --splits outputs/models/run_8class/splits.json
+
+Evaluating on 120 test videos
+
+VIDEO-LEVEL RESULTS (report these)
+==================================
+
+  class            precision   recall      f1  support
+  RoadAccidents        0.545    0.545   0.545       22
+  Robbery              0.750    0.545   0.632       22
+  Abuse                0.591    0.867   0.703       15
+  Arrest               0.636    0.467   0.538       15
+  Fighting             0.636    0.467   0.538       15
+  Stealing             0.474    0.600   0.529       15
+  Shoplifting          0.500    0.625   0.556        8
+  Normal               0.444    0.500   0.471        8
+
+  accuracy              0.575
+  balanced accuracy     0.577   (chance = 0.125)
+  macro F1              0.564   <- headline
+  weighted F1           0.573
+
+  crime vs Normal (binary):
+    recall (crimes caught)   0.955
+    precision (of alarms)    0.964
+    false alarm rate         0.500
+    F1                       0.960
+
+Confusion matrix (rows = true, columns = predicted)
+                  Abuse Arres Fight RoadA Robbe Shopl Steal Norma
+  Abuse               13     0     0     2     0     0     0     0
+  Arrest               1     7     1     2     0     1     2     1
+  Fighting             4     1     7     0     0     0     2     1
+  RoadAccidents        3     1     1    12     1     0     3     1
+  Robbery              1     1     0     1    12     3     3     1
+  Shoplifting          0     0     1     0     1     5     0     1
+  Stealing             0     1     0     2     2     1     9     0
+  Normal               0     0     1     3     0     0     0     4
+
+CLIP-LEVEL (context only - see dataset.py on label noise)
+========================================================
+  accuracy 0.510   balanced 0.509   macro F1 0.496   weighted F1 0.507
+
+Training: 15 epochs, best val macro-F1 0.502 @ epoch 15
+Splits:   560 train / 120 val / 120 test  (split by video, no leakage)

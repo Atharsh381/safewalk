@@ -1,0 +1,473 @@
+{
+ "banner": "SYNTHETIC FEATURES: pipeline check, not a result",
+ "data": "SYNTHETIC FEATURES: pipeline check, not a result. 750 fake videos, 96-dim Gaussian features.",
+ "classes": [
+  "Abuse",
+  "Arrest",
+  "Fighting",
+  "RoadAccidents",
+  "Robbery",
+  "Shoplifting",
+  "Stealing",
+  "Normal"
+ ],
+ "rank_by": "macro_f1",
+ "selected_on_validation": "MLP (1 hidden layer)",
+ "n": {
+  "train": 532,
+  "val": 96,
+  "test": 122
+ },
+ "results": [
+  {
+   "model": "RBF SVM",
+   "binary_only": false,
+   "fit_seconds": 0.12,
+   "predict_ms_per_video": 0.042,
+   "val": {
+    "accuracy": 0.78125,
+    "balanced_accuracy": 0.7779318086883877,
+    "macro_f1": 0.7585918710918711,
+    "weighted_f1": 0.7881483485650153,
+    "roc_auc_ovr": 0.9748038507958179,
+    "crime_auc": 0.9369747899159664,
+    "crime_ap": 0.9759806908223743,
+    "crime_recall": 0.8676470588235294,
+    "false_alarm_rate": 0.17857142857142858
+   },
+   "test": {
+    "accuracy": 0.7868852459016393,
+    "balanced_accuracy": 0.7842197204968944,
+    "macro_f1": 0.7671291555548568,
+    "weighted_f1": 0.7887016172865984,
+    "roc_auc_ovr": 0.9788487028432968,
+    "crime_auc": 0.9342705167173252,
+    "crime_ap": 0.9814751812977353,
+    "crime_recall": 0.925531914893617,
+    "false_alarm_rate": 0.35714285714285715
+   },
+   "test_ci": {
+    "accuracy": [
+     0.7131147540983607,
+     0.860655737704918
+    ],
+    "balanced_accuracy": [
+     0.6947259623546388,
+     0.8696844595621769
+    ],
+    "macro_f1": [
+     0.6745358001807029,
+     0.8438983375361964
+    ],
+    "roc_auc_ovr": [
+     0.9662139379307711,
+     0.9898115793849688
+    ],
+    "crime_auc": [
+     0.8908249834207512,
+     0.9703774070641541
+    ]
+   }
+  },
+  {
+   "model": "Logistic regression",
+   "binary_only": false,
+   "fit_seconds": 0.01,
+   "predict_ms_per_video": 0.004,
+   "val": {
+    "accuracy": 0.7291666666666666,
+    "balanced_accuracy": 0.7123002819548873,
+    "macro_f1": 0.688454592363261,
+    "weighted_f1": 0.7350179984274412,
+    "roc_auc_ovr": 0.9615187743939144,
+    "crime_auc": 0.914390756302521,
+    "crime_ap": 0.966292701124251,
+    "crime_recall": 0.8676470588235294,
+    "false_alarm_rate": 0.2857142857142857
+   },
+   "test": {
+    "accuracy": 0.7622950819672131,
+    "balanced_accuracy": 0.7467197204968945,
+    "macro_f1": 0.7325145516967733,
+    "weighted_f1": 0.7670013235822775,
+    "roc_auc_ovr": 0.9688039008372527,
+    "crime_auc": 0.9175531914893617,
+    "crime_ap": 0.976001210943026,
+    "crime_recall": 0.9148936170212766,
+    "false_alarm_rate": 0.35714285714285715
+   },
+   "test_ci": {
+    "accuracy": [
+     0.6885245901639344,
+     0.8360655737704918
+    ],
+    "balanced_accuracy": [
+     0.6432596846829769,
+     0.8421726587447936
+    ],
+    "macro_f1": [
+     0.6330002640684034,
+     0.8108360273626828
+    ],
+    "roc_auc_ovr": [
+     0.9493228319177166,
+     0.9845422831841297
+    ],
+    "crime_auc": [
+     0.8665598479490807,
+     0.9607866925353432
+    ]
+   }
+  },
+  {
+   "model": "MLP (1 hidden layer)",
+   "binary_only": false,
+   "fit_seconds": 0.15,
+   "predict_ms_per_video": 0.006,
+   "val": {
+    "accuracy": 0.8125,
+    "balanced_accuracy": 0.7677631578947368,
+    "macro_f1": 0.7876901230061282,
+    "weighted_f1": 0.8098509527812806,
+    "roc_auc_ovr": 0.97923945564791,
+    "crime_auc": 0.9485294117647058,
+    "crime_ap": 0.9792969166012775,
+    "crime_recall": 0.8823529411764706,
+    "false_alarm_rate": 0.10714285714285714
+   },
+   "test": {
+    "accuracy": 0.7540983606557377,
+    "balanced_accuracy": 0.7100349378881987,
+    "macro_f1": 0.7234108701269718,
+    "weighted_f1": 0.753026675070993,
+    "roc_auc_ovr": 0.9647545590782373,
+    "crime_auc": 0.9232522796352584,
+    "crime_ap": 0.9769774199286554,
+    "crime_recall": 0.8829787234042553,
+    "false_alarm_rate": 0.2857142857142857
+   },
+   "test_ci": {
+    "accuracy": [
+     0.680327868852459,
+     0.8278688524590164
+    ],
+    "balanced_accuracy": [
+     0.6098360403019545,
+     0.808137530871906
+    ],
+    "macro_f1": [
+     0.6043726080721398,
+     0.8111959414736878
+    ],
+    "roc_auc_ovr": [
+     0.9378102092442265,
+     0.9855794720167697
+    ],
+    "crime_auc": [
+     0.8740233448030374,
+     0.9663477067183462
+    ]
+   }
+  },
+  {
+   "model": "Gaussian naive Bayes",
+   "binary_only": false,
+   "fit_seconds": 0.0,
+   "predict_ms_per_video": 0.007,
+   "val": {
+    "accuracy": 0.7916666666666666,
+    "balanced_accuracy": 0.7343371449456976,
+    "macro_f1": 0.7583408953418027,
+    "weighted_f1": 0.7908726557773744,
+    "roc_auc_ovr": 0.9730390881971553,
+    "crime_auc": 0.9390756302521008,
+    "crime_ap": 0.9755819571423129,
+    "crime_recall": 0.8235294117647058,
+    "false_alarm_rate": 0.14285714285714285
+   },
+   "test": {
+    "accuracy": 0.7540983606557377,
+    "balanced_accuracy": 0.6894992236024845,
+    "macro_f1": 0.6943328966355282,
+    "weighted_f1": 0.7483324555800829,
+    "roc_auc_ovr": 0.9695651370290852,
+    "crime_auc": 0.915273556231003,
+    "crime_ap": 0.9745413215920123,
+    "crime_recall": 0.8829787234042553,
+    "false_alarm_rate": 0.25
+   },
+   "test_ci": {
+    "accuracy": [
+     0.6883196721311475,
+     0.8360655737704918
+    ],
+    "balanced_accuracy": [
+     0.5855416921544638,
+     0.7918998312542721
+    ],
+    "macro_f1": [
+     0.5761832161238626,
+     0.7820089025293161
+    ],
+    "roc_auc_ovr": [
+     0.9520995476251425,
+     0.9845447512374527
+    ],
+    "crime_auc": [
+     0.8599539512774809,
+     0.9609255785313323
+    ]
+   }
+  },
+  {
+   "model": "Linear SVM (calibrated)",
+   "binary_only": false,
+   "fit_seconds": 0.06,
+   "predict_ms_per_video": 0.016,
+   "val": {
+    "accuracy": 0.8020833333333334,
+    "balanced_accuracy": 0.718265716374269,
+    "macro_f1": 0.7455424477483301,
+    "weighted_f1": 0.7962035241447006,
+    "roc_auc_ovr": 0.9610353777381448,
+    "crime_auc": 0.9296218487394957,
+    "crime_ap": 0.9681902679542879,
+    "crime_recall": 0.8970588235294118,
+    "false_alarm_rate": 0.10714285714285714
+   },
+   "test": {
+    "accuracy": 0.7213114754098361,
+    "balanced_accuracy": 0.6830292443064182,
+    "macro_f1": 0.6752170420956312,
+    "weighted_f1": 0.7170155445132246,
+    "roc_auc_ovr": 0.959339586874739,
+    "crime_auc": 0.8977963525835867,
+    "crime_ap": 0.9693478287022395,
+    "crime_recall": 0.8936170212765957,
+    "false_alarm_rate": 0.4642857142857143
+   },
+   "test_ci": {
+    "accuracy": [
+     0.6473360655737705,
+     0.7950819672131147
+    ],
+    "balanced_accuracy": [
+     0.577970523323715,
+     0.7840286098490432
+    ],
+    "macro_f1": [
+     0.5571197283485277,
+     0.7627535393868226
+    ],
+    "roc_auc_ovr": [
+     0.9379377003796061,
+     0.977901529965022
+    ],
+    "crime_auc": [
+     0.839167389894102,
+     0.9508869395711501
+    ]
+   }
+  },
+  {
+   "model": "k-NN (k=12)",
+   "binary_only": false,
+   "fit_seconds": 0.0,
+   "predict_ms_per_video": 0.064,
+   "val": {
+    "accuracy": 0.5729166666666666,
+    "balanced_accuracy": 0.5053871658312448,
+    "macro_f1": 0.5148149599169783,
+    "weighted_f1": 0.5559218296918494,
+    "roc_auc_ovr": 0.8902657299775132,
+    "crime_auc": 0.6670168067226891,
+    "crime_ap": 0.8159122632173528,
+    "crime_recall": 0.8382352941176471,
+    "false_alarm_rate": 0.5
+   },
+   "test": {
+    "accuracy": 0.6557377049180327,
+    "balanced_accuracy": 0.5621894409937889,
+    "macro_f1": 0.5850720375799189,
+    "weighted_f1": 0.6332124501583115,
+    "roc_auc_ovr": 0.9032884400754019,
+    "crime_auc": 0.7834346504559271,
+    "crime_ap": 0.9236482034560503,
+    "crime_recall": 0.9042553191489362,
+    "false_alarm_rate": 0.5357142857142857
+   },
+   "test_ci": {
+    "accuracy": [
+     0.5735655737704918,
+     0.7377049180327869
+    ],
+    "balanced_accuracy": [
+     0.4664612080627706,
+     0.6718638392857144
+    ],
+    "macro_f1": [
+     0.4557738316732175,
+     0.6882879374176477
+    ],
+    "roc_auc_ovr": [
+     0.8560630844286,
+     0.9447543498803325
+    ],
+    "crime_auc": [
+     0.6922625127681308,
+     0.871188159881871
+    ]
+   }
+  },
+  {
+   "model": "Extra trees",
+   "binary_only": false,
+   "fit_seconds": 0.48,
+   "predict_ms_per_video": 0.185,
+   "val": {
+    "accuracy": 0.6770833333333334,
+    "balanced_accuracy": 0.5721843671679198,
+    "macro_f1": 0.6214461654010834,
+    "weighted_f1": 0.656896812583288,
+    "roc_auc_ovr": 0.9363725601889523,
+    "crime_auc": 0.8140756302521008,
+    "crime_ap": 0.9186969070023656,
+    "crime_recall": 0.8235294117647058,
+    "false_alarm_rate": 0.25
+   },
+   "test": {
+    "accuracy": 0.6557377049180327,
+    "balanced_accuracy": 0.4996894409937888,
+    "macro_f1": 0.48112228048558675,
+    "weighted_f1": 0.5948437597198394,
+    "roc_auc_ovr": 0.9564293344438666,
+    "crime_auc": 0.8651215805471124,
+    "crime_ap": 0.9582524340640559,
+    "crime_recall": 0.851063829787234,
+    "false_alarm_rate": 0.42857142857142855
+   },
+   "test_ci": {
+    "accuracy": [
+     0.5735655737704918,
+     0.7459016393442623
+    ],
+    "balanced_accuracy": [
+     0.42922712053571427,
+     0.5839340222340129
+    ],
+    "macro_f1": [
+     0.3756163840382346,
+     0.577029429397673
+    ],
+    "roc_auc_ovr": [
+     0.93632866584356,
+     0.9736671706153258
+    ],
+    "crime_auc": [
+     0.7891093095892202,
+     0.9264246043541919
+    ]
+   }
+  },
+  {
+   "model": "Gradient boosting (HGB)",
+   "binary_only": false,
+   "fit_seconds": 6.08,
+   "predict_ms_per_video": 0.262,
+   "val": {
+    "accuracy": 0.6770833333333334,
+    "balanced_accuracy": 0.6300960735171262,
+    "macro_f1": 0.6499309901854056,
+    "weighted_f1": 0.6679584705236513,
+    "roc_auc_ovr": 0.9087171706411415,
+    "crime_auc": 0.8597689075630253,
+    "crime_ap": 0.9419559951500791,
+    "crime_recall": 0.8382352941176471,
+    "false_alarm_rate": 0.32142857142857145
+   },
+   "test": {
+    "accuracy": 0.5655737704918032,
+    "balanced_accuracy": 0.4819746376811594,
+    "macro_f1": 0.46929898408638815,
+    "weighted_f1": 0.5446592735454837,
+    "roc_auc_ovr": 0.9131271578225817,
+    "crime_auc": 0.8145896656534954,
+    "crime_ap": 0.9390728295423714,
+    "crime_recall": 0.8723404255319149,
+    "false_alarm_rate": 0.6071428571428571
+   },
+   "test_ci": {
+    "accuracy": [
+     0.47540983606557374,
+     0.6475409836065574
+    ],
+    "balanced_accuracy": [
+     0.3920386473767986,
+     0.5822684809403559
+    ],
+    "macro_f1": [
+     0.3604894357573221,
+     0.560809822389178
+    ],
+    "roc_auc_ovr": [
+     0.8830844067615958,
+     0.9399485800601532
+    ],
+    "crime_auc": [
+     0.7292658000633229,
+     0.8900049392097265
+    ]
+   }
+  },
+  {
+   "model": "Random forest",
+   "binary_only": false,
+   "fit_seconds": 0.91,
+   "predict_ms_per_video": 0.175,
+   "val": {
+    "accuracy": 0.6145833333333334,
+    "balanced_accuracy": 0.521514724310777,
+    "macro_f1": 0.5468949641260012,
+    "weighted_f1": 0.5888296747792684,
+    "roc_auc_ovr": 0.9266620639892349,
+    "crime_auc": 0.826155462184874,
+    "crime_ap": 0.9244389040980563,
+    "crime_recall": 0.8382352941176471,
+    "false_alarm_rate": 0.39285714285714285
+   },
+   "test": {
+    "accuracy": 0.5901639344262295,
+    "balanced_accuracy": 0.46813535196687367,
+    "macro_f1": 0.45355394632951734,
+    "weighted_f1": 0.5434069079192559,
+    "roc_auc_ovr": 0.9274094847108705,
+    "crime_auc": 0.8077507598784195,
+    "crime_ap": 0.9418345634451762,
+    "crime_recall": 0.8297872340425532,
+    "false_alarm_rate": 0.5714285714285714
+   },
+   "test_ci": {
+    "accuracy": [
+     0.5079918032786885,
+     0.6721311475409836
+    ],
+    "balanced_accuracy": [
+     0.3912991082535308,
+     0.54389108476065
+    ],
+    "macro_f1": [
+     0.3542944983027003,
+     0.5345342831600148
+    ],
+    "roc_auc_ovr": [
+     0.898435983539397,
+     0.9563925875125658
+    ],
+    "crime_auc": [
+     0.723184335251729,
+     0.8766042780748663
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,179 @@
+# pedsafe default configuration.
+#
+# Every tunable number in the system lives here. A run is defined by
+# (code + this file), so keep the config you used beside the results you
+# report. Full explanations of each field are in pedsafe/config.py -- the
+# comments here are reminders, not the documentation.
+#
+# Copy this file, edit the copy, and pass it with --config.
+
+# ---------------------------------------------------------------------------
+detection:
+  # Clip geometry. 16 frames, every 4th, is ~2.1 s of real time at 30 fps --
+  # long enough to contain a recognisable action.
+  clip_len: 16
+  frame_size: 112
+  frame_stride: 4
+
+  # r3d_18 | mc3_18 | r2plus1d_18. Try r2plus1d_18 second; it usually wins.
+  backbone: r3d_18
+  pretrained: true            # Kinetics-400. Do not turn this off.
+  dropout: 0.5
+  freeze_backbone_epochs: 1   # warm up the new head before unfreezing
+
+  # Training. Raise batch_size until the GPU is nearly full.
+  batch_size: 8
+  epochs: 15
+  learning_rate: 0.0001       # backbone: nudge it
+  head_learning_rate: 0.001   # new head: let it learn
+  weight_decay: 0.0001
+  label_smoothing: 0.05
+  num_workers: 4
+  seed: 42
+  class_balanced_loss: true   # UCF-Crime is badly imbalanced
+  mixed_precision: true       # ~2x faster on any modern NVIDIA GPU
+
+  # Inference.
+  inference_overlap: 0.5      # so an event cannot fall between two windows
+  detection_threshold: 0.6    # tune this on the validation set
+  device: auto
+
+  # Data.
+  class_subset: null          # e.g. [Assault, Fighting, Robbery, Normal]
+  val_fraction: 0.15
+  test_fraction: 0.15
+
+  # Where UCF-Crime lives on YOUR machine. Left null here on purpose so no
+  # personal path is committed to the repo. Set it in your own copy of this
+  # file, e.g.:
+  #   dataset_root: data/raw/UCF-Crime
+  # --data on the command line always overrides this value.
+  # Expected layout -- see README.md "Dataset preparation":
+  #   <dataset_root>/Assault/Assault001.mp4        (video files)
+  #   <dataset_root>/Assault/Assault001/0001.jpg    (or extracted frames)
+  #   <dataset_root>/Normal/Normal001.mp4
+  dataset_root: null
+
+# ---------------------------------------------------------------------------
+# Random Forest baselines, trained on PRE-EXTRACTED features (Inception and
+# C3D), not raw video. See README.md "Baselines: Random Forest and DBSCAN".
+random_forest:
+  feature_types: [inception, c3d]   # trained as two SEPARATE models, never combined
+  # Same null-by-default discipline as detection.dataset_root -- no personal
+  # path committed here. Set via --inception-root/--c3d-root, or here in your
+  # own copy of this file.
+  inception_root: null
+  c3d_root: null
+  frame_pooling: mean               # "mean" | "max", for per-frame feature files
+  n_estimators: 300
+  max_depth: null
+  min_samples_leaf: 2
+  class_weight: balanced            # UCF-Crime is heavily imbalanced (mostly Normal)
+  n_jobs: -1
+  seed: 42
+
+# ---------------------------------------------------------------------------
+# DBSCAN, used in two independent roles -- see risk/clustering.py and
+# detection/anomaly_clustering.py docstrings for why these are NOT the same
+# clustering problem and must not share one eps.
+clustering:
+  # Spatial hotspot clustering (camera locations) -- ALONGSIDE the Gaussian
+  # risk field, not a replacement for it.
+  spatial_eps_m: 200.0
+  spatial_min_samples: 2
+  cluster_risk_reduction: max       # "max" | "mean"
+  # Feature-space clustering (video feature vectors) -- unsupervised
+  # grouping / anomaly flagging, independent of location or labels.
+  feature_pca_components: 50        # DBSCAN needs this; see module docstring
+  feature_eps: 3.0
+  feature_min_samples: 5
+  seed: 42
+
+# ---------------------------------------------------------------------------
+risk:
+  half_life_days: 7.0         # crime evidence goes stale
+  max_age_days: 90.0
+
+  mode: saturating_rate       # saturating_rate | saturating_count
+  calibration: auto           # auto | fixed  -- see config.py, this matters
+  calibration_percentile: 0.85
+  kappa: 0.005                # only used when calibration: fixed
+  kappa_count: 3.0
+  min_exposure_clips: 20.0    # small-sample guard
+
+  influence_sigma_m: 150.0    # how far danger bleeds from a camera (~1 block)
+  influence_cutoff_m: 500.0
+
+  combine: noisy_or           # noisy_or | max | weighted_mean
+  # Risk of streets no camera sees. MUST be > 0: an unwatched street is
+  # unknown, not safe. Zero here makes the router prefer blind alleys.
+  unobserved_prior: 0.08
+
+# ---------------------------------------------------------------------------
+network:
+  grid_rows: 12
+  grid_cols: 12
+  spacing_m: 120.0
+  jitter_m: 28.0
+  edge_dropout: 0.12          # dead ends, so detours are real choices
+  n_diagonals: 8              # arterial shortcuts -- the interesting tension
+  n_cameras: 22
+  camera_placement: degree_weighted
+  origin_lat: 28.545          # only used to derive lat/lng for display
+  origin_lng: 77.205
+  seed: 7
+
+# ---------------------------------------------------------------------------
+routing:
+  # alpha in [0, 1). 0 = shortest path, 0.5 = worst streets feel twice as
+  # long, ->1 = minimise risk almost regardless of distance.
+  alpha: 0.5
+  max_edge_risk: null         # e.g. 0.7 to forbid the worst streets outright
+  alpha_sweep: [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.85, 0.92, 0.96]
+  walking_speed_mps: 1.35
+
+# ---------------------------------------------------------------------------
+viz:
+  width: 1100
+  height: 820
+  margin: 60
+  show_camera_labels: true
+  theme: dark
+
+# ---------------------------------------------------------------------------
+paths:
+  root: "."
+  raw_data: data/raw
+  processed_data: data/processed
+  models: outputs/models
+  figures: outputs/figures
+  routes: outputs/routes
+  evaluation: outputs/evaluation
+
+# ---------------------------------------------------------------------------
+# Research-gap extensions (see UPDATES.md). Used only by the new modules
+# (risk/posterior.py, risk/network_field.py, routing/robust.py); the legacy
+# pipeline ignores this section.
+# ---------------------------------------------------------------------------
+uncertainty:
+  calibration_path: null        # outputs/evaluation/calibration.json once fitted
+  prior_strength: 2.0
+  confusion_smoothing: 1.0
+  prior_normal_share: 0.95      # ASSUMPTION - sweep it (class-prior shift test)
+  count_half_life_days: 7.0
+  distance: network             # network | euclidean (ablation)
+  n_scenarios: 200
+  unobserved_beta_a: 0.8        # Beta(0.8, 9.2): mean 0.08, deliberately wide
+  unobserved_beta_b: 9.2
+  shared_unobserved: true
+  seed: 0
+  background: uniform           # uniform (spec formula) | coverage_weighted
+  observed_coverage_threshold: 0.10
+  engine: legacy                # legacy | network (posterior + NetworkRiskField)
+  revalue_drift_tol: 0.05       # live: full revaluation after 5% count discount
+  stale_after_s: 120.0          # live: route report flags the map STALE after this
+  unknown_route_share: 0.5      # route shown as UNKNOWN at >= 50% unobserved
+  kappa_sigma: 0.0
+  kappa_grid: [0.0, 0.5, 1.0, 2.0]
+  cvar_beta: 0.9
+  k_shortest: 4

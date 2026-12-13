@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pedsafe — safer walking routes</title>
+<link rel="stylesheet" href="/webapp/vendor/leaflet/leaflet.css">
+<script src="/webapp/vendor/leaflet/leaflet.js"></script>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface-2:#1c2430; --line:#2a3441;
+  --ink:#e6edf3; --ink-2:#9aa7b5; --ink-3:#6b7785;
+  --safe:#2ecc8f; --short:#4a9eff; --warn:#f0a04b; --danger:#e5484d;
+  --accent:#7c9fff;
+  --r1:#3fb950; --r2:#d4a72c; --r3:#f0883e; --r4:#e5484d; --r5:#a12128;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#f6f8fa; --surface:#fff; --surface-2:#f0f3f6; --line:#d8dee4;
+         --ink:#1f2328; --ink-2:#59636e; --ink-3:#818b98; }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); display:flex; overflow:hidden;
+}
+/* ---------- layout ---------- */
+#sidebar{
+  width:400px; min-width:400px; height:100vh; overflow-y:auto;
+  background:var(--surface); border-right:1px solid var(--line);
+  display:flex; flex-direction:column;
+}
+#mapwrap{flex:1; position:relative; min-width:0}
+#map{position:absolute; inset:0}
+#svgmap{position:absolute; inset:0; width:100%; height:100%}
+@media (max-width:900px){
+  body{flex-direction:column; overflow:auto}
+  #sidebar{width:100%;min-width:0;height:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+  #mapwrap{height:60vh;flex:none}
+}
+/* ---------- sidebar chrome ---------- */
+.pad{padding:16px 18px}
+header.pad{border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--ink-2);font-size:12px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);
+   margin:0 0 10px;font-weight:600}
+section{border-bottom:1px solid var(--line)}
+label{display:block;font-size:12px;color:var(--ink-2);margin:0 0 5px}
+input[type=text],select{
+  width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;
+  background:var(--bg);color:var(--ink);font-size:13px;font-family:inherit;
+}
+input[type=text]:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.field{margin-bottom:11px}
+.row{display:flex;gap:9px}
+.row>*{flex:1;min-width:0}
+button{
+  font:inherit;font-weight:600;border:0;border-radius:7px;padding:10px 14px;
+  cursor:pointer;background:var(--accent);color:#0b1020;width:100%;
+}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);
+             font-weight:500;padding:7px 10px;width:auto;font-size:12px}
+button.ghost[aria-pressed=true]{background:var(--accent);color:#0b1020;border-color:transparent}
+.btnrow{display:flex;gap:7px;flex-wrap:wrap}
+/* ---------- banners ---------- */
+.banner{padding:8px 11px;border-radius:8px;font-size:11.5px;line-height:1.5;margin-bottom:7px}
+.banner summary{cursor:pointer;font-weight:600;list-style:none;display:flex;
+                align-items:center;gap:6px}
+.banner summary::-webkit-details-marker{display:none}
+.banner summary::after{content:"▸";margin-left:auto;opacity:.6;font-size:10px}
+.banner[open] summary::after{content:"▾"}
+.banner .body{margin-top:6px;opacity:.92}
+.banner.warn{background:rgba(240,160,75,.12);border:1px solid rgba(240,160,75,.4);color:var(--warn)}
+.banner.info{background:rgba(124,159,255,.1);border:1px solid rgba(124,159,255,.35);color:var(--accent)}
+.banner.err{background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.4);color:var(--danger)}
+.banner b{display:block;margin-bottom:3px}
+.banner code{background:rgba(127,127,127,.18);padding:1px 5px;border-radius:4px;font-size:11px}
+/* ---------- results ---------- */
+.routecard{
+  border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:10px;
+  background:var(--surface-2);
+}
+.routecard.rec{border-color:var(--safe);border-left-width:3px}
+.routecard.sho{border-color:var(--short);border-left-width:3px}
+.rtitle{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px;margin-bottom:9px}
+.swatch{width:11px;height:11px;border-radius:3px;flex:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.stat .k{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.stat .v{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat .v small{font-size:11px;font-weight:500;color:var(--ink-2);margin-left:2px}
+.delta{display:flex;gap:8px;margin-bottom:12px}
+/* direct child only: a descendant selector here would give the inner number
+   and label their own border, padding and min-height, nesting a box inside
+   each tile. */
+.delta > div{flex:1;text-align:center;padding:11px 4px;border-radius:8px;
+           background:var(--surface-2);border:1px solid var(--line);
+           display:flex;flex-direction:column;justify-content:center}
+.delta > div > .n{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.delta > div > .l{font-size:9.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.03em;
+           margin-top:2px;white-space:nowrap}
+.good{color:var(--safe)} .cost{color:var(--warn)} .bad{color:var(--danger)}
+.verdict{padding:9px 11px;border-radius:8px;font-weight:600;font-size:12.5px;margin-bottom:11px}
+.v-strongly_recommended,.v-recommended{background:rgba(46,204,143,.13);color:var(--safe)}
+.v-marginal,.v-negligible_gain{background:rgba(240,160,75,.13);color:var(--warn)}
+.v-not_worth_it,.v-no_safer_route{background:rgba(154,167,181,.13);color:var(--ink-2)}
+pre.why{
+  white-space:pre-wrap;font:12px/1.6 inherit;color:var(--ink-2);margin:0;
+  background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px;
+}
+ul.hot{list-style:none;margin:0;padding:0}
+ul.hot li{padding:9px 0;border-bottom:1px solid var(--line);font-size:12px;cursor:pointer}
+ul.hot li:last-child{border-bottom:0}
+ul.hot li:hover{background:var(--surface-2)}
+.hname{display:flex;align-items:center;gap:7px;font-weight:600;margin-bottom:2px}
+.pill{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;
+      border-radius:999px;font-weight:700}
+.hmeta{color:var(--ink-3);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.livebadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  color:var(--danger);letter-spacing:.06em}
+.livebadge i{width:8px;height:8px;border-radius:50%;background:var(--danger);display:block}
+@media (prefers-reduced-motion: no-preference){.livebadge i{animation:pulse 1.4s ease-in-out infinite}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.livebadge.paused{color:var(--ink-3)} .livebadge.paused i{background:var(--ink-3);animation:none}
+.livegrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:11.5px;color:var(--ink-2);margin:8px 0}
+.livegrid b{color:var(--ink);font-weight:600}
+#livePause{width:auto;flex:1} #liveSpeed{width:auto;flex:1}
+.alerts{list-style:none;margin:8px 0 0;padding:0;max-height:180px;overflow:auto}
+.alerts li{font-size:11.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer;color:var(--ink-2)}
+.lg{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-2)}
+.lg i{width:15px;height:4px;border-radius:2px;display:block}
+/* "No camera data": a dotted grey pattern, deliberately OFF the risk scale so
+   an unobserved street can never be read as "low risk". */
+.lg i.nodata{background:repeating-linear-gradient(90deg,#8b949e 0 2px,transparent 2px 5px)}
+.lg i.faded{background:linear-gradient(90deg,rgba(229,72,77,.3),rgba(229,72,77,1))}
+.lg i.gapstretch{background:repeating-linear-gradient(90deg,#e6edf3 0 2px,#2ecc8f 2px 6px)}
+.rnote{font-size:10.5px;color:var(--ink-3);margin-top:5px;line-height:1.45}
+.stale{margin-bottom:8px}
+.evi{font-size:11.5px;color:var(--ink-2);line-height:1.65}
+.evi b{color:var(--ink)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(127,127,127,.3);
+      border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;
+      vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hide{display:none !important}
+/* ---------- offline svg map ---------- */
+#svgmap .street{stroke-linecap:round}
+#svgmap .rt{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#svgmap text{font-size:10px;fill:var(--ink-2)}
+.maptag{position:absolute;left:12px;bottom:12px;z-index:5;background:var(--surface);
+        border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:11px;
+        color:var(--ink-2);max-width:340px;line-height:1.5}
+.tip{position:absolute;z-index:9;pointer-events:none;background:var(--surface);
+     border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:11.5px;
+     opacity:0;transition:opacity .1s;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:250px}
+/* ---------- leaflet ---------- */
+#map{background:var(--bg)}
+.leaflet-container{font:inherit;background:var(--bg)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{
+  background:var(--surface);color:var(--ink);
+  box-shadow:0 6px 20px rgba(0,0,0,.35);border-radius:8px}
+.leaflet-popup-content{margin:10px 12px;font-size:12px;line-height:1.55}
+.leaflet-popup-content b{color:var(--ink)}
+.leaflet-control-attribution{
+  background:rgba(22,27,34,.82)!important;color:var(--ink-3)!important;font-size:10px}
+.leaflet-control-attribution a{color:var(--ink-2)!important}
+@media (prefers-color-scheme: light){
+  .leaflet-control-attribution{background:rgba(255,255,255,.85)!important}
+}
+.leaflet-bar a{background:var(--surface);color:var(--ink);border-bottom-color:var(--line)}
+.leaflet-bar a:hover{background:var(--surface-2);color:var(--ink)}
+.leaflet-control-layers{background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-radius:7px}
+.leaflet-control-layers-expanded{padding:8px 10px;font-size:12px}
+/* The A / B endpoint pins, drawn as divIcons so they need no image assets. */
+.pin{display:flex;align-items:center;justify-content:center;
+     width:26px;height:26px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);
+     font-weight:700;font-size:12px;color:#0b1020;border:2px solid rgba(255,255,255,.9);
+     box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.pin span{transform:rotate(45deg)}
+.pin.a{background:#2ecc8f} .pin.b{background:#e5484d}
+/* ---------- safety: SOS, contacts, nearby help (Oct 2026) ---------- */
+button.sos{background:var(--danger);color:#fff;font-size:15px;padding:13px 14px}
+button.sos:hover{filter:brightness(1.08)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sosstat{font-size:12px;color:var(--ink-2);margin-top:8px;line-height:1.5}
+.sosstat.err{color:var(--danger)} .sosstat.ok{color:var(--safe)} .sosstat.warn{color:var(--warn)}
+.sosstat .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:5px}
+.sosstat a,#nearbyList a{color:var(--accent);font-weight:600;text-decoration:none}
+details.contacts{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+details.contacts summary{cursor:pointer;font-size:12.5px;font-weight:600}
+details.contacts[open] summary{margin-bottom:9px}
+ul.clist{list-style:none;margin:0 0 10px;padding:0}
+ul.clist li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+ul.clist .cname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ul.clist .cphone{color:var(--ink-2);font-variant-numeric:tabular-nums}
+ul.clist button{width:auto;padding:2px 7px;background:none;color:var(--ink-2);font-weight:400}
+ul.clist button.star[aria-pressed=true]{color:var(--warn)}
+.calls{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.calls a{display:inline-flex;gap:6px;align-items:baseline;padding:5px 9px;border:1px solid var(--line);
+         border-radius:6px;font-size:12px;color:var(--ink);text-decoration:none;background:var(--surface-2)}
+.calls a b{font-variant-numeric:tabular-nums}
+#nearbyList li{cursor:default}
+#nearbyList .nact{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+#nearbyList .nact button{width:auto;padding:0;background:none;color:var(--accent);font-size:12px}
+.fac{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;
+     font:700 11px/1 -apple-system,Segoe UI,sans-serif;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.fac.hospital{background:#d6336c} .fac.police{background:#5b5bd6}
+.fac.fire_station,.fac.fire_extinguisher{background:#e8590c}
+.me{width:16px;height:16px;border-radius:50%;background:#4a9eff;border:3px solid #fff;box-shadow:0 0 0 0 rgba(74,158,255,.6);
+    animation:mepulse 2s infinite}
+@keyframes mepulse{70%{box-shadow:0 0 0 12px rgba(74,158,255,0)}100%{box-shadow:0 0 0 0 rgba(74,158,255,0)}}
+@media (prefers-reduced-motion:reduce){.me{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <header class="pad">
+    <h1>pedsafe</h1>
+    <div class="sub" id="cityLabel">loading…</div>
+  </header>
+
+  <section class="pad">
+    <div id="banners"></div>
+    <div class="field">
+      <label for="src">From</label>
+      <input type="text" id="src" list="places" placeholder="e.g. Forum Mall Koramangala" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="dst">To</label>
+      <input type="text" id="dst" list="places" placeholder="e.g. Koramangala 5th Block" autocomplete="off">
+    </div>
+    <datalist id="places"></datalist>
+    <div class="rnote field" id="rangeHint"></div>
+    <div class="row field">
+      <div>
+        <label>Strategy</label>
+        <select id="strategy" disabled>
+          <option value="detour_budget" selected>Safest within budget</option>
+        </select>
+      </div>
+      <div id="paramWrap">
+        <label for="param" id="paramLabel">Max detour</label>
+        <select id="param">
+          <option value="10">10% longer</option>
+          <option value="20">20% longer</option>
+          <option value="30" selected>30% longer</option>
+          <option value="50">50% longer</option>
+          <option value="100">100% longer</option>
+        </select>
+      </div>
+    </div>
+    <button id="go">Find safe route</button>
+    <div class="btnrow" style="margin-top:9px">
+      <button class="ghost" id="tRisk" aria-pressed="false">Risk layer</button>
+      <button class="ghost" id="tShort" aria-pressed="true">Shortest route</button>
+      <button class="ghost" id="tCams" aria-pressed="true">Hotspots</button>
+      <button class="ghost" id="tSwap">⇅ Swap</button>
+      <button class="ghost" id="tExample">✨ Example</button>
+    </div>
+  </section>
+
+  <section class="pad" id="sosWrap">
+    <h2>Safety</h2>
+    <button class="sos" id="sosBtn">Send SOS</button>
+    <div class="sosstat" id="sosStatus" role="status" aria-live="polite">Your location is shared only when you press a button.</div>
+    <div class="btnrow" style="margin-top:9px">
+      <button class="ghost" id="trackBtn" aria-pressed="false">Live tracking</button>
+      <button class="ghost" id="nearbyBtn">Nearby help</button>
+    </div>
+    <ul class="hot" id="nearbyList"></ul>
+    <details class="contacts" id="contactsBox">
+      <summary id="contactsSummary">Emergency contacts</summary>
+      <ul class="clist" id="contactList"></ul>
+      <div class="row field">
+        <div><label for="cName">Name</label><input type="text" id="cName" autocomplete="off"></div>
+        <div><label for="cPhone">Phone</label><input type="text" id="cPhone" inputmode="tel" placeholder="+91 98765 43210" autocomplete="off"></div>
+      </div>
+      <button class="ghost" id="cAdd">Add contact</button>
+      <div class="rnote" style="margin-top:7px">Saved only in this browser. A 10-digit number is treated as Indian (+91). The starred contact receives your SOS.</div>
+    </details>
+    <div class="calls" id="calls"></div>
+  </section>
+
+  <section class="pad hide" id="results">
+    <h2>Result</h2>
+    <div id="staleNote"></div>
+    <div id="verdict"></div>
+    <div class="delta" id="delta"></div>
+    <div class="rnote" id="deltaNote"></div>
+    <div class="routecard rec" id="cardRec"></div>
+    <div class="routecard sho" id="cardSho"></div>
+  </section>
+
+  <section class="pad hide" id="whyWrap">
+    <h2>Why this route</h2>
+    <pre class="why" id="why"></pre>
+  </section>
+
+  <section class="pad hide" id="avoidWrap">
+    <h2>Avoided</h2>
+    <ul class="hot" id="avoided"></ul>
+  </section>
+
+  <section class="pad hide" id="liveWrap">
+    <h2><span class="livebadge" id="liveBadge"><i></i>LIVE · SIMULATED</span></h2>
+    <div class="banner warn" id="liveBanner"></div>
+    <div class="livegrid" id="liveGrid"></div>
+    <div class="btnrow">
+      <button class="ghost" id="livePause">Pause</button>
+      <select id="liveSpeed" aria-label="Replay speed">
+        <option value="1">1× real time</option>
+        <option value="10">10×</option>
+        <option value="60">60×</option>
+        <option value="300">300×</option>
+        <option value="1200">1200×</option>
+      </select>
+    </div>
+    <ul class="alerts" id="liveAlerts"><li class="hmeta">No alerts yet.</li></ul>
+  </section>
+
+  <section class="pad" id="hotWrap">
+    <h2>Highest-risk locations</h2>
+    <ul class="hot" id="hotspots"></ul>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="pad">
+    <h2>Data provenance</h2>
+    <div class="evi" id="evidence"></div>
+  </section>
+</div>
+
+<div id="mapwrap">
+  <div id="map" class="hide"></div>
+  <svg id="svgmap"></svg>
+  <div class="maptag" id="maptag"></div>
+  <div class="tip" id="tip"></div>
+</div>
+
+<script src="/config.js" onerror="window.PEDSAFE_CONFIG={googleMapsKey:'',apiBase:'',hasKey:false}"></script>
+<script>
+"use strict";
+const CFG = window.PEDSAFE_CONFIG || {googleMapsKey:"", apiBase:"", hasKey:false};
+const API = CFG.apiBase || "";
+
+const RISK_COLORS = ["#3fb950","#d4a72c","#f0883e","#e5484d","#a12128"];
+const RISK_STOPS  = [0.15,0.35,0.55,0.75,1.01];
+const BAND_NAMES  = ["low","moderate","elevated","high","severe"];
+function riskColor(r){ for(let i=0;i<RISK_STOPS.length;i++) if(r<RISK_STOPS[i]) return RISK_COLORS[i]; return RISK_COLORS[4]; }
+function riskWidth(r){ return 1.2 + 3.4*Math.pow(Math.max(0,Math.min(1,r)),1.4); }
+
+/* Segment styling shared by all three map engines.
+   Observed: colour = mu (risk band); opacity falls as sigma grows, so an
+   uncertain estimate looks faint. Unobserved (no camera WITH evidence covers
+   it): grey dotted "no data" pattern, never a colour from the risk scale.
+   Legacy fields send sigma=null: opacity stays at the engine's old value. */
+const NODATA = "#8b949e";
+function segStyle(s, baseOpacity){
+  if(s.observed===false)
+    return {color:NODATA, width:1.7, opacity:.8, dash:[2,5], nodata:true};
+  const mu = (s.mu ?? s.risk);
+  const op = (s.sigma==null) ? baseOpacity
+           : Math.max(.3, Math.min(.95, 1 - 2.2*s.sigma));
+  return {color:riskColor(mu), width:riskWidth(mu), opacity:op, dash:null, nodata:false};
+}
+function fmtAge(days){
+  const h=days*24;
+  if(h<1) return `${Math.round(h*60)} min`;
+  if(h<48) return `${Math.round(h)} h`;
+  return `${Math.round(days)} d`;
+}
+function unknownText(){
+  const m = state.overlayMeta||{};
+  return m.background_interval
+    ? `wide interval ${m.background_interval[0].toFixed(2)}–${m.background_interval[1].toFixed(2)}`
+    : `placeholder prior ${m.unobserved_prior ?? 0.08}, not a measurement`;
+}
+function segTip(s){
+  if(s.observed===false)
+    return `<b>No camera coverage</b><br>risk UNKNOWN — ${unknownText()}<br>${s.length_m} m`;
+  const mu=(s.mu ?? s.risk);
+  return `<b>Street segment</b><br>risk ${mu.toFixed(3)}`+
+    (s.sigma!=null?` ± ${s.sigma.toFixed(3)}`:"")+` (${esc(s.band)})<br>`+
+    (s.evidence_age_days!=null?`newest evidence ${fmtAge(s.evidence_age_days)} old · `:"")+
+    `${s.length_m} m`;
+}
+
+const $ = id => document.getElementById(id);
+const state = {
+  city:null, overlay:null, overlayMeta:null, result:null,
+  show:{risk:false, shortest:true, cams:true},
+  engine:null,
+};
+
+/* ==================================================================== */
+/*  Two map engines behind one interface.                               */
+/*  Google Maps when a key exists; otherwise a built-in SVG renderer    */
+/*  that needs no key, no tiles and no internet. Both draw the same     */
+/*  data through the same three methods, so nothing else in this file   */
+/*  has to know which one is running.                                   */
+/* ==================================================================== */
+
+function GoogleEngine(){
+  let map, riskLines=[], camMarkers=[], routeLines=[], endMarkers=[], sosMarkers=[], info;
+  return {
+    name:"google",
+    async init(city){
+      $("map").classList.remove("hide"); $("svgmap").classList.add("hide");
+      await loadGoogle(CFG.googleMapsKey);
+      map = new google.maps.Map($("map"), {
+        center:{lat:city.centre.lat,lng:city.centre.lng}, zoom:15,
+        mapTypeControl:false, streetViewControl:false, fullscreenControl:false,
+        styles: matchMedia("(prefers-color-scheme: dark)").matches ? DARK_STYLE : null,
+      });
+      const b=city.bounds;
+      map.fitBounds(new google.maps.LatLngBounds(
+        {lat:b.south,lng:b.west},{lat:b.north,lng:b.east}));
+      info = new google.maps.InfoWindow();
+    },
+    drawRisk(segments){
+      riskLines.forEach(l=>l.setMap(null)); riskLines=[];
+      if(!state.show.risk || !segments) return;
+      segments.forEach(s=>{
+        const st = segStyle(s, 0.75);
+        const l = new google.maps.Polyline(st.nodata
+          ? {path:s.path, strokeColor:st.color, strokeOpacity:0, strokeWeight:st.width,
+             map, zIndex:1,
+             icons:[{icon:{path:"M 0,-1 0,1",strokeOpacity:st.opacity,scale:1.5},
+                     offset:"0",repeat:"7px"}]}
+          : {path:s.path, strokeColor:st.color, strokeOpacity:st.opacity,
+             strokeWeight:st.width, map, zIndex:1});
+        riskLines.push(l);
+      });
+    },
+    drawCameras(cams){
+      camMarkers.forEach(m=>m.setMap(null)); camMarkers=[];
+      if(!state.show.cams || !cams) return;
+      cams.filter(c=>c.risk>0.25).forEach(c=>{
+        const m = new google.maps.Marker({
+          position:{lat:c.lat,lng:c.lng}, map, zIndex:5,
+          title:`${c.name} — risk ${c.risk.toFixed(2)}`,
+          icon:{path:google.maps.SymbolPath.CIRCLE, scale:4+7*c.risk,
+                fillColor:riskColor(c.risk), fillOpacity:.9,
+                strokeColor:"#fff", strokeWeight:1.5}});
+        m.addListener("click",()=>{
+          info.setContent(
+            `<div style="font:13px sans-serif;color:#111"><b>${esc(c.name)}</b><br>`+
+            `risk ${c.risk.toFixed(2)} (${esc(c.band)})<br>`+
+            `${c.n_detections} detection(s)${c.dominant?", mainly "+esc(c.dominant):""}<br>`+
+            `<i>${c.historical?"recorded-crime cluster":"CCTV camera"}</i></div>`);
+          info.open(map,m);
+        });
+        camMarkers.push(m);
+      });
+    },
+    drawRoutes(res){
+      routeLines.forEach(l=>l.setMap(null)); routeLines=[];
+      endMarkers.forEach(m=>m.setMap(null)); endMarkers=[];
+      if(!res) return;
+      if(state.show.shortest && !res.same_route){
+        routeLines.push(new google.maps.Polyline({
+          path:res.shortest.path, strokeColor:"#4a9eff", strokeOpacity:.85,
+          strokeWeight:5, map, zIndex:8,
+          icons:[{icon:{path:"M 0,-1 0,1",strokeOpacity:1,scale:3},
+                  offset:"0",repeat:"14px"}]}));
+      }
+      routeLines.push(new google.maps.Polyline({
+        path:res.recommended.path, strokeColor:"#2ecc8f", strokeOpacity:.95,
+        strokeWeight:6, map, zIndex:9}));
+      (res.unobserved_stretches||[]).forEach(st=>routeLines.push(new google.maps.Polyline({
+        path:st.path, strokeColor:"#e6edf3", strokeOpacity:0, strokeWeight:3, map, zIndex:9.5,
+        icons:[{icon:{path:"M 0,-1 0,1",strokeOpacity:1,scale:1.6},offset:"0",repeat:"8px"}]})));
+      endMarkers.push(new google.maps.Marker({
+        position:res.recommended.path[0], map, label:"A", zIndex:10}));
+      endMarkers.push(new google.maps.Marker({
+        position:res.recommended.path.at(-1), map, label:"B", zIndex:10}));
+      const bb = new google.maps.LatLngBounds();
+      res.recommended.path.forEach(p=>bb.extend(p));
+      res.shortest.path.forEach(p=>bb.extend(p));
+      map.fitBounds(bb, 60);
+    },
+    drawPoints(pts){
+      sosMarkers.forEach(m=>m.setMap(null)); sosMarkers=[];
+      (pts||[]).forEach(p=>{
+        const me = p.kind==="me";
+        const m = new google.maps.Marker({position:{lat:p.lat,lng:p.lng}, map, zIndex: me?9:8,
+          title:p.label, label: me ? undefined : {text:SAFETY_LETTER[p.kind]||"?", color:"#fff", fontSize:"11px", fontWeight:"700"},
+          icon:{path:google.maps.SymbolPath.CIRCLE, scale: me?8:11, fillColor:SAFETY_COLOR[p.kind]||"#4a9eff",
+                fillOpacity:1, strokeColor:"#fff", strokeWeight:2}});
+        m.addListener("click",()=>{ info.setContent(`<div style="font:13px sans-serif;color:#111"><b>${esc(p.label)}</b>${p.sub?"<br>"+esc(p.sub):""}</div>`); info.open({map,anchor:m}); });
+        sosMarkers.push(m);
+      });
+    },
+    focus(lat,lng){ map.panTo({lat,lng}); map.setZoom(17); },
+  };
+}
+
+/* -------------------------------------------------------------------- */
+/*  LeafletEngine — the real map.                                        */
+/*                                                                       */
+/*  Draws on OpenStreetMap raster tiles, so the basemap is the actual    */
+/*  Bengaluru: real roads, real junction geometry, real place and        */
+/*  landmark labels underneath the risk layer. It needs no API key and   */
+/*  no billing account, only a network path to the tile servers. If      */
+/*  those are unreachable the boot code falls back to SvgEngine, which   */
+/*  draws the street network itself from /api/risk-overlay.              */
+/*                                                                       */
+/*  Every vector layer is drawn on a single canvas renderer. The risk    */
+/*  layer is 25k segments; as individual SVG paths that is a stutter,    */
+/*  on one canvas it is not.                                             */
+/* -------------------------------------------------------------------- */
+
+function LeafletEngine(){
+  let map, canvas, riskLayer, camLayer, routeLayer, sosLayer;
+
+  const OSM_ATTR =
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const CARTO_ATTR = OSM_ATTR +
+    ' &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+  function pin(letter, cls){
+    return L.divIcon({
+      className:"", iconSize:[26,26], iconAnchor:[13,26], popupAnchor:[0,-24],
+      html:`<div class="pin ${cls}"><span>${letter}</span></div>`});
+  }
+
+  return {
+    name:"leaflet",
+
+    async init(city){
+      $("map").classList.remove("hide"); $("svgmap").classList.add("hide");
+      if(!window.L) throw new Error("Leaflet failed to load from /webapp/vendor/leaflet/");
+
+      const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+
+      const streets = L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {maxZoom:19, attribution:OSM_ATTR});
+      const light = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+        {maxZoom:20, attribution:CARTO_ATTR});
+      const night = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        {maxZoom:20, attribution:CARTO_ATTR});
+
+      map = L.map($("map"), {
+        zoomControl:true, preferCanvas:true,
+        layers:[dark ? night : streets],
+      });
+      canvas = L.canvas({padding:0.4});
+
+      L.control.layers(
+        {"Streets (OpenStreetMap)":streets, "Light":light, "Dark":night},
+        {}, {position:"topright", collapsed:true}
+      ).addTo(map);
+
+      const b = city.bounds;
+      map.fitBounds([[b.south,b.west],[b.north,b.east]], {padding:[20,20]});
+
+      riskLayer  = L.layerGroup().addTo(map);
+      camLayer   = L.layerGroup().addTo(map);
+      routeLayer = L.layerGroup().addTo(map);
+      sosLayer   = L.layerGroup().addTo(map);
+
+      // A real map invites clicking it. First click sets the start, second
+      // the destination, and both write coordinates into the text boxes so
+      // the typed and the clicked paths stay one mechanism, not two.
+      map.on("click", e => {
+        const v = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+        const box = (!$("src").value.trim() || $("dst").value.trim()) ? $("src") : $("dst");
+        if(box === $("src")) $("dst").value = "";
+        box.value = v;
+        flashNote(box === $("src")
+          ? "Start set. Click again to set the destination, or type one."
+          : "Destination set. Press “Find safe route”.");
+      });
+
+      // Tiles unreachable: say so rather than showing an empty grey pane.
+      let failed = 0;
+      map.eachLayer(l => { if(l.on && l._url) l.on("tileerror", () => {
+        if(++failed === 8) flash(
+          "Map tiles are not loading — check this machine's internet access. "+
+          "Routing and risk scores still work; only the basemap is missing.", "err");
+      });});
+    },
+
+    drawRisk(segments){
+      riskLayer.clearLayers();
+      if(!state.show.risk || !segments) return;
+      segments.forEach(s => {
+        const st = segStyle(s, .8);
+        L.polyline(
+          [[s.path[0].lat,s.path[0].lng],[s.path[1].lat,s.path[1].lng]],
+          {color:st.color, weight:st.width, opacity:st.opacity,
+           dashArray: st.dash ? st.dash.join(" ") : null,
+           renderer:canvas, interactive:false}
+        ).addTo(riskLayer);
+      });
+    },
+
+    drawCameras(cams){
+      camLayer.clearLayers();
+      if(!state.show.cams || !cams) return;
+      cams.filter(c => c.risk > 0.25).forEach(c => {
+        L.circleMarker([c.lat,c.lng], {
+          radius:4 + 7*c.risk, color:"#fff", weight:1.4,
+          fillColor:riskColor(c.risk), fillOpacity:.9, renderer:canvas
+        }).bindPopup(
+          `<b>${esc(c.name)}</b><br>risk ${c.risk.toFixed(2)} (${esc(c.band)})<br>`+
+          `${c.n_detections} detection(s)${c.dominant?", mainly "+esc(c.dominant):""}<br>`+
+          `<i>${c.historical?"recorded-crime cluster":"CCTV camera"}</i>`
+        ).addTo(camLayer);
+      });
+    },
+
+    drawRoutes(res){
+      routeLayer.clearLayers();
+      if(!res) return;
+      const ll = pts => pts.map(p=>[p.lat,p.lng]);
+
+      if(state.show.shortest && !res.same_route){
+        L.polyline(ll(res.shortest.path), {
+          color:"#4a9eff", weight:5, opacity:.85, dashArray:"9 8",
+          renderer:canvas, interactive:false}).addTo(routeLayer);
+      }
+      L.polyline(ll(res.recommended.path), {
+        color:"#2ecc8f", weight:6, opacity:.95,
+        renderer:canvas, interactive:false}).addTo(routeLayer);
+      (res.unobserved_stretches||[]).forEach(st => L.polyline(ll(st.path), {
+        color:"#e6edf3", weight:2.5, opacity:1, dashArray:"2 7",
+        renderer:canvas, interactive:false}).addTo(routeLayer));
+
+      const a = res.recommended.path[0], z = res.recommended.path.at(-1);
+      L.marker([a.lat,a.lng], {icon:pin("A","a"), zIndexOffset:600})
+        .bindPopup(`<b>Start</b><br>${esc(res.source.display_name)}`).addTo(routeLayer);
+      L.marker([z.lat,z.lng], {icon:pin("B","b"), zIndexOffset:600})
+        .bindPopup(`<b>Destination</b><br>${esc(res.destination.display_name)}`).addTo(routeLayer);
+
+      const bb = L.latLngBounds(ll(res.recommended.path).concat(ll(res.shortest.path)));
+      map.fitBounds(bb, {padding:[55,55]});
+    },
+
+    drawPoints(pts){
+      sosLayer.clearLayers();
+      (pts||[]).forEach(p=>{
+        const me = p.kind==="me";
+        if(me && p.acc) L.circle([p.lat,p.lng], {radius:p.acc, color:"#4a9eff", weight:1,
+          fillOpacity:.08, interactive:false}).addTo(sosLayer);
+        L.marker([p.lat,p.lng], {zIndexOffset: me?900:700, icon:L.divIcon({className:"",
+          iconSize: me?[16,16]:[22,22], iconAnchor: me?[8,8]:[11,11],
+          html: me ? '<div class="me"></div>' : `<div class="fac ${p.kind}">${SAFETY_LETTER[p.kind]||"?"}</div>`})})
+          .bindPopup(`<b>${esc(p.label)}</b>${p.sub?"<br>"+esc(p.sub):""}`).addTo(sosLayer);
+      });
+    },
+    focus(lat,lng){ map.setView([lat,lng], 17, {animate:true}); },
+  };
+}
+
+function SvgEngine(){
+  const svg = $("svgmap"); let proj=null, city=null;
+  function project(){
+    const w = svg.clientWidth||900, h = svg.clientHeight||700, pad=34;
+    const b = city.bounds;
+    // Mercator-ish: scale longitude by cos(lat) so the shape is not stretched.
+    const cosLat = Math.cos(b.south*Math.PI/180);
+    const spanX = (b.east-b.west)*cosLat, spanY = (b.north-b.south);
+    const s = Math.min((w-2*pad)/(spanX||1e-9), (h-2*pad)/(spanY||1e-9));
+    const ox = pad + ((w-2*pad) - spanX*s)/2, oy = pad + ((h-2*pad) - spanY*s)/2;
+    return (lat,lng)=>[ox+(lng-b.west)*cosLat*s, oy+(b.north-lat)*s];
+  }
+  function el(tag,attrs,parent){
+    const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for(const k in attrs) n.setAttribute(k,attrs[k]);
+    (parent||svg).appendChild(n); return n;
+  }
+  function layer(id){
+    let g = svg.querySelector("#"+id);
+    if(g) g.remove();
+    return el("g",{id});
+  }
+  function redraw(){
+    svg.innerHTML="";
+    el("rect",{x:0,y:0,width:"100%",height:"100%",fill:"transparent"});
+    proj = project();
+    drawBase(); api.drawRisk(state.overlay); api.drawCameras(city.cameras);
+    api.drawRoutes(state.result);
+  }
+  function drawBase(){
+    if(!state.overlay) return;
+    const g = layer("base");
+    state.overlay.forEach(s=>{
+      const [x1,y1]=proj(s.path[0].lat,s.path[0].lng);
+      const [x2,y2]=proj(s.path[1].lat,s.path[1].lng);
+      el("line",{x1,y1,x2,y2,stroke:"var(--line)","stroke-width":1.1,
+                 class:"street",opacity:.55},g);
+    });
+  }
+  const api = {
+    name:"svg",
+    async init(c){
+      city=c; $("map").classList.add("hide"); $("svgmap").classList.remove("hide");
+      addEventListener("resize", ()=>{ if(city) redraw(); });
+      redraw();
+    },
+    drawRisk(segments){
+      const g = layer("risk");
+      if(!state.show.risk||!segments) return;
+      segments.forEach(s=>{
+        const [x1,y1]=proj(s.path[0].lat,s.path[0].lng);
+        const [x2,y2]=proj(s.path[1].lat,s.path[1].lng);
+        const st = segStyle(s, .85);
+        const attrs = {x1,y1,x2,y2,stroke:st.color,"stroke-width":st.width,
+                       class:"street",opacity:st.opacity};
+        if(st.dash) attrs["stroke-dasharray"] = st.dash.join(" ");
+        const ln = el("line",attrs,g);
+        ln.addEventListener("mousemove",e=>showTip(e, segTip(s)));
+        ln.addEventListener("mouseleave",hideTip);
+      });
+    },
+    drawCameras(cams){
+      const g = layer("cams");
+      if(!state.show.cams||!cams) return;
+      cams.filter(c=>c.risk>0.25).forEach(c=>{
+        const [x,y]=proj(c.lat,c.lng);
+        const dot = el("circle",{cx:x,cy:y,r:3.5+6*c.risk,fill:riskColor(c.risk),
+          stroke:"var(--surface)","stroke-width":1.6,style:"cursor:pointer"},g);
+        dot.addEventListener("mousemove",e=>showTip(e,
+          `<b>${esc(c.name)}</b><br>risk ${c.risk.toFixed(2)} (${esc(c.band)})<br>`+
+          `${c.n_detections} detection(s)${c.dominant?"<br>mainly "+esc(c.dominant):""}<br>`+
+          `<i>${c.historical?"recorded-crime cluster":"CCTV camera"}</i>`));
+        dot.addEventListener("mouseleave",hideTip);
+      });
+    },
+    drawRoutes(res){
+      const g = layer("routes");
+      if(!res) return;
+      const path = pts => pts.map(p=>proj(p.lat,p.lng).join(",")).join(" ");
+      if(state.show.shortest && !res.same_route){
+        el("polyline",{points:path(res.shortest.path),stroke:"#4a9eff",
+          "stroke-width":4,class:"rt","stroke-dasharray":"9 7",opacity:.9},g);
+      }
+      el("polyline",{points:path(res.recommended.path),stroke:"#2ecc8f",
+        "stroke-width":5,class:"rt"},g);
+      (res.unobserved_stretches||[]).forEach(st=>el("polyline",{points:path(st.path),
+        stroke:"#e6edf3","stroke-width":2.2,"stroke-dasharray":"2 6",
+        "stroke-linecap":"round",class:"rt",fill:"none"},g));
+      const a=res.recommended.path[0], b=res.recommended.path.at(-1);
+      [[a,"A"],[b,"B"]].forEach(([p,t])=>{
+        const [x,y]=proj(p.lat,p.lng);
+        el("circle",{cx:x,cy:y,r:8,fill:"var(--surface)",stroke:"var(--ink)","stroke-width":2},g);
+        const tx=el("text",{x,y:y+3.5,"text-anchor":"middle",
+          style:"font-weight:700;fill:var(--ink);font-size:11px"},g);
+        tx.textContent=t;
+      });
+    },
+    focus(){},
+  };
+  return api;
+}
+
+const DARK_STYLE = [
+  {elementType:"geometry",stylers:[{color:"#212a37"}]},
+  {elementType:"labels.text.fill",stylers:[{color:"#8b98a5"}]},
+  {elementType:"labels.text.stroke",stylers:[{color:"#1b232e"}]},
+  {featureType:"poi",stylers:[{visibility:"off"}]},
+  {featureType:"road",elementType:"geometry",stylers:[{color:"#2c3541"}]},
+  {featureType:"road",elementType:"labels",stylers:[{visibility:"simplified"}]},
+  {featureType:"water",elementType:"geometry",stylers:[{color:"#17212c"}]},
+  {featureType:"transit",stylers:[{visibility:"off"}]},
+];
+
+function loadGoogle(key){
+  return new Promise((res,rej)=>{
+    if(window.google?.maps) return res();
+    const s=document.createElement("script");
+    s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly`;
+    s.async=true; s.onload=res;
+    s.onerror=()=>rej(new Error("Google Maps failed to load — check the key and its restrictions"));
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------------- tooltip ---------------- */
+function showTip(e,html){
+  const t=$("tip"); t.innerHTML=html; t.style.opacity="1";
+  const r=$("mapwrap").getBoundingClientRect();
+  t.style.left=Math.min(e.clientX-r.left+14, r.width-260)+"px";
+  t.style.top =(e.clientY-r.top+14)+"px";
+}
+function hideTip(){ $("tip").style.opacity="0"; }
+function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------------- api ---------------- */
+async function api(path,opts){
+  const r = await fetch(API+path, opts);
+  if(!r.ok){
+    let d; try{ d=(await r.json()).detail; }catch{ d=r.statusText; }
+    throw new Error(d||`HTTP ${r.status}`);
+  }
+  return r.json();
+}
+
+/* ---------------- rendering ---------------- */
+function fmtKm(m){ return m<1000 ? `${Math.round(m)}<small>m</small>` : `${(m/1000).toFixed(2)}<small>km</small>`; }
+function fmtMin(x){ return `${Math.round(x)}<small>min</small>`; }
+
+function banner(kind,title,body){
+  return `<details class="banner ${kind}"><summary>${title}</summary>
+          <div class="body">${body}</div></details>`;
+}
+function renderBanners(city){
+  const ev=city.evidence, out=[];
+  if(ev.simulated) out.push(banner("warn","⚠ Simulated detections",
+    `These risk scores come from the simulator, not a trained model. Rebuild the
+     city with <code>--detections</code> to use real model output. Do not report
+     these numbers as results.`));
+  if(ev.synthetic_streets) out.push(banner("warn","⚠ Generated streets",
+    `Coordinates are real Bengaluru positions, but the street layout was
+     generated offline. Rebuild without <code>--demo-network</code> for real
+     OpenStreetMap roads.`));
+  // No banner when there is no Google key: the OpenStreetMap basemap is the
+  // normal, fully-featured path, not a degraded one, and saying otherwise
+  // trains people to ignore the banners that do matter.
+  $("banners").innerHTML = out.join("");
+}
+
+function renderEvidence(city){
+  const e=city.evidence;
+  $("evidence").innerHTML = `
+    <b>${esc(e.label)}</b><br>
+    ${e.n_nodes.toLocaleString()} intersections · ${e.n_edges.toLocaleString()} segments ·
+    ${e.street_km} km of street<br>
+    ${e.n_cameras} camera${e.n_cameras===1?"":"s"}${e.n_historical_sensors?` · ${e.n_historical_sensors} recorded-crime cluster${e.n_historical_sensors===1?"":"s"}`:""}<br>
+    ${e.n_model_detections.toLocaleString()} model detection${e.n_model_detections===1?"":"s"}${e.n_historical_records?` · ${e.n_historical_records.toLocaleString()} recorded incident${e.n_historical_records===1?"":"s"}`:""}<br>
+    <span style="color:var(--ink-3)">geography: ${e.is_real_geography?"real (OpenStreetMap)":(e.synthetic_streets?"generated streets at real coordinates":"synthetic")}</span><br>
+    <span style="color:var(--ink-3)">evidence: ${e.sources.map(esc).join(" + ")||"none"}</span>`;
+  $("legend").innerHTML = BAND_NAMES.map((n,i)=>
+    `<span class="lg"><i style="background:${RISK_COLORS[i]}"></i>${n}</span>`).join("")
+    + `<span class="lg"><i class="nodata"></i>no camera data — risk unknown</span>`
+    + ((city.risk_stats && city.risk_stats.background)
+        ? `<span class="lg"><i class="faded"></i>fainter = less certain</span>` : "")
+    + `<span class="lg"><i style="background:#2ecc8f;height:4px"></i>recommended</span>`
+    + `<span class="lg"><i class="gapstretch"></i>route stretch without coverage</span>`
+    + `<span class="lg"><i style="background:#4a9eff;height:4px"></i>shortest</span>`;
+}
+
+function renderHotspots(cams){
+  $("hotspots").innerHTML = cams.slice(0,8).map(c=>`
+    <li data-lat="${c.lat}" data-lng="${c.lng}">
+      <div class="hname">
+        <span class="pill" style="background:${riskColor(c.risk)}22;color:${riskColor(c.risk)}">${esc(c.band)}</span>
+        ${esc(c.name)}
+      </div>
+      <div class="hmeta">risk ${c.risk.toFixed(2)} · ${c.n_detections} detection(s)${c.dominant?" · mainly "+esc(c.dominant):""} · ${c.historical?"recorded crime":"CCTV"}</div>
+    </li>`).join("") || `<li class="hmeta">No elevated-risk locations.</li>`;
+  $("hotspots").querySelectorAll("li[data-lat]").forEach(li=>{
+    li.onclick=()=>state.engine.focus(+li.dataset.lat,+li.dataset.lng);
+  });
+}
+
+function routeCard(r,cls,swatch){
+  // A route mostly without camera data shows UNKNOWN, never a mean of the
+  // background prior dressed up as a measured "low".
+  const unknown = r.risk_known===false;
+  const pct = r.unobserved_fraction!=null ? Math.round(100*r.unobserved_fraction) : null;
+  const risk = unknown
+    ? `<div class="v" style="color:${NODATA}">UNKNOWN<small>${pct}% no data</small></div>`
+    : `<div class="v" style="color:${riskColor(r.mean_risk)}">${r.mean_risk.toFixed(2)}<small>${esc(r.display_band||r.band)}</small></div>`;
+  const notes = [];
+  if(r.risk_interval) notes.push(`risk per metre, 10–90%: ${r.risk_interval[0].toFixed(2)}–${r.risk_interval[1].toFixed(2)}`);
+  if(pct!=null) notes.push(`no camera data on ${(100*r.unobserved_fraction).toFixed(1)}% of its length`);
+  return `<div class="rtitle"><span class="swatch" style="background:${swatch}"></span>${esc(r.label)}</div>
+    <div class="stats">
+      <div class="stat"><div class="k">📏 Distance</div><div class="v">${fmtKm(r.length_m)}</div></div>
+      <div class="stat"><div class="k">⏱️ Walking time</div><div class="v">${fmtMin(r.duration_min)}</div></div>
+      <div class="stat"><div class="k">⚠️ Risk level</div>${risk}</div>
+      <div class="stat"><div class="k">Worst stretch</div><div class="v" style="color:${riskColor(r.max_risk)}">${r.max_risk.toFixed(2)}</div></div>
+    </div>${notes.length?`<div class="rnote">${notes.map(esc).join(" · ")}</div>`:""}`;
+}
+
+function renderResult(res){
+  state.result=res;
+  $("results").classList.remove("hide");
+  const c=res.comparison;
+  const fs=res.field_status;
+  const asOf = (fs && fs.as_of!=null)
+    ? new Date(fs.as_of*1000).toISOString().replace("T"," ").slice(0,19)+" UTC" : "at an unknown time";
+  $("staleNote").innerHTML = (fs && fs.stale)
+    ? `<div class="banner warn stale"><b>Risk map is STALE</b>Last updated ${esc(asOf)}${fs.age_s!=null?` (${Math.round(fs.age_s)} s ago)`:""}. ${esc((fs.reasons||[]).join("; "))}. This route uses that last consistent map.</div>`
+    : "";
+  // "Risk removed" compares EXPECTED values. Where a route has no camera data
+  // its expected value is the background prior's mean, so say so.
+  const ur=res.recommended.unobserved_fraction, us=res.shortest.unobserved_fraction;
+  $("deltaNote").textContent = (ur!=null && Math.max(ur, us??0) > 0.05)
+    ? `“Risk removed” compares expected values. No camera data covers ${Math.round(100*ur)}% of the recommended route`+
+      (us!=null && !res.same_route ? ` and ${Math.round(100*us)}% of the shortest` : "")+
+      ` — there the risk is unknown, so part of this difference is an assumption, not a measurement.`
+    : "";
+  $("verdict").className="verdict v-"+res.verdict;
+  $("verdict").textContent = res.explanation.split("\n")[0];
+
+  const red=c.exposure_reduction_pct, oh=c.distance_overhead_pct;
+  $("delta").innerHTML = `
+    <div><div class="n ${red>0?"good":""}">${red>0?"−":""}${Math.abs(red).toFixed(0)}%</div><div class="l">Risk removed</div></div>
+    <div><div class="n ${oh>0.5?"cost":""}">${oh>0?"+":""}${oh.toFixed(0)}%</div><div class="l">Extra dist.</div></div>
+    <div><div class="n">${c.extra_minutes>0?"+":""}${c.extra_minutes.toFixed(0)}<small style="font-size:11px"> min</small></div><div class="l">Extra time</div></div>`;
+
+  $("cardRec").innerHTML = routeCard(res.recommended,"rec","#2ecc8f");
+  $("cardSho").innerHTML = routeCard(res.shortest,"sho","#4a9eff");
+  $("cardSho").classList.toggle("hide", res.same_route);
+
+  $("whyWrap").classList.remove("hide");
+  $("why").textContent = res.explanation;
+
+  const av=res.avoided||[];
+  $("avoidWrap").classList.toggle("hide", av.length===0);
+  $("avoided").innerHTML = av.map(a=>`
+    <li data-lat="${a.lat}" data-lng="${a.lng}">
+      <div class="hname">
+        <span class="pill" style="background:${riskColor(a.risk)}22;color:${riskColor(a.risk)}">${esc(a.band)}</span>
+        ${esc(a.name)}
+      </div>
+      <div class="hmeta">${esc(a.sentence)}<br>steers around ${Math.round(a.avoided_metres)} m</div>
+    </li>`).join("");
+  $("avoided").querySelectorAll("li[data-lat]").forEach(li=>{
+    li.onclick=()=>state.engine.focus(+li.dataset.lat,+li.dataset.lng);
+  });
+
+  state.engine.drawRoutes(res);
+}
+
+/* ---------------- actions ---------------- */
+async function findRoute(coords){
+  const src=$("src").value.trim(), dst=$("dst").value.trim();
+  if(!coords && (!src||!dst)){ flash("Enter both a start and a destination.","err"); return; }
+  const btn=$("go"); btn.disabled=true;
+  const old=btn.textContent; btn.innerHTML='<span class="spin"></span>Routing…';
+  try{
+    const strategy=$("strategy").value;
+    // Hotspot approach points carry exact coordinates; landmarks go by name.
+    const pc = state.placeCoords || {};
+    const sc = coords ? coords.source : pc[src], dc = coords ? coords.destination : pc[dst];
+    const body = {strategy, include_alternatives:true};
+    if(sc) body.source_latlng = sc; else body.source = src;
+    if(dc) body.destination_latlng = dc; else body.destination = dst;
+    const p=parseFloat($("param").value);
+    body.max_detour_pct=p;
+    renderResult(await api("/api/route",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}));
+    document.querySelector("#banners .banner.err")?.remove();
+  }catch(e){ flash(e.message,"err"); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+}
+
+function flash(msg,kind){
+  const b=$("banners");
+  b.querySelector(".banner."+kind)?.remove();
+  b.insertAdjacentHTML("afterbegin",
+    `<details class="banner ${kind}" open><summary>${kind==="err"?"⚠ Could not route":"Note"}</summary>
+     <div class="body">${esc(msg)}</div></details>`);
+}
+
+let _noteTimer = null;
+function flashNote(msg){
+  flash(msg, "info");
+  clearTimeout(_noteTimer);
+  _noteTimer = setTimeout(
+    () => document.querySelector("#banners .banner.info")?.remove(), 4500);
+}
+
+async function ensureOverlay(){
+  if(state.overlay) return;
+  const ov = await api("/api/risk-overlay?min_risk=0");
+  state.overlay = ov.segments; state.overlayMeta = ov.field || null;
+}
+
+function toggle(id,key,after){
+  $(id).onclick = async ()=>{
+    state.show[key]=!state.show[key];
+    $(id).setAttribute("aria-pressed",String(state.show[key]));
+    await after();
+  };
+}
+
+/* ---------------- live mode ---------------- */
+const live = {version:-1, lastEvent:0, timer:null, busy:false};
+
+function fmtSim(ts){
+  const d=new Date(ts*1000);
+  return d.toLocaleString([], {hour:"2-digit",minute:"2-digit",second:"2-digit",
+                               day:"numeric",month:"short"});
+}
+
+function renderLive(st){
+  $("liveBadge").classList.toggle("paused", st.paused);
+  $("liveBadge").innerHTML = `<i></i>${st.paused?"PAUSED":"LIVE"} · SIMULATED`;
+  $("livePause").textContent = st.paused ? "Resume" : "Pause";
+  const sp = String(st.speed);
+  if(![...$("liveSpeed").options].some(o=>o.value===sp))
+    $("liveSpeed").insertAdjacentHTML("beforeend",`<option value="${sp}">${sp}×</option>`);
+  $("liveSpeed").value = sp;
+  const src = st.sources[0] || {};
+  $("liveGrid").innerHTML = `
+    <div>Simulated time<br><b>${fmtSim(st.sim_time)}</b></div>
+    <div>Speed<br><b>${st.speed}×</b></div>
+    <div>Evidence in window<br><b>${st.detections_in_window.toLocaleString()}</b>
+      <small>(${st.crime_detections_in_window} crime)</small></div>
+    <div>Map version<br><b>#${st.version}</b> <small>${st.last_rebuild_s}s build</small></div>
+    <div>Window / half-life<br><b>${st.window_hours} h / ${(+st.half_life_hours).toFixed(1)} h</b></div>
+    <div>Replay<br><b>${src.name==="replay" ? `loop ${src.loop+1}, ${Math.round(100*src.position/Math.max(1,src.of))}%` : esc(src.name||"-")}</b></div>`
+    + (st.field ? `
+    <div>Engine<br><b>${esc(st.field.engine)}</b> <small>${st.field.last_update_ms!=null?`${st.field.last_update_ms} ms, ${st.field.last_update_edges} edges`:""}</small></div>
+    <div>Map as of<br><b style="color:${st.field.stale?"var(--warn)":"inherit"}">${st.field.as_of?fmtSim(st.field.as_of):"-"}${st.field.stale?" · STALE":""}</b></div>` : "");
+}
+
+async function refreshMap(){
+  const city = await api("/api/city");
+  state.city = city;
+  renderEvidence(city); renderHotspots(city.cameras);
+  state.engine.drawCameras(city.cameras);
+  if(state.show.risk || state.engine.name==="svg"){
+    state.overlay = null; await ensureOverlay(); state.engine.drawRisk(state.overlay);
+  } else {
+    state.overlay = null;  // stale: re-fetch next time the layer is opened
+  }
+}
+
+async function pollLive(){
+  if(live.busy) return; live.busy = true;
+  try{
+    const st = await api("/api/live/status");
+    if(!st.live){ $("liveWrap").classList.add("hide"); return; }
+    renderLive(st);
+    if(st.version !== live.version){ live.version = st.version; await refreshMap(); }
+    if(st.last_event_id > live.lastEvent){
+      const ev = (await api(`/api/live/events?since=${live.lastEvent}`)).events;
+      const ul = $("liveAlerts");
+      if(ul.querySelector(".hmeta")) ul.innerHTML = "";
+      ev.forEach(e=>{
+        live.lastEvent = Math.max(live.lastEvent, e.id);
+        if(e.error){ console.warn("live engine:", e.error); return; }
+        ul.insertAdjacentHTML("afterbegin", `<li data-lat="${e.lat}" data-lng="${e.lng}">
+          <span class="pill" style="background:${riskColor(e.risk)}22;color:${riskColor(e.risk)}">${esc(e.band)}</span>
+          <b>${esc(e.camera_name)}</b> · risk ${e.risk.toFixed(2)}${e.dominant_crime?" · "+esc(e.dominant_crime):""}
+          <div class="hmeta">${fmtSim(e.sim_time)} (simulated)</div></li>`);
+      });
+      ul.querySelectorAll("li[data-lat]").forEach(li=>{
+        li.onclick=()=>{ if(li.dataset.lat!=="null") state.engine.focus(+li.dataset.lat,+li.dataset.lng); };
+      });
+    }
+  }catch(e){ console.warn("live poll failed:", e.message); }
+  finally{ live.busy = false; }
+}
+
+function startLive(city){
+  $("liveWrap").classList.remove("hide");
+  $("liveBanner").textContent = city.live.banner;
+  live.version = city.live.version;
+  $("livePause").onclick = async ()=>{
+    const st = await api("/api/live/status");
+    renderLive(await api("/api/live/control",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action: st.paused ? "resume" : "pause"})}));
+  };
+  $("liveSpeed").onchange = async ()=>{
+    try{
+      renderLive(await api("/api/live/control",{method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"speed", speed:+$("liveSpeed").value})}));
+    }catch(e){ flash(e.message,"err"); }
+  };
+  renderLive(city.live);
+  live.timer = setInterval(pollLive, 2000);
+}
+
+/* ---------------- boot ---------------- */
+/* ---------------- From/To suggestions: hotspot range only ---------------- */
+async function loadPlaceSuggestions(){
+  try{
+    const r = await api("/api/suggestions?near_hotspots=true&range_m=800");
+    const approach = r.places.filter(p=>p.kind==="approach");
+    const marks = r.places.filter(p=>p.kind==="landmark");
+    state.placeCoords = {};
+    approach.forEach(p=>{ state.placeCoords[p.label] = {lat:p.lat, lng:p.lng}; });
+    $("places").innerHTML = [...approach, ...marks].map(p=>`<option value="${esc(p.label)}">`).join("");
+    if(approach.length){
+      $("src").placeholder = "e.g. " + approach[0].label;
+      $("dst").placeholder = "e.g. " + approach[1].label;
+    }
+    $("rangeHint").textContent = r.places.length
+      ? `Suggestions are limited to places within ${r.range_m} m of a hotspot. ` +
+        `Pick a matching "North of" and "South of" (or "East"/"West") pair to compare the safest route with the shortest. You can still type any place.`
+      : `No place lies within ${r.range_m} m of a hotspot on this map, so there are no suggestions. You can still type any place.`;
+  }catch(err){
+    // Older server or failure: fall back to the plain landmark list.
+    try{
+      $("places").innerHTML = (await api("/api/suggestions")).in_network
+        .map(p=>`<option value="${esc(p.name)}">`).join("");
+    }catch{}
+  }
+}
+
+/* ---------------- Safety: contacts, SOS, live tracking, nearby help ---------------- */
+// India numbers, checked Oct 2026. 112 reaches police, fire and ambulance.
+const HELPLINES = [["112","All emergencies"],["100","Police"],["101","Fire"],
+                   ["108","Ambulance"],["1091","Women's helpline"],["1098","Child helpline"]];
+const SAFETY_LETTER = {hospital:"H", police:"P", fire_station:"F", fire_extinguisher:"E"};
+const SAFETY_COLOR  = {me:"#4a9eff", hospital:"#d6336c", police:"#5b5bd6",
+                       fire_station:"#e8590c", fire_extinguisher:"#e8590c"};
+const sos = {contacts:[], fix:null, watch:null, nearby:null};
+
+function loadContacts(){
+  try{ sos.contacts = JSON.parse(localStorage.getItem("pedsafe.contacts")||"[]"); }
+  catch{ sos.contacts = []; }
+}
+function saveContacts(){ try{ localStorage.setItem("pedsafe.contacts", JSON.stringify(sos.contacts)); }catch{} }
+function normPhone(raw){
+  const plus = String(raw).trim().startsWith("+");
+  let d = String(raw).replace(/\D/g,"");
+  if(!plus && d.length===11 && d.startsWith("0")) d = d.slice(1);
+  if(!plus && d.length===10) d = "91"+d;
+  return d;
+}
+function priorityContact(){ return sos.contacts.find(c=>c.priority) || null; }
+
+function renderContacts(){
+  const list = $("contactList");
+  list.innerHTML = sos.contacts.map((c,i)=>`
+    <li><button class="star" data-i="${i}" aria-pressed="${!!c.priority}"
+          aria-label="Make ${esc(c.name)} the SOS contact">${c.priority?"★":"☆"}</button>
+      <span class="cname">${esc(c.name)}</span><span class="cphone">+${esc(c.phone)}</span>
+      <button class="rm" data-i="${i}" aria-label="Remove ${esc(c.name)}">✕</button></li>`).join("")
+    || `<li class="hmeta">No contacts yet. Add the person who should get your SOS.</li>`;
+  list.querySelectorAll("button.star").forEach(b=>b.onclick=()=>{
+    sos.contacts.forEach((c,i)=>c.priority = (i===+b.dataset.i)); saveContacts(); renderContacts(); });
+  list.querySelectorAll("button.rm").forEach(b=>b.onclick=()=>{
+    sos.contacts.splice(+b.dataset.i,1);
+    if(sos.contacts.length && !priorityContact()) sos.contacts[0].priority = true;
+    saveContacts(); renderContacts(); });
+  const p = priorityContact();
+  $("contactsSummary").textContent = `Emergency contacts (${sos.contacts.length})`;
+  $("sosBtn").textContent = p ? `Send SOS to ${p.name}` : "Send SOS";
+}
+function addContact(){
+  const name = $("cName").value.trim(), phone = normPhone($("cPhone").value);
+  if(!name || phone.length < 8){ setSos("Enter a name and a phone number with country code.","err"); return; }
+  sos.contacts.push({name, phone, priority: !sos.contacts.length});
+  $("cName").value = ""; $("cPhone").value = "";
+  saveContacts(); renderContacts(); setSos(`${name} added.`,"ok");
+}
+
+function setSos(msg, kind="", actionsHtml=""){
+  const el = $("sosStatus");
+  el.className = "sosstat" + (kind ? " "+kind : "");
+  el.innerHTML = esc(msg) + (actionsHtml ? `<div class="acts">${actionsHtml}</div>` : "");
+}
+function geoError(e){
+  if(e && e.code===1) return "Location permission was denied. Allow location for this site. Browsers also block location on plain-http network addresses: open the app at http://127.0.0.1 or localhost.";
+  if(e && e.code===3) return "Getting your location timed out. Try again with Wi-Fi or GPS on.";
+  return "Your location is unavailable right now.";
+}
+function setFix(p){
+  sos.fix = {lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy), t:Date.now()};
+  drawSafety(); return sos.fix;
+}
+function getFix(){
+  return new Promise((res,rej)=>{
+    if(sos.fix && Date.now()-sos.fix.t < 30000) return res(sos.fix);
+    if(!navigator.geolocation) return rej(new Error("This browser cannot share its location."));
+    navigator.geolocation.getCurrentPosition(p=>res(setFix(p)), e=>rej(new Error(geoError(e))),
+      {enableHighAccuracy:true, timeout:15000, maximumAge:10000});
+  });
+}
+function sosLinks(c, f){
+  const when = new Date(f.t).toLocaleTimeString();
+  const msg = encodeURIComponent(`SOS. I need help. My location at ${when} (accurate to about ${f.acc} m): ` +
+    `https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lng.toFixed(6)}`);
+  return {wa:`https://wa.me/${c.phone}?text=${msg}`, sms:`sms:+${c.phone}?body=${msg}`, tel:`tel:+${c.phone}`};
+}
+async function sendSOS(){
+  const c = priorityContact();
+  if(!c){
+    $("contactsBox").open = true; $("cName").focus();
+    setSos("Add an emergency contact first. If you are in danger now, call 112.","err",
+           `<a href="tel:112">Call 112</a>`);
+    return;
+  }
+  setSos("Getting your location…");
+  let f;
+  try{ f = await getFix(); }
+  catch(e){ setSos(e.message+" You can still call for help.","err",
+                   `<a href="tel:112">Call 112</a><a href="tel:+${c.phone}">Call ${esc(c.name)}</a>`); return; }
+  const L_ = sosLinks(c, f);
+  setSos(`Your location is ready for ${c.name}. Open WhatsApp or SMS and tap Send.`, "ok",
+    `<a href="${L_.wa}" target="_blank" rel="noopener">Send on WhatsApp</a>` +
+    `<a href="${L_.sms}">Send by SMS</a><a href="${L_.tel}">Call ${esc(c.name)}</a>`);
+}
+function toggleTracking(){
+  if(sos.watch !== null){
+    navigator.geolocation.clearWatch(sos.watch); sos.watch = null;
+    $("trackBtn").setAttribute("aria-pressed","false");
+    setSos("Live tracking stopped."); return;
+  }
+  if(!navigator.geolocation){ setSos("This browser cannot share its location.","err"); return; }
+  let first = true;
+  $("trackBtn").setAttribute("aria-pressed","true");
+  setSos("Starting live tracking…");
+  sos.watch = navigator.geolocation.watchPosition(p=>{
+    const f = setFix(p), c = priorityContact();
+    if(first){ state.engine?.focus?.(f.lat, f.lng); first = false; }
+    const b = state.city?.bounds;
+    const outside = b && (f.lat<b.south || f.lat>b.north || f.lng<b.west || f.lng>b.east);
+    const L_ = c ? sosLinks(c, f) : null;
+    setSos(`Tracking live, accurate to about ${f.acc} m, updated ${new Date(f.t).toLocaleTimeString()}.` +
+           (outside ? " You are outside the mapped area, so safe routing is unavailable here." : ""),
+           "ok", L_ ? `<a href="${L_.wa}" target="_blank" rel="noopener">Send this location to ${esc(c.name)}</a>` : "");
+  }, e=>{
+    setSos(geoError(e),"err"); navigator.geolocation.clearWatch(sos.watch); sos.watch = null;
+    $("trackBtn").setAttribute("aria-pressed","false");
+  }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+}
+async function showNearby(){
+  setSos("Finding help near you…");
+  let f, approx = "";
+  try{ f = await getFix(); }
+  catch(e){
+    const s = state.result?.source;
+    if(!s){ setSos(e.message,"err"); return; }
+    f = {lat:s.lat, lng:s.lng, acc:null, t:Date.now()}; approx = " near your route start, because your own location is unavailable";
+  }
+  try{
+    const r = await api(`/api/nearby?lat=${f.lat.toFixed(5)}&lng=${f.lng.toFixed(5)}&radius_m=3000`);
+    sos.nearby = r; renderNearby(r, f); drawSafety();
+    const n = Object.values(r.by_kind||{}).flat().length;
+    setSos(n ? `Closest help${approx}, within 3 km.` : `No mapped facilities within 3 km${approx}. Call 112.`,
+           n ? "ok" : "warn");
+  }catch(e){
+    $("nearbyList").innerHTML = "";
+    setSos(`${e.message}. The helpline numbers below still work.`, "err");
+  }
+}
+function renderNearby(r, f){
+  const items = Object.values(r.by_kind).flat().sort((a,b)=>a.distance_m-b.distance_m).slice(0,8);
+  $("nearbyList").innerHTML = items.map((it,i)=>`
+    <li data-lat="${it.lat}" data-lng="${it.lng}">
+      <div class="hname"><span class="fac ${it.kind}" style="display:inline-grid;width:18px;height:18px;font-size:10px;border-width:1px;vertical-align:-3px">${SAFETY_LETTER[it.kind]}</span>
+        ${esc(it.name)}</div>
+      <div class="hmeta">${esc(it.kind_label)}, ${it.distance_m < 1000 ? it.distance_m+" m" : (it.distance_m/1000).toFixed(1)+" km"} away${it.emergency?", has an emergency department":""}</div>
+      <div class="nact">
+        ${it.phone ? `<a href="tel:${esc(it.phone.split(/[;,]/)[0].trim())}">Call ${esc(it.phone.split(/[;,]/)[0].trim())}</a>` : ""}
+        <button data-i="${i}" class="nroute">Safe route here</button>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lng}&travelmode=walking" target="_blank" rel="noopener">Open in Maps</a>
+      </div></li>`).join("") + `<li class="hmeta">${esc(r.note)}</li>`;
+  $("nearbyList").querySelectorAll("button.nroute").forEach(b=>b.onclick=()=>{
+    const it = items[+b.dataset.i];
+    $("src").value = "My location"; $("dst").value = it.name;
+    findRoute({source:{lat:f.lat, lng:f.lng}, destination:{lat:it.lat, lng:it.lng}});
+  });
+  $("nearbyList").querySelectorAll("li[data-lat]").forEach(li=>{
+    li.querySelector(".hname").onclick = ()=>state.engine?.focus?.(+li.dataset.lat, +li.dataset.lng);
+  });
+}
+function drawSafety(){
+  const pts = [];
+  if(sos.fix) pts.push({kind:"me", lat:sos.fix.lat, lng:sos.fix.lng, acc:sos.fix.acc,
+                        label:"You are here", sub:`accurate to about ${sos.fix.acc} m`});
+  Object.values(sos.nearby?.by_kind||{}).flat().forEach(it=>pts.push({kind:it.kind, lat:it.lat, lng:it.lng,
+    label:it.name, sub:`${it.kind_label}${it.phone ? ", "+it.phone : ""}`}));
+  state.engine?.drawPoints?.(pts);
+}
+function initSafety(){
+  loadContacts(); renderContacts();
+  $("calls").innerHTML = HELPLINES.map(([n,l])=>`<a href="tel:${n}"><b>${n}</b>${esc(l)}</a>`).join("");
+  $("sosBtn").onclick = sendSOS;
+  $("trackBtn").onclick = toggleTracking;
+  $("nearbyBtn").onclick = showNearby;
+  $("cAdd").onclick = addContact;
+  $("cPhone").addEventListener("keydown", e=>{ if(e.key==="Enter") addContact(); });
+}
+initSafety();
+
+// Wire up "Find safe route" (and Enter-to-submit) FIRST, unconditionally.
+// This must not depend on the city/map preview loading successfully below —
+// otherwise a failure there silently strands the button with no handler at all.
+$("go").onclick = () => findRoute();
+[$("src"),$("dst")].forEach(i=>i.addEventListener("keydown",e=>{ if(e.key==="Enter") findRoute(); }));
+
+(async function(){
+  try{
+    const city = await api("/api/city");
+    state.city=city;
+    $("cityLabel").textContent = city.label;
+    renderBanners(city); renderEvidence(city); renderHotspots(city.cameras);
+    loadPlaceSuggestions();   // not awaited: the map must not wait for it
+
+    // Engine order: Google if a key was supplied, otherwise the real
+    // OpenStreetMap basemap, and only if that cannot start at all does the
+    // key-free, tile-free SVG renderer take over.
+    state.engine = CFG.hasKey ? GoogleEngine() : LeafletEngine();
+    try{
+      await state.engine.init(city);
+    }catch(err){
+      if(state.engine.name !== "leaflet"){
+        try{
+          flash(err.message+" — using the OpenStreetMap basemap instead.","err");
+          state.engine = LeafletEngine(); await state.engine.init(city);
+        }catch(err2){
+          flash(err2.message+" — falling back to the offline renderer.","err");
+          state.engine = SvgEngine(); await ensureOverlay(); await state.engine.init(city);
+        }
+      }else{
+        flash(err.message+" — falling back to the offline renderer.","err");
+        state.engine = SvgEngine(); await ensureOverlay(); await state.engine.init(city);
+      }
+    }
+    state.engine.drawCameras(city.cameras);
+    if(city.live) startLive(city);
+
+    const tag = {
+      google:  `Google Maps · ${esc(city.label)}`,
+      leaflet: `OpenStreetMap · ${esc(city.label)} · `+
+               `${city.evidence.n_edges.toLocaleString()} street segments scored`,
+      svg:     `Offline renderer · ${esc(city.label)} · `+
+               `${city.evidence.n_edges.toLocaleString()} segments`,
+    };
+    $("maptag").innerHTML = tag[state.engine.name] || esc(city.label);
+  }catch(e){
+    $("banners").innerHTML=`<div class="banner err"><b>Backend unreachable</b>
+      ${esc(e.message)}<br><br>Start it with:<br>
+      <code>python scripts/serve.py --city data/cities/&lt;your&gt;.json</code></div>`;
+    return;
+  }
+
+  $("tSwap").onclick = ()=>{ const a=$("src").value; $("src").value=$("dst").value; $("dst").value=a; };
+  $("tExample").onclick = async ()=>{
+    const btn=$("tExample"); btn.disabled=true; const old=btn.textContent;
+    btn.innerHTML='<span class="spin"></span>finding…';
+    try{
+      const ex = await api("/api/example-pair");
+      const f = p => `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+      $("src").value = f(ex.source); $("dst").value = f(ex.destination);
+      await findRoute({source:{lat:ex.source.lat,lng:ex.source.lng},
+                       destination:{lat:ex.destination.lat,lng:ex.destination.lng}});
+    }catch(e){ flash(e.message,"err"); }
+    finally{ btn.disabled=false; btn.textContent=old; }
+  };
+  toggle("tRisk","risk", async()=>{ await ensureOverlay(); state.engine.drawRisk(state.overlay); });
+  toggle("tShort","shortest", async()=>state.engine.drawRoutes(state.result));
+  toggle("tCams","cams", async()=>state.engine.drawCameras(state.city.cameras));
+
+  // Only one strategy is offered now (detour_budget), so paramWrap
+  // (the "Max detour" selector) stays permanently visible — no dynamic
+  // show/hide logic needed.
+  $("paramWrap").classList.remove("hide");
+})();
+</script>
+</body>
+</html>

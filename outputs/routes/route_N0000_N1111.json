@@ -1,0 +1,503 @@
+{
+  "verdict": "marginal",
+  "narrative": "The safer route helps, but only modestly for the extra distance.\n\nRecommended route: 2.60 km, about 32 min on foot across 22 street segments.\nThat is 322 m (+14%) further than the shortest route (2.28 km), costing about 4 min more walking.\nIn exchange it cuts total crime-risk exposure by 20%, drops the average risk per metre from 0.48 to 0.34, and lowers the worst single stretch from 0.89 (severe) to 0.50 (elevated).\nEvery 1% of extra walking removes 1.4% of the risk you would otherwise be exposed to.\n\nIt avoids:\n  \u2022 Bridge Lane (cam_01) \u2014 camera risk 0.86 (severe) \u2014 Abuse (1 detection, up to 96% confidence, most recent 17 hours ago); Robbery (7 detections, up to 93% confidence, most recent 10 hours ago).\n    Steers around 176 m of street near here, peaking at 0.70 (high) on the direct route.\n  \u2022 Union Crossing (cam_18) \u2014 camera risk 0.71 (high) \u2014 Fighting (4 detections, up to 83% confidence, most recent 16 hours ago); Robbery (4 detections, up to 81% confidence, most recent yesterday).\n    Steers around 276 m of street near here, peaking at 0.89 (severe) on the direct route.\n  \u2022 Kings Lane (cam_02) \u2014 camera risk 0.68 (high) \u2014 Robbery (4 detections, up to 90% confidence, most recent 2 days ago); Fighting (4 detections, up to 86% confidence, most recent yesterday).\n    Steers around 202 m of street near here, peaking at 0.55 (elevated) on the direct route.\n  \u2022 Park Avenue (cam_12) \u2014 camera risk 0.60 (high) \u2014 Stealing (4 detections, up to 98% confidence, most recent 23 hours ago); Robbery (3 detections, up to 82% confidence, most recent 3 days ago); Shoplifting (1 detection, up to 82% confidence, most recent 18 hours ago).\n    Steers around 156 m of street near here, peaking at 0.58 (high) on the direct route.\n\nWorth knowing:\n  \u2022 The recommended route still passes through 759 m of elevated-risk street (peak 0.50). This is the safest available path, not a safe one in absolute terms.",
+  "recommended": {
+    "source": "N0000",
+    "target": "N1111",
+    "alpha": 0.6,
+    "nodes": [
+      "N0000",
+      "N0100",
+      "N0200",
+      "N0300",
+      "N0400",
+      "N0500",
+      "N0501",
+      "N0601",
+      "N0701",
+      "N0702",
+      "N0802",
+      "N0803",
+      "N0804",
+      "N0805",
+      "N0806",
+      "N0906",
+      "N0907",
+      "N1007",
+      "N1008",
+      "N1108",
+      "N1109",
+      "N1110",
+      "N1111"
+    ],
+    "edge_indices": [
+      1,
+      22,
+      40,
+      58,
+      77,
+      96,
+      98,
+      119,
+      137,
+      140,
+      159,
+      161,
+      163,
+      164,
+      166,
+      185,
+      188,
+      208,
+      211,
+      222,
+      223,
+      224
+    ],
+    "length_m": 2599.79,
+    "eta_min": 32.1,
+    "exposure_risk_m": 876.32,
+    "mean_risk": 0.3371,
+    "max_edge_risk": 0.5009,
+    "n_segments": 22,
+    "cost": 3914.27
+  },
+  "shortest": {
+    "source": "N0000",
+    "target": "N1111",
+    "alpha": 0.0,
+    "nodes": [
+      "N0000",
+      "N0100",
+      "N0101",
+      "N0201",
+      "N0202",
+      "N0203",
+      "N0304",
+      "N0405",
+      "N0506",
+      "N0606",
+      "N0707",
+      "N0807",
+      "N0907",
+      "N1007",
+      "N1008",
+      "N1108",
+      "N1109",
+      "N1110",
+      "N1111"
+    ],
+    "edge_indices": [
+      1,
+      21,
+      24,
+      41,
+      43,
+      240,
+      241,
+      242,
+      108,
+      231,
+      150,
+      168,
+      188,
+      208,
+      211,
+      222,
+      223,
+      224
+    ],
+    "length_m": 2278.01,
+    "eta_min": 28.1,
+    "exposure_risk_m": 1101.59,
+    "mean_risk": 0.4836,
+    "max_edge_risk": 0.8906,
+    "n_segments": 18,
+    "cost": 2278.01
+  },
+  "comparison": {
+    "distance_overhead_pct": 14.13,
+    "exposure_reduction_pct": 20.45,
+    "mean_risk_reduction_pct": 30.3,
+    "peak_risk_reduction_pct": 43.76,
+    "extra_metres": 321.8,
+    "extra_minutes": 4.0,
+    "efficiency": 1.45,
+    "same_as_shortest": false
+  },
+  "avoided_hotspots": [
+    {
+      "camera_id": "cam_01",
+      "camera_name": "Bridge Lane",
+      "risk": 0.7039,
+      "avoided_metres": 176.1,
+      "detections": [
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.931,
+          "timestamp": 1787086429.802193
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.801,
+          "timestamp": 1787208706.6640983
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.792,
+          "timestamp": 1787211564.0622694
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.876,
+          "timestamp": 1787018678.9246101
+        },
+        {
+          "crime_type": "Abuse",
+          "confidence": 0.963,
+          "timestamp": 1787186487.4951718
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.791,
+          "timestamp": 1787101582.1605487
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.742,
+          "timestamp": 1787089208.8091402
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.728,
+          "timestamp": 1787104163.0505397
+        }
+      ]
+    },
+    {
+      "camera_id": "cam_18",
+      "camera_name": "Union Crossing",
+      "risk": 0.8906,
+      "avoided_metres": 275.6,
+      "detections": [
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.753,
+          "timestamp": 1787105917.8383694
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.809,
+          "timestamp": 1786986050.9455636
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.831,
+          "timestamp": 1787140485.1849654
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.83,
+          "timestamp": 1787140958.9342391
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.802,
+          "timestamp": 1786908078.32835
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.655,
+          "timestamp": 1787192984.3221316
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.692,
+          "timestamp": 1786957230.1260927
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.717,
+          "timestamp": 1787046482.5914855
+        }
+      ]
+    },
+    {
+      "camera_id": "cam_02",
+      "camera_name": "Kings Lane",
+      "risk": 0.5451,
+      "avoided_metres": 201.6,
+      "detections": [
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.772,
+          "timestamp": 1787057264.570051
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.861,
+          "timestamp": 1787006735.5050273
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.726,
+          "timestamp": 1787149816.1914988
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.895,
+          "timestamp": 1786766567.9161904
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.787,
+          "timestamp": 1787057282.610266
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.695,
+          "timestamp": 1786972833.023363
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.6,
+          "timestamp": 1787060183.6406238
+        },
+        {
+          "crime_type": "Fighting",
+          "confidence": 0.693,
+          "timestamp": 1787096855.2273297
+        }
+      ]
+    },
+    {
+      "camera_id": "cam_12",
+      "camera_name": "Park Avenue",
+      "risk": 0.5769,
+      "avoided_metres": 156.4,
+      "detections": [
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.604,
+          "timestamp": 1787023540.0649705
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.651,
+          "timestamp": 1786892716.632221
+        },
+        {
+          "crime_type": "Stealing",
+          "confidence": 0.981,
+          "timestamp": 1786897135.2474043
+        },
+        {
+          "crime_type": "Robbery",
+          "confidence": 0.824,
+          "timestamp": 1786559137.2886782
+        },
+        {
+          "crime_type": "Stealing",
+          "confidence": 0.6,
+          "timestamp": 1787164412.4428728
+        },
+        {
+          "crime_type": "Stealing",
+          "confidence": 0.779,
+          "timestamp": 1786878375.1043556
+        },
+        {
+          "crime_type": "Stealing",
+          "confidence": 0.789,
+          "timestamp": 1786830185.9053829
+        },
+        {
+          "crime_type": "Shoplifting",
+          "confidence": 0.817,
+          "timestamp": 1787182690.341267
+        }
+      ]
+    }
+  ],
+  "unobserved_metres": 0.0,
+  "unobserved_fraction": 0.0,
+  "n_alternatives": 2,
+  "strategy": "knee",
+  "frontier": [
+    {
+      "source": "N0000",
+      "target": "N1111",
+      "alpha": 0.0,
+      "nodes": [
+        "N0000",
+        "N0100",
+        "N0101",
+        "N0201",
+        "N0202",
+        "N0203",
+        "N0304",
+        "N0405",
+        "N0506",
+        "N0606",
+        "N0707",
+        "N0807",
+        "N0907",
+        "N1007",
+        "N1008",
+        "N1108",
+        "N1109",
+        "N1110",
+        "N1111"
+      ],
+      "edge_indices": [
+        1,
+        21,
+        24,
+        41,
+        43,
+        240,
+        241,
+        242,
+        108,
+        231,
+        150,
+        168,
+        188,
+        208,
+        211,
+        222,
+        223,
+        224
+      ],
+      "length_m": 2278.01,
+      "eta_min": 28.1,
+      "exposure_risk_m": 1101.59,
+      "mean_risk": 0.4836,
+      "max_edge_risk": 0.8906,
+      "n_segments": 18,
+      "cost": 2278.01
+    },
+    {
+      "source": "N0000",
+      "target": "N1111",
+      "alpha": 0.6,
+      "nodes": [
+        "N0000",
+        "N0100",
+        "N0200",
+        "N0300",
+        "N0400",
+        "N0500",
+        "N0501",
+        "N0601",
+        "N0701",
+        "N0702",
+        "N0802",
+        "N0803",
+        "N0804",
+        "N0805",
+        "N0806",
+        "N0906",
+        "N0907",
+        "N1007",
+        "N1008",
+        "N1108",
+        "N1109",
+        "N1110",
+        "N1111"
+      ],
+      "edge_indices": [
+        1,
+        22,
+        40,
+        58,
+        77,
+        96,
+        98,
+        119,
+        137,
+        140,
+        159,
+        161,
+        163,
+        164,
+        166,
+        185,
+        188,
+        208,
+        211,
+        222,
+        223,
+        224
+      ],
+      "length_m": 2599.79,
+      "eta_min": 32.1,
+      "exposure_risk_m": 876.32,
+      "mean_risk": 0.3371,
+      "max_edge_risk": 0.5009,
+      "n_segments": 22,
+      "cost": 3914.27
+    },
+    {
+      "source": "N0000",
+      "target": "N1111",
+      "alpha": 0.75,
+      "nodes": [
+        "N0000",
+        "N0100",
+        "N0200",
+        "N0300",
+        "N0400",
+        "N0500",
+        "N0501",
+        "N0601",
+        "N0701",
+        "N0702",
+        "N0802",
+        "N0803",
+        "N0903",
+        "N1003",
+        "N1004",
+        "N1005",
+        "N1006",
+        "N1007",
+        "N1008",
+        "N1108",
+        "N1109",
+        "N1110",
+        "N1111"
+      ],
+      "edge_indices": [
+        1,
+        22,
+        40,
+        58,
+        77,
+        96,
+        98,
+        119,
+        137,
+        140,
+        159,
+        162,
+        182,
+        200,
+        202,
+        204,
+        206,
+        208,
+        211,
+        222,
+        223,
+        224
+      ],
+      "length_m": 2654.56,
+      "eta_min": 32.8,
+      "exposure_risk_m": 851.8,
+      "mean_risk": 0.3209,
+      "max_edge_risk": 0.5009,
+      "n_segments": 22,
+      "cost": 5209.95
+    }
+  ]
+}

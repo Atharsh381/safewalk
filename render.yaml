@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: pedsafe-live
+    runtime: python
+    buildCommand: pip install -r requirements-live.txt
+    startCommand: uvicorn app_live.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: GOOGLE_MAPS_API_KEY      # optional: leave empty to use OpenStreetMap tiles
+        sync: false
+      - key: PEDSAFE_DATA_DIR         # point at a persistent disk to keep community reports
+        value: /var/data/pedsafe
+    # Community reports live in SQLite. Render's free plan wipes the filesystem on every deploy/restart;
+    # attach a disk (paid plans) to keep them:
+    # disk:
+    #   name: pedsafe-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

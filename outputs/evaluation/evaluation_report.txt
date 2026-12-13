@@ -1,0 +1,51 @@
+PEDSAFE EVALUATION
+==========================================
+*** DETECTIONS ARE SIMULATED — these numbers describe system behaviour, not model accuracy. Label every table accordingly. ***
+network     : 144 intersections, 243 segments, 22 cameras
+detections  : 1,894 rows (SIMULATED)
+
+
+RISK MODEL EVALUATION (temporal hold-out)
+==========================================
+  trained on   : 1,529 detection rows before the cutoff
+  tested on    : 211 crimes after it
+  cameras      : 19 saw crime in the holdout, 3 did not
+
+  AUC                    0.825   (0.5 = coin flip, higher is better)
+  AUC, persistence base  0.816   (raw incident count, no severity/decay/spread)
+
+  Predictive Accuracy Index (PAI = crime captured / area flagged; 1.0 = random):
+    top  5% of street length  PAI  5.67   captures  28.9% of future crime
+    top 10% of street length  PAI  3.33   captures  34.1% of future crime
+    top 20% of street length  PAI  3.21   captures  64.5% of future crime
+    top 30% of street length  PAI  2.75   captures  82.5% of future crime
+
+  sensitivity: AUC ranges 0.772–0.842 across 25 parameter combinations (spread 0.070)
+
+ROUTING EFFECTIVENESS
+==========================================
+  80 journeys evaluated (strategy: knee, minimum separation 800 m)
+  a safer route existed for 44 of them (55%)
+
+  Across ALL journeys:
+    risk exposure removed      median    8.3%   mean   12.4%   IQR 0.0–19.6%
+    extra distance             median    0.6%   mean    4.2%   IQR 0.0–4.2%
+    worst-stretch improvement  median    0.0%   mean   11.5%   IQR 0.0–22.8%
+
+  Restricted to journeys where a safer route existed:
+    risk exposure removed      median   18.9%   mean   22.6%
+    extra distance             median    3.9%   mean    7.6%
+    risk removed per 1% detour median    6.0   mean   11.2
+
+
+ALPHA RESPONSE CURVE
+==========================================
+   alpha  lambda   +dist %   -risk %   -peak %  routes changed
+    0.00    0.00       0.0       0.0       0.0              0%
+    0.20    0.25       0.4       6.5       5.9             32%
+    0.35    0.54       1.1       9.5       8.0             48%
+    0.50    1.00       2.0      11.8      10.0             57%
+    0.65    1.86       4.0      14.9      12.7             70%
+    0.80    4.00       8.6      17.5      15.7             80%
+    0.90    9.00      12.8      18.7      19.3             85%
+    0.95   19.00      18.5      19.4      23.4             85%

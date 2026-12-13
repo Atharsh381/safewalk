@@ -1,0 +1,198 @@
+{
+  "majestic bus station": {
+    "query": "Majestic Bus Station",
+    "lat": 12.9774,
+    "lng": 77.5726,
+    "display_name": "Majestic Bus Station",
+    "source": "preloaded"
+  },
+  "bengaluru city railway station": {
+    "query": "Bengaluru City Railway Station",
+    "lat": 12.9783,
+    "lng": 77.5679,
+    "display_name": "Bengaluru City Railway Station",
+    "source": "preloaded"
+  },
+  "mg road metro station": {
+    "query": "MG Road Metro Station",
+    "lat": 12.9756,
+    "lng": 77.6068,
+    "display_name": "MG Road Metro Station",
+    "source": "preloaded"
+  },
+  "cubbon park": {
+    "query": "Cubbon Park",
+    "lat": 12.9763,
+    "lng": 77.5929,
+    "display_name": "Cubbon Park",
+    "source": "preloaded"
+  },
+  "vidhana soudha": {
+    "query": "Vidhana Soudha",
+    "lat": 12.9794,
+    "lng": 77.5912,
+    "display_name": "Vidhana Soudha",
+    "source": "preloaded"
+  },
+  "lalbagh botanical garden": {
+    "query": "Lalbagh Botanical Garden",
+    "lat": 12.9507,
+    "lng": 77.5848,
+    "display_name": "Lalbagh Botanical Garden",
+    "source": "preloaded"
+  },
+  "forum mall koramangala": {
+    "query": "Forum Mall Koramangala",
+    "lat": 12.9345,
+    "lng": 77.6115,
+    "display_name": "Forum Mall Koramangala",
+    "source": "preloaded"
+  },
+  "koramangala 5th block": {
+    "query": "Koramangala 5th Block",
+    "lat": 12.9352,
+    "lng": 77.6245,
+    "display_name": "Koramangala 5th Block",
+    "source": "preloaded"
+  },
+  "indiranagar 100 feet road": {
+    "query": "Indiranagar 100 Feet Road",
+    "lat": 12.9719,
+    "lng": 77.6412,
+    "display_name": "Indiranagar 100 Feet Road",
+    "source": "preloaded"
+  },
+  "indiranagar metro station": {
+    "query": "Indiranagar Metro Station",
+    "lat": 12.9784,
+    "lng": 77.6408,
+    "display_name": "Indiranagar Metro Station",
+    "source": "preloaded"
+  },
+  "jayanagar 4th block": {
+    "query": "Jayanagar 4th Block",
+    "lat": 12.925,
+    "lng": 77.5938,
+    "display_name": "Jayanagar 4th Block",
+    "source": "preloaded"
+  },
+  "banashankari bus station": {
+    "query": "Banashankari Bus Station",
+    "lat": 12.925,
+    "lng": 77.546,
+    "display_name": "Banashankari Bus Station",
+    "source": "preloaded"
+  },
+  "electronic city phase 1": {
+    "query": "Electronic City Phase 1",
+    "lat": 12.8452,
+    "lng": 77.6602,
+    "display_name": "Electronic City Phase 1",
+    "source": "preloaded"
+  },
+  "whitefield railway station": {
+    "query": "Whitefield Railway Station",
+    "lat": 12.995,
+    "lng": 77.748,
+    "display_name": "Whitefield Railway Station",
+    "source": "preloaded"
+  },
+  "marathahalli bridge": {
+    "query": "Marathahalli Bridge",
+    "lat": 12.9569,
+    "lng": 77.7011,
+    "display_name": "Marathahalli Bridge",
+    "source": "preloaded"
+  },
+  "hebbal flyover": {
+    "query": "Hebbal Flyover",
+    "lat": 13.0358,
+    "lng": 77.597,
+    "display_name": "Hebbal Flyover",
+    "source": "preloaded"
+  },
+  "yeshwanthpur junction": {
+    "query": "Yeshwanthpur Junction",
+    "lat": 13.0234,
+    "lng": 77.551,
+    "display_name": "Yeshwanthpur Junction",
+    "source": "preloaded"
+  },
+  "malleshwaram 8th cross": {
+    "query": "Malleshwaram 8th Cross",
+    "lat": 13.0033,
+    "lng": 77.5712,
+    "display_name": "Malleshwaram 8th Cross",
+    "source": "preloaded"
+  },
+  "hsr layout sector 1": {
+    "query": "HSR Layout Sector 1",
+    "lat": 12.9116,
+    "lng": 77.6389,
+    "display_name": "HSR Layout Sector 1",
+    "source": "preloaded"
+  },
+  "btm layout 2nd stage": {
+    "query": "BTM Layout 2nd Stage",
+    "lat": 12.9166,
+    "lng": 77.6101,
+    "display_name": "BTM Layout 2nd Stage",
+    "source": "preloaded"
+  },
+  "bannerghatta road jayadeva": {
+    "query": "Bannerghatta Road Jayadeva",
+    "lat": 12.9182,
+    "lng": 77.599,
+    "display_name": "Bannerghatta Road Jayadeva",
+    "source": "preloaded"
+  },
+  "church street": {
+    "query": "Church Street",
+    "lat": 12.9754,
+    "lng": 77.6033,
+    "display_name": "Church Street",
+    "source": "preloaded"
+  },
+  "brigade road": {
+    "query": "Brigade Road",
+    "lat": 12.9719,
+    "lng": 77.6068,
+    "display_name": "Brigade Road",
+    "source": "preloaded"
+  },
+  "commercial street": {
+    "query": "Commercial Street",
+    "lat": 12.9829,
+    "lng": 77.6094,
+    "display_name": "Commercial Street",
+    "source": "preloaded"
+  },
+  "ub city mall": {
+    "query": "UB City Mall",
+    "lat": 12.9719,
+    "lng": 77.5959,
+    "display_name": "UB City Mall",
+    "source": "preloaded"
+  },
+  "bengaluru palace": {
+    "query": "Bengaluru Palace",
+    "lat": 12.9987,
+    "lng": 77.5921,
+    "display_name": "Bengaluru Palace",
+    "source": "preloaded"
+  },
+  "sankey tank": {
+    "query": "Sankey Tank",
+    "lat": 13.0068,
+    "lng": 77.5713,
+    "display_name": "Sankey Tank",
+    "source": "preloaded"
+  },
+  "ulsoor lake": {
+    "query": "Ulsoor Lake",
+    "lat": 12.9825,
+    "lng": 77.6208,
+    "display_name": "Ulsoor Lake",
+    "source": "preloaded"
+  }
+}

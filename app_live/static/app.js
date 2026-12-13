@@ -1,0 +1,598 @@
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("ps_" + k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("ps_" + k, JSON.stringify(v)); } catch (e) {} } };
+const S = { cfg: null, map: null, me: null, from: null, to: null, when: null, res: null, sel: 0, nav: null, share: null,
+  pick: null, reports: {}, showReports: true, checkin: null, settings: store.get("settings", { myName: "", caller: "Amma" }),
+  contacts: store.get("contacts", []) };
+const isDesk = () => matchMedia("(min-width:900px)").matches;
+const km = m => m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m";
+const mins = s => Math.max(1, Math.round(s / 60)) + " min";
+const ago = t => { const s = Date.now() / 1000 - t; return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " days ago"; };
+const BAND = { good: "#16a34a", ok: "#f59e0b", poor: "#e11d48" };
+const ICON = {
+  share: '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="10" r="3" fill="currentColor"/><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  timer: '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l3 2M9 2h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  call: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 3l3 1 1 4-2 1c1 2 3 4 5 5l1-2 4 1 1 3-2 3C10 19 5 14 3 6z" fill="currentColor"/></svg>',
+  help: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v6M9 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3 22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>',
+  people: '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20c1-4 4-6 7-6s6 2 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2 1 3.5 3 4 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+
+// ================================================================== install as app
+let installEvt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (!S.nav && S.cfg) home(); });
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+function installTile() {
+  if (standalone()) return "";
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (installEvt) return `<button class="btn brand block" id="install" style="margin-top:12px">Install PedSafe app</button>`;
+  if (ios) return `<p class="note">Install on iPhone: tap Share, then “Add to Home Screen”.</p>`;
+  return "";
+}
+
+// ================================================================== boot
+async function boot() {
+  try { S.cfg = await (await fetch("/api/config")).json(); }
+  catch (e) { S.cfg = { center: { lat: 12.9716, lng: 77.5946 }, helplines: [{ number: "112", label: "Emergency" }], report_categories: {} }; }
+  S.map = await PMap.create($("map"), S.cfg.center, S.cfg.google_maps_key);
+  S.map.onClick(onMapClick);
+  let t; S.map.onMoveEnd(() => { clearTimeout(t); t = setTimeout(loadReports, 350); });
+  new ResizeObserver(() => document.documentElement.style.setProperty("--sheetH", ($("sheet").offsetHeight) + "px")).observe($("sheet"));
+  $("handle").onclick = () => { const s = $("sheet"); if (s.classList.contains("collapsed")) s.classList.remove("collapsed"); else if (s.classList.contains("full")) { s.classList.remove("full"); s.classList.add("collapsed"); } else s.classList.add("full"); };
+  home(); locate(false, false); loadReports();
+  const q = new URLSearchParams(location.search);
+  if (q.get("sos")) setTimeout(sos, 400); else if (q.get("share")) setTimeout(() => startShare("walking"), 400);
+  wireSearch(); wireSOS();
+  $("locate").onclick = () => locate(true, true);
+  $("layersBtn").onclick = layers;
+}
+
+// ================================================================== location
+let watchId = null;
+function locate(center, ask) {
+  if (!navigator.geolocation) { if (ask) toast("This browser cannot share location."); return; }
+  if (watchId == null) {
+    watchId = navigator.geolocation.watchPosition(p => onPos({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }, false),
+      err => { if (ask || (S.nav && !S.nav.sim)) toast(err.code === 1 ? "Location permission is off. Allow it in your browser settings, or type your start point." : "Could not get your location (" + err.message + ")."); },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  }
+  if (center && S.me) S.map.center(S.me, 16);
+  else if (center) S._centerOnFix = true;
+}
+function onPos(p, simulated) {
+  if (S.nav && S.nav.sim && !simulated) return;        // during a demo walk ignore real GPS
+  S.me = p;
+  S.map.marker("me", p, "me", { title: simulated ? "Simulated position" : "You" });
+  if (S._centerOnFix) { S._centerOnFix = false; S.map.center(p, 16); }
+  if (!$("from").value && !S.from) $("from").placeholder = "Your location";
+  if (S.nav) navUpdate(p);
+  if (S.share) shareSend(false);
+}
+
+// ================================================================== search
+function wireSearch() {
+  for (const f of ["from", "to"]) {
+    const el = $(f); let t;
+    el.addEventListener("focus", () => { S.field = f; suggest(f, el.value); });
+    el.addEventListener("input", () => { S[f] = null; clearTimeout(t); t = setTimeout(() => suggest(f, el.value), 280); });
+    el.addEventListener("keydown", e => { if (e.key === "Enter") { const li = $("sugg").querySelector("li[data-i]"); if (li) li.click(); } if (e.key === "Escape") hideSugg(); });
+  }
+  $("useMe").onclick = () => { S.from = null; $("from").value = ""; $("from").placeholder = "Your location"; locate(true, true); hideSugg(); if (S.to) plan(); };
+  $("swap").onclick = () => { const a = S.from || (S.me ? { ...S.me, name: "Your location" } : null), b = S.to;
+    S.from = b; S.to = a; $("from").value = b ? b.name : ""; $("to").value = a ? a.name : ""; if (S.from && S.to) plan(); };
+  $("whenBtn").onclick = () => { const i = $("whenInput"); i.classList.toggle("hidden"); if (!i.value) { const d = new Date(Date.now() + 30 * 60000); d.setSeconds(0, 0); i.value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } };
+  $("whenInput").onchange = e => { S.when = e.target.value || null; $("whenLbl").textContent = S.when ? "Leaving " + new Date(S.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "Leaving now"; $("whenBtn").classList.toggle("on", !!S.when); if (S.to) plan(); };
+  $("pickMap").onclick = () => startPick(S.field === "from" ? "from" : "to");
+  document.addEventListener("click", e => { if (!$("search").contains(e.target)) hideSugg(); });
+}
+function hideSugg() { $("sugg").classList.add("hidden"); }
+async function suggest(f, q) {
+  const ul = $("sugg"); const items = [];
+  if (f === "from") items.push({ me: true, name: "Your location", detail: S.me ? "GPS" : "Allow location access" });
+  items.push({ pick: true, name: "Choose on map", detail: "Move the map to place the pin" });
+  let res = [];
+  if (q && q.trim().length >= 2) {
+    ul.innerHTML = items.map(rowHTML).join("") + '<li aria-disabled="true"><small>Searching…</small></li>'; ul.classList.remove("hidden");
+    try {
+      const c = S.map.getCenter(); const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&lat=${c.lat}&lng=${c.lng}`);
+      const d = await r.json(); if (!r.ok) throw new Error(d.detail); res = d.results;
+    } catch (e) { res = []; items.push({ err: true, name: "Search unavailable", detail: e.message || "Try again or pick on map" }); }
+  }
+  const all = items.concat(res);
+  ul.innerHTML = all.map(rowHTML).join("") || "";
+  ul.classList.remove("hidden");
+  ul.querySelectorAll("li[data-i]").forEach(li => li.onclick = () => {
+    const it = all[+li.dataset.i]; hideSugg();
+    if (it.me) { S.from = null; $("from").value = ""; locate(false, true); if (S.to) plan(); return; }
+    if (it.pick) return startPick(f);
+    if (it.err) return;
+    setPlace(f, { lat: it.lat, lng: it.lng, name: it.name });
+  });
+  function rowHTML(it, i) { return `<li data-i="${i}" role="option"><span>${it.me ? "◎" : it.pick ? "⌖" : "•"}</span><span><b>${esc(it.name)}</b><small>${esc(it.detail || "")}</small></span></li>`; }
+}
+function setPlace(f, p) {
+  S[f] = p; $(f).value = p.name;
+  S.map.marker(f === "from" ? "pFrom" : "pTo", p, f === "from" ? "start" : "end");
+  if (S.to && (S.from || S.me)) plan(); else S.map.center(p, 16);
+}
+async function named(p) { try { const r = await (await fetch(`/api/reverse?lat=${p.lat}&lng=${p.lng}`)).json(); return r.name; } catch (e) { return `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`; } }
+
+// ================================================================== pick on map
+function startPick(f) {
+  hideSugg(); S.pick = f; $("crosshair").classList.remove("hidden"); $("sheet").classList.remove("collapsed");
+  sheet(`<h2>Set ${f === "from" ? "start" : "destination"}</h2><p class="sub">Move the map so the cross is on the spot, or tap the map.</p>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="pickOk">Set here</button><button class="btn" id="pickNo">Cancel</button></div>`);
+  $("pickOk").onclick = () => finishPick(S.map.getCenter());
+  $("pickNo").onclick = () => { endPick(); home(); };
+}
+function endPick() { S.pick = null; $("crosshair").classList.add("hidden"); }
+async function finishPick(ll) { const f = S.pick; endPick(); setPlace(f, { ...ll, name: "Dropped pin" }); const n = await named(ll); if (S[f]) { S[f].name = n; $(f).value = n; } }
+function onMapClick(ll) {
+  if (S.pick) return finishPick(ll);
+  if (S.reporting) { S.map.center(ll); return; }
+  if (S.nav) return;
+  setPlace("to", { ...ll, name: "Dropped pin" }); named(ll).then(n => { if (S.to && S.to.lat === ll.lat) { S.to.name = n; $("to").value = n; } });
+}
+
+// ================================================================== sheet helpers
+function sheet(html) { $("sheetBody").innerHTML = html; $("sheetBody").scrollTop = 0; }
+function overlay(html) { $("ocard").innerHTML = html; $("overlay").classList.remove("hidden"); }
+function closeOverlay() { $("overlay").classList.add("hidden"); }
+$("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeOverlay(); });
+let toastT;
+function toast(msg, alert) { const t = $("toast"); t.textContent = msg; t.className = alert ? "alert" : ""; clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), alert ? 7000 : 4500); }
+function speak(t) { if (!S.settings.voice) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "en-IN"; speechSynthesis.speak(u); } catch (e) {} }
+function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+
+// ================================================================== home
+function home() {
+  const hr = new Date().getHours(), night = hr >= 19 || hr < 6;
+  const lines = (S.cfg.helplines || []).map(h => `<a class="line" href="tel:${h.number}"><b>${h.number}</b>${esc(h.label)}</a>`).join("");
+  sheet(`<h2>${night ? "Getting home tonight?" : "Where are you walking?"}</h2>
+   <p class="sub">Routes are scored from real street-lighting, footpath and open-shop data (OpenStreetMap), plus unverified reports from other walkers.</p>
+   ${S.checkin ? `<div class="warnbox">Check-in timer running: <b id="ciLeft"></b> left. <button class="chip" id="ciDone">I'm safe</button></div>` : ""}
+   <div class="grid">
+    <button class="tile" id="tShare">${ICON.share}${S.share ? "Sharing live…" : "Share live location"}</button>
+    <button class="tile" id="tTimer">${ICON.timer}Check-in timer</button>
+    <button class="tile" id="tFake">${ICON.call}Fake call</button>
+    <button class="tile" id="tHelp">${ICON.help}Police &amp; hospitals near me</button>
+    <button class="tile warn" id="tReport">${ICON.flag}Report unsafe spot</button>
+    <button class="tile" id="tContacts">${ICON.people}Trusted contacts${S.contacts.length ? ` (${S.contacts.length})` : ""}</button>
+   </div>
+   <h3>Helplines (India)</h3><div class="lines">${lines}</div>
+   ${installTile()}
+   <p class="note"><a href="#" id="about">How safety is measured &amp; data sources</a> · <a href="/privacy">Privacy</a></p>`);
+  if ($("install")) $("install").onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; home(); };
+  $("tShare").onclick = () => S.share ? shareSheet() : startShare("walking");
+  $("tTimer").onclick = checkinSheet; $("tFake").onclick = fakeSheet;
+  $("tHelp").onclick = () => helpSheet(S.me || S.map.getCenter());
+  $("tReport").onclick = reportSheet; $("tContacts").onclick = contactsSheet;
+  $("about").onclick = e => { e.preventDefault(); about(); };
+  if (S.checkin) { $("ciDone").onclick = checkinStop; tickCheckin(); }
+}
+
+// ================================================================== planning
+async function plan() {
+  const from = S.from || (S.me ? { lat: S.me.lat, lng: S.me.lng, name: "Your location" } : null);
+  if (!from) { toast("Choose a start point, or allow location access."); $("from").focus(); return; }
+  if (!S.to) return;
+  hideSugg(); $("sheet").classList.remove("collapsed");
+  sheet(`<h2>Finding safer routes…</h2><p class="sub">Checking street lights, footpaths, open shops, transit and reports along each option.</p>
+    <div style="height:6px;background:var(--soft);border-radius:3px;margin-top:16px;overflow:hidden"><i style="display:block;height:100%;width:40%;background:var(--brand);animation:ld 1.1s infinite ease-in-out"></i></div>
+    <style>@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}</style>`);
+  S.map.marker("pFrom", from, "start"); S.map.marker("pTo", S.to, "end");
+  try {
+    const r = await fetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ origin: from, destination: S.to, when: S.when, max_detour: 0.35 }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || "Routing failed");
+    S.res = d; S.res.from = from; S.sel = 0; drawRoutes(true); results();
+  } catch (e) {
+    sheet(`<h2>Couldn't plan this walk</h2><p class="sub">${esc(e.message)}</p><div class="row" style="margin-top:14px"><button class="btn pri" id="retry">Try again</button><button class="btn" id="back">Back</button></div>`);
+    $("retry").onclick = plan; $("back").onclick = home;
+  }
+}
+function padding() { return isDesk() ? { t: 40, l: 470, r: 90, b: 40 } : { t: 200, l: 30, r: 90, b: Math.min(innerHeight * 0.5, $("sheet").offsetHeight + 20) }; }
+function drawRoutes(fit) {
+  S.map.removePrefix("r-");
+  const rs = S.res.routes;
+  rs.forEach((r, i) => { if (i !== S.sel) S.map.line("r-alt" + i, r.coords, { color: "#8b95a3", weight: 6, opacity: .75, back: true, onClick: () => { S.sel = i; drawRoutes(false); results(); } }); });
+  const r = rs[S.sel];
+  S.map.line("r-case", r.coords, { color: "#ffffff", weight: 11, z: 6 });
+  if (r.safety) r.safety.pieces.forEach((p, k) => S.map.line("r-p" + k, p.coords, { color: BAND[p.band], weight: 7, z: 7 }));
+  else S.map.line("r-p0", r.coords, { color: "#2563eb", weight: 7, z: 7 });
+  if (r.safety) r.safety.dark_stretches.forEach((d, k) => S.map.marker("r-d" + k, d, "alert", { popup: `<b>Poorly lit stretch</b><br>${d.length_m} m with no mapped street lighting.` }));
+  if (fit) S.map.fit(rs.flatMap(x => x.coords), padding());
+}
+function ring(score) {
+  const c = score >= 62 ? BAND.good : score >= 45 ? BAND.ok : BAND.poor, L = 2 * Math.PI * 24;
+  return `<div class="ringS"><svg width="56" height="56"><circle cx="28" cy="28" r="24" fill="none" stroke="#eef0f3" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - score / 100)}"/></svg><b>${score}</b></div>`;
+}
+function results() {
+  const d = S.res, r = d.routes[S.sel], fast = d.routes.reduce((a, b) => a.distance < b.distance ? a : b);
+  const cards = d.routes.map((x, i) => {
+    const s = x.safety, tags = [];
+    if (s) { tags.push(`${s.lit_share}% lit`, `${s.footpath_share}% footpath`, `${s.busy_share}% busy`);
+      if (s.dark_stretches.length) tags.push(`<span class="tag bad">${s.dark_stretches.length} dark stretch${s.dark_stretches.length > 1 ? "es" : ""}</span>`);
+      if (s.reports_on_route.length) tags.push(`<span class="tag bad">${s.reports_on_route.length} report${s.reports_on_route.length > 1 ? "s" : ""}</span>`); }
+    const extra = Math.round((x.duration - fast.duration) / 60);
+    return `<button class="rcard" aria-pressed="${i === S.sel}" data-i="${i}">${s ? ring(s.score) : '<div class="ringS"><b>–</b></div>'}
+      <div><div class="rtop"><b>${mins(x.duration)} · ${km(x.distance)}</b><span class="lab ${esc((x.label || "").split(" ")[0])}">${esc(x.label || "")}</span></div>
+      <div class="sub">${extra > 0 ? `+${extra} min vs fastest` : "Quickest option"}${x.offline ? " · offline map" : ""}</div>
+      <div class="tags">${tags.map(t => t.startsWith("<") ? t : `<span class="tag">${t}</span>`).join("")}</div></div></button>`;
+  }).join("");
+  const s = r.safety;
+  const bars = s ? [["Lighting", s.factors.light], ["Footpath", s.factors.walk], ["People around", s.factors.people], ["Transit nearby", s.factors.transit], ["Police within 600 m", s.factors.security]]
+    .map(([k, v]) => `<div class="bar"><span>${k}</span><i><s style="width:${v}%"></s></i><em>${v}</em></div>`).join("") : "";
+  const warn = [];
+  if (d.scoring_error) warn.push(esc(d.scoring_error));
+  if (s && s.coverage.light < 40) warn.push(`Lighting is mapped for only ${s.coverage.light}% of this route. Unknown stretches are scored as neutral, not safe.`);
+  if (s && s.dark_stretches.length) warn.push(`${s.dark_stretches.length} stretch${s.dark_stretches.length > 1 ? "es" : ""} with no mapped lighting (red dots). Keep to the lit side, stay alert.`);
+  sheet(`<h2>To ${esc(S.to.name)}</h2>
+    <p class="sub">${d.night ? "Night-time scoring: lighting and open shops weigh more." : "Daytime scoring: footpaths and activity weigh more."} ${new Date(d.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</p>
+    ${cards}
+    ${r.reasons && r.reasons.length ? `<h3>Why this route</h3><ul class="why">${r.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${warn.map(w => `<div class="warnbox">${w}</div>`).join("")}
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="go">Start walking</button><a class="btn" href="${esc(r.google_maps_url)}" target="_blank" rel="noopener">Open in Google Maps</a></div>
+    <button class="btn block" id="shareRoute" style="margin-top:8px">Send route to a contact</button>
+    ${s ? `<h3>Safety factors (0–100)</h3><div class="bars">${bars}</div>
+      <p class="note">Data coverage: lighting known for ${s.coverage.light}% of the route, footpath for ${s.coverage.walk}%.</p>` : ""}
+    <div class="legend"><span><i style="background:${BAND.good}"></i>Better</span><span><i style="background:${BAND.ok}"></i>Mixed</span><span><i style="background:${BAND.poor}"></i>Poor</span><span><i style="background:#8b95a3"></i>Other option</span></div>
+    <details class="note"><summary>Where these numbers come from</summary>
+      <p>Route: ${esc(d.provenance.router)}.<br>Safety: ${esc(d.provenance.features || "unavailable")}${d.provenance.feature_counts && d.provenance.feature_counts.lamps != null ? ` (${d.provenance.feature_counts.lamps} street lamps, ${d.provenance.feature_counts.pois} shops/eateries, ${d.provenance.feature_counts.transit} transit stops mapped near these routes)` : ""}.<br>
+      ${esc(d.provenance.reports)}: ${d.reports_considered} near these routes.<br>${esc(d.provenance.not_used)}</p></details>
+    <p class="note"><a href="#" id="back">← New search</a></p>`);
+  $("sheetBody").querySelectorAll(".rcard").forEach(b => b.onclick = () => { S.sel = +b.dataset.i; drawRoutes(false); results(); });
+  $("go").onclick = () => startNav(false);
+  $("shareRoute").onclick = () => shareText(`I'm walking to ${S.to.name}. My route (${mins(r.duration)}): ${r.google_maps_url}`);
+  $("back").onclick = e => { e.preventDefault(); clearRoute(); home(); };
+}
+function clearRoute() { S.res = null; S.map.removePrefix("r-"); S.map.remove("pTo"); S.map.remove("pFrom"); S.to = null; $("to").value = ""; }
+
+// ================================================================== navigation
+function prep(route) {
+  const c = route.coords, cum = [0];
+  for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + dist(c[i - 1], c[i]));
+  const along = ll => project(ll, c, cum).along;
+  const steps = (route.steps || []).map(s => ({ ...s, pos: along({ lat: s.loc[0], lng: s.loc[1] }) }));
+  const alerts = [];
+  if (route.safety) {
+    route.safety.dark_stretches.forEach(d => alerts.push({ at: d.from_m, text: `Poorly lit stretch ahead, about ${d.length_m} metres. Stay on the busier side and keep your phone out of sight.` }));
+    route.safety.isolated_stretches.forEach(d => alerts.push({ at: d.from_m, text: `Quiet stretch ahead with few people or open shops for about ${d.length_m} metres.` }));
+    route.safety.reports_on_route.forEach(id => { const r = S.reports[id]; if (r) alerts.push({ at: along(r), text: `Unverified community report ahead: ${r.label}.` }); });
+  }
+  return { route, cum, total: cum[cum.length - 1], steps, alerts, said: new Set(), off: 0 };
+}
+function dist(a, b) { const R = 6371000, la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180, dl = (b[1] - a[1]) * Math.PI / 180, dp = la2 - la1;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dl / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
+function project(ll, c, cum) {
+  const kx = Math.cos(ll.lat * Math.PI / 180) * 111320, ky = 110540; let best = { d: 1e12, along: 0 };
+  for (let i = 0; i < c.length - 1; i++) {
+    const ax = (c[i][1] - ll.lng) * kx, ay = (c[i][0] - ll.lat) * ky, bx = (c[i + 1][1] - ll.lng) * kx, by = (c[i + 1][0] - ll.lat) * ky;
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    const px = ax + t * dx, py = ay + t * dy, d = Math.hypot(px, py);
+    if (d < best.d) best = { d, along: cum[i] + t * (cum[i + 1] - cum[i]) };
+  }
+  return best;
+}
+function instr(s) {
+  const m = s.modifier || "", n = s.name ? ` onto ${s.name}` : "";
+  switch (s.type) {
+    case "depart": return `Head ${s.name ? "along " + s.name : "out"}`;
+    case "arrive": return "Arrive at your destination";
+    case "turn": case "end of road": return `Turn ${m}${n}`;
+    case "fork": return `Keep ${m}${n}`;
+    case "roundabout": case "rotary": return `At the roundabout, continue${n}`;
+    case "new name": case "continue": return `Continue${n}`;
+    default: return m ? `Go ${m}${n}` : `Continue${n}`;
+  }
+}
+function arrow(m) {
+  const rot = { left: -90, "sharp left": -135, "slight left": -45, right: 90, "sharp right": 135, "slight right": 45, uturn: 180 }[m] || 0;
+  return `<svg viewBox="0 0 24 24" width="30" height="30" style="transform:rotate(${rot}deg)"><path d="M12 3l6 7h-4v11h-4V10H6z" fill="#fff"/></svg>`;
+}
+async function startNav(sim) {
+  const r = S.res.routes[S.sel];
+  S.nav = prep(r); S.nav.sim = sim; S.nav.start = Date.now();
+  $("top").classList.add("hidden"); $("navTop").classList.remove("hidden"); $("sheet").classList.add("collapsed");
+  try { S.wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  if (!S.settings.voiceAsked) { S.settings.voice = true; S.settings.voiceAsked = true; store.set("settings", S.settings); }
+  navSheet(); speak("Starting your walk. " + (S.nav.steps[0] ? instr(S.nav.steps[0]) : "Follow the highlighted route."));
+  if (sim) simulate(); else { locate(false, true); if (S.me) navUpdate(S.me); }
+  if (S.share) shareSend(true, "walking");
+}
+function navSheet() {
+  const n = S.nav; if (!n) return;
+  sheet(`<div class="stat"><div><b id="nLeft">${km(n.total)}</b><span>left</span></div><div><b id="nEta">${mins(n.total / 1.3)}</b><span>walking</span></div><div><b id="nSafe">–</b><span>this stretch</span></div></div>
+    ${n.sim ? `<div class="warnbox">Simulated walk (demo). Your real GPS is ignored until you end it.</div>` : ""}
+    <div class="row"><button class="btn ${S.share ? "" : "brand"}" id="nShare">${S.share ? "Sharing live ✓" : "Share live location"}</button>
+    <button class="btn" id="nVoice">${S.settings.voice ? "Voice on" : "Voice off"}</button></div>
+    <div class="row" style="margin-top:8px">${n.sim ? "" : `<button class="btn" id="nSim">Simulate (demo)</button>`}<a class="btn" href="${esc(n.route.google_maps_url)}" target="_blank" rel="noopener">Google Maps</a><button class="btn red" id="nEnd">End walk</button></div>
+    <p class="note">Alerts warn you before poorly lit or reported stretches. Hold the red SOS button any time.</p>`);
+  $("nShare").onclick = () => S.share ? shareSheet() : startShare("walking");
+  $("nVoice").onclick = () => { S.settings.voice = !S.settings.voice; store.set("settings", S.settings); navSheet(); };
+  if ($("nSim")) $("nSim").onclick = () => { S.nav.sim = true; navSheet(); simulate(); };
+  $("nEnd").onclick = () => endNav(false);
+}
+function navUpdate(p) {
+  const n = S.nav, pr = project(p, n.route.coords, n.cum), along = pr.along, left = Math.max(0, n.total - along);
+  if (pr.d > 45) { n.off++; if (n.off === 3) { toast("You're off the route. Re-planning from here…"); speak("You are off the route. Finding a new route."); reroute(p); return; } }
+  else n.off = 0;
+  const next = n.steps.find(s => s.pos > along + 4) || null;
+  $("navIcon").innerHTML = arrow(next ? next.modifier : "");
+  $("navText").textContent = next ? instr(next) : "Follow the highlighted route";
+  $("navSub").textContent = next ? `in ${km(Math.max(0, next.pos - along))}` : `${km(left)} to go`;
+  if (next && next.pos - along < 30 && !n.said.has("s" + next.pos)) { n.said.add("s" + next.pos); speak(instr(next)); vibrate(80); }
+  for (const a of n.alerts) if (a.at - along < 90 && a.at - along > -20 && !n.said.has("a" + a.at)) { n.said.add("a" + a.at); toast(a.text, true); speak(a.text); vibrate([200, 100, 200]); }
+  if ($("nLeft")) { $("nLeft").textContent = km(left); $("nEta").textContent = mins(left / 1.3);
+    const smp = n.route.safety && n.route.safety.samples.reduce((b, x) => Math.abs(x.d - along) < Math.abs(b.d - along) ? x : b, n.route.safety.samples[0]);
+    $("nSafe").textContent = smp ? smp.score : "–"; }
+  if (left < 25) arrived();
+}
+async function reroute(p) {
+  S.from = { lat: p.lat, lng: p.lng, name: "Your location" }; const was = !!S.nav; S.nav = null;
+  await plan(); if (was && S.res) startNav(false);
+}
+function arrived() {
+  const n = S.nav; endNav(true);
+  speak("You have arrived."); vibrate([100, 50, 100]);
+  if (S.share) shareSend(true, "arrived");
+  sheet(`<h2>You've arrived</h2><p class="sub">${Math.round((Date.now() - n.start) / 60000)} min walk.</p>
+   <div class="row" style="margin-top:14px">${S.share ? `<button class="btn brand" id="aShare">Tell contacts & stop sharing</button>` : ""}<button class="btn" id="aDone">Done</button></div>`);
+  if ($("aShare")) $("aShare").onclick = () => { shareText(`I've reached ${S.to ? S.to.name : "my destination"} safely.`); stopShare(); home(); };
+  $("aDone").onclick = () => { clearRoute(); home(); };
+}
+function endNav(silent) {
+  if (S.simT) clearInterval(S.simT); S.simT = null;
+  S.nav = null; $("navTop").classList.add("hidden"); $("top").classList.remove("hidden"); $("sheet").classList.remove("collapsed");
+  try { S.wake && S.wake.release(); } catch (e) {}
+  if (!silent) { results(); }
+}
+function simulate() {
+  const n = S.nav; let d = 0;
+  if (S.simT) clearInterval(S.simT);
+  S.simT = setInterval(() => {
+    if (!S.nav) return clearInterval(S.simT);
+    d += 1.4 * 8 * 0.5;                                // 8x walking speed, 2 updates per second
+    let i = n.cum.findIndex(x => x >= d); if (i < 0) i = n.cum.length - 1; if (i === 0) i = 1;
+    const a = n.route.coords[i - 1], b = n.route.coords[i], f = n.cum[i] > n.cum[i - 1] ? (d - n.cum[i - 1]) / (n.cum[i] - n.cum[i - 1]) : 1;
+    onPos({ lat: a[0] + (b[0] - a[0]) * Math.min(1, f), lng: a[1] + (b[1] - a[1]) * Math.min(1, f), acc: 5 }, true);
+  }, 500);
+}
+
+// ================================================================== live share
+async function startShare(status) {
+  try {
+    const r = await (await fetch("/api/share", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: S.settings.myName || "" }) })).json();
+    S.share = { ...r, url: location.origin + "/s/" + r.id, last: 0, status };
+    locate(false, true); shareSend(true, status);
+    if (status !== "sos") shareSheet();
+    if (!S.nav) home(); else navSheet();
+    return S.share;
+  } catch (e) { toast("Could not start live sharing. Check your internet."); }
+}
+async function shareSend(force, status) {
+  const s = S.share; if (!s || !S.me) return;
+  if (status) s.status = status;
+  if (!force && Date.now() - s.last < 8000) return;
+  s.last = Date.now();
+  try { await fetch("/api/share/" + s.id, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: s.token, lat: S.me.lat, lng: S.me.lng, acc: S.me.acc || 0, status: s.status, dest: S.to || null }) }); } catch (e) {}
+}
+function stopShare() { if (S.share) { shareSend(true, "stopped"); S.share = null; toast("Live sharing stopped."); } }
+function shareSheet() {
+  const s = S.share; const msg = `Follow my walk live on PedSafe: ${s.url}`;
+  overlay(`<h2>Live location is on</h2><p class="sub">Anyone with this link sees your position for up to 8 hours, until you stop sharing.</p>
+    <input class="field" readonly value="${esc(s.url)}" aria-label="Share link">
+    ${contactLinks(msg)}
+    <div class="row" style="margin-top:10px"><button class="btn" id="cp">Copy link</button><button class="btn" id="ns">Share…</button></div>
+    <button class="btn red block" id="stop" style="margin-top:10px">Stop sharing</button><button class="btn block" id="cl" style="margin-top:8px">Close</button>`);
+  $("cp").onclick = async () => { try { await navigator.clipboard.writeText(s.url); toast("Link copied"); } catch (e) { toast("Copy the link from the box"); } };
+  $("ns").onclick = () => shareText(msg);
+  $("stop").onclick = () => { stopShare(); closeOverlay(); S.nav ? navSheet() : home(); };
+  $("cl").onclick = closeOverlay;
+}
+function phoneDigits(p) { let d = String(p).replace(/\D/g, ""); if (d.length === 11 && d[0] === "0") d = d.slice(1); if (d.length === 10) d = "91" + d; return d; }
+function contactLinks(msg) {
+  if (!S.contacts.length) return `<p class="note">Add trusted contacts to message them in one tap. <a href="#" onclick="return false" id="addC">Add contacts</a></p>`;
+  const list = [...S.contacts].sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
+  return list.map(c => { const d = phoneDigits(c.phone); return `<div class="item"><div class="grow"><b>${esc(c.name)}</b>${c.primary ? " ★" : ""}<br><small>+${d}</small></div>
+    <a class="btn" href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="sms:+${d}?&body=${encodeURIComponent(msg)}">SMS</a></div>`; }).join("");
+}
+document.addEventListener("click", e => { if (e.target.id === "addC") { closeOverlay(); contactsSheet(); } });
+async function shareText(text) {
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into WhatsApp or SMS."); } catch (e) { overlay(`<h2>Copy this message</h2><textarea rows="4">${esc(text)}</textarea><button class="btn block" onclick="document.getElementById('overlay').classList.add('hidden')">Close</button>`); }
+}
+
+// ================================================================== SOS
+function wireSOS() {
+  const b = $("sos"); let t = null;
+  const start = e => { e.preventDefault(); b.classList.add("holding"); vibrate(30); t = setTimeout(() => { b.classList.remove("holding"); t = null; sos(); }, 1200); };
+  const cancel = () => { if (t) { clearTimeout(t); t = null; b.classList.remove("holding"); toast("Press and hold SOS for 1 second."); } };
+  b.addEventListener("pointerdown", start); b.addEventListener("pointerup", cancel); b.addEventListener("pointerleave", cancel);
+  b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sos(); } });
+}
+async function sos() {
+  vibrate([300, 100, 300]);
+  if (!S.share) await startShare("sos"); else shareSend(true, "sos");
+  const ll = S.me ? `https://maps.google.com/?q=${S.me.lat.toFixed(6)},${S.me.lng.toFixed(6)}` : "";
+  const msg = `SOS! I need help. ${S.share ? "Live location: " + S.share.url : ""} ${ll ? "Last position: " + ll : ""} (sent from PedSafe at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})`;
+  overlay(`<h2 style="color:var(--sos)">SOS</h2><p class="sub">Call emergency services, then alert your contacts. Messages open in WhatsApp or SMS: you tap Send.</p>
+    <a class="btn red big" href="tel:112">Call 112 (emergency)</a>
+    <div class="row" style="margin-top:8px"><a class="btn" href="tel:100">Police 100</a><a class="btn" href="tel:1091">Women 1091</a><a class="btn" href="tel:108">Ambulance 108</a></div>
+    <h3>Alert trusted contacts</h3>${contactLinks(msg)}
+    <div class="row" style="margin-top:8px"><button class="btn" id="sShare">Share SOS…</button><button class="btn" id="sAlarm">${siren ? "Stop alarm" : "Loud alarm"}</button></div>
+    <button class="btn block" id="sHelp" style="margin-top:8px">Nearest police &amp; hospitals</button>
+    <button class="btn block" id="sClose" style="margin-top:8px">I'm safe now</button>`);
+  $("sShare").onclick = () => shareText(msg);
+  $("sAlarm").onclick = () => { siren ? sirenOff() : sirenOn(); $("sAlarm").textContent = siren ? "Stop alarm" : "Loud alarm"; };
+  $("sHelp").onclick = () => { closeOverlay(); helpSheet(S.me || S.map.getCenter()); };
+  $("sClose").onclick = () => { sirenOff(); closeOverlay(); if (S.share) shareSend(true, "walking"); };
+}
+let actx = null, siren = null;
+function sirenOn() { try { actx = actx || new AudioContext(); actx.resume(); const o = actx.createOscillator(), l = actx.createOscillator(), lg = actx.createGain(), g = actx.createGain();
+  o.type = "sawtooth"; o.frequency.value = 950; l.frequency.value = 2.4; lg.gain.value = 400; l.connect(lg); lg.connect(o.frequency); g.gain.value = .5; o.connect(g); g.connect(actx.destination); o.start(); l.start(); siren = [o, l]; } catch (e) {} }
+function sirenOff() { if (siren) { siren.forEach(x => { try { x.stop(); } catch (e) {} }); siren = null; } }
+
+// ================================================================== check-in timer
+function checkinSheet() {
+  overlay(`<h2>Check-in timer</h2><p class="sub">If you don't tap “I'm safe” in time, your phone alarms and the SOS screen opens with your live location ready to send.</p>
+    <div class="cat">${[["0.5", "30 s (demo)"], ["10", "10 min"], ["20", "20 min"], ["30", "30 min"], ["45", "45 min"], ["60", "1 hour"]].map(([v, l]) => `<button data-m="${v}">${l}</button>`).join("")}</div>
+    <button class="btn block" id="cl" style="margin-top:12px">Cancel</button>`);
+  $("ocard").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.checkin = { end: Date.now() + (+b.dataset.m) * 60000 }; closeOverlay(); toast("Check-in timer started."); home(); tickCheckin(); });
+  $("cl").onclick = closeOverlay;
+}
+function tickCheckin() {
+  clearInterval(S.ciT);
+  S.ciT = setInterval(() => {
+    if (!S.checkin) return clearInterval(S.ciT);
+    const left = S.checkin.end - Date.now();
+    if ($("ciLeft")) $("ciLeft").textContent = left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}` : "0:00";
+    if (left <= 0) { clearInterval(S.ciT); checkinAlarm(); }
+  }, 500);
+}
+function checkinStop() { S.checkin = null; clearInterval(S.ciT); sirenOff(); closeOverlay(); toast("Glad you're safe."); if (!S.nav) home(); }
+function checkinAlarm() {
+  sirenOn(); vibrate([500, 200, 500, 200, 500]); let n = 30;
+  overlay(`<h2>Are you safe?</h2><p class="sub">Opening SOS in <b id="ciN">30</b> s.</p><button class="btn brand big" id="ok">I'm safe</button><button class="btn red big" id="go">Open SOS now</button>`);
+  $("ok").onclick = checkinStop;
+  $("go").onclick = () => { clearInterval(t); S.checkin = null; sirenOff(); sos(); };
+  const t = setInterval(() => { n--; if ($("ciN")) $("ciN").textContent = n; if (n <= 0 || !S.checkin) { clearInterval(t); if (S.checkin) { S.checkin = null; sos(); } } }, 1000);
+}
+
+// ================================================================== fake call
+function fakeSheet() {
+  overlay(`<h2>Fake incoming call</h2><p class="sub">A realistic call screen to help you leave an uncomfortable situation.</p>
+    <label class="note">Caller name</label><input class="field" id="fcN" value="${esc(S.settings.caller || "Amma")}">
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-d="0">Ring now</button><button class="btn" data-d="10">In 10 s</button><button class="btn" data-d="60">In 1 min</button></div>`);
+  $("ocard").querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
+    S.settings.caller = $("fcN").value || "Amma"; store.set("settings", S.settings); closeOverlay();
+    if (+b.dataset.d) toast(`Fake call in ${b.dataset.d} s.`);
+    try { actx = actx || new AudioContext(); actx.resume(); } catch (e) {}
+    setTimeout(fakeRing, +b.dataset.d * 1000);
+  });
+}
+let ringT = null;
+function fakeRing() {
+  $("fcName").textContent = S.settings.caller || "Amma"; $("fcSub").textContent = "Incoming call…"; $("fakecall").classList.remove("hidden"); $("fcYes").classList.remove("hidden");
+  const beep = () => { try { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 520; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime);
+    g.gain.setValueAtTime(0, actx.currentTime + .4); o.start(); o.stop(actx.currentTime + .45);
+    setTimeout(() => { try { const o2 = actx.createOscillator(), g2 = actx.createGain(); o2.frequency.value = 660; o2.connect(g2); g2.connect(actx.destination); g2.gain.value = .25; o2.start(); o2.stop(actx.currentTime + .4); } catch (e) {} }, 500); } catch (e) {} vibrate([400, 200, 400]); };
+  beep(); ringT = setInterval(beep, 2200);
+}
+$("fcNo").onclick = () => { clearInterval(ringT); $("fakecall").classList.add("hidden"); };
+$("fcYes").onclick = () => { clearInterval(ringT); $("fcYes").classList.add("hidden"); let s = 0; $("fcSub").textContent = "00:00";
+  const t = setInterval(() => { if ($("fakecall").classList.contains("hidden")) return clearInterval(t); s++; $("fcSub").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000); };
+
+// ================================================================== nearby help
+async function helpSheet(ll) {
+  $("sheet").classList.remove("collapsed");
+  sheet(`<h2>Help nearby</h2><p class="sub">Loading police stations and hospitals from OpenStreetMap…</p>`);
+  let d; try { d = await (await fetch(`/api/help?lat=${ll.lat}&lng=${ll.lng}`)).json(); } catch (e) { d = { items: [], error: "No internet connection." }; }
+  S.map.removePrefix("h-");
+  const label = { police: "Police station", hospital: "Hospital", clinic: "Clinic", pharmacy: "Pharmacy", fuel: "Fuel station (usually staffed)" };
+  d.items.forEach((it, i) => S.map.marker("h-" + i, it, it.kind === "police" ? "police" : it.kind === "hospital" || it.kind === "clinic" ? "hospital" : "help",
+    { popup: `<b>${esc(it.name || label[it.kind])}</b><br>${esc(label[it.kind] || it.kind)} · ${km(it.distance)}` }));
+  if (d.items.length) S.map.fit([[ll.lat, ll.lng], ...d.items.slice(0, 8).map(i => [i.lat, i.lng])], padding());
+  sheet(`<h2>Help nearby</h2><p class="sub">${d.error ? esc(d.error) : "From OpenStreetMap. Names and phone numbers can be missing or out of date: in an emergency call 112."}</p>
+   <div class="lines">${(S.cfg.helplines || []).map(h => `<a class="line" href="tel:${h.number}"><b>${h.number}</b>${esc(h.label)}</a>`).join("")}</div>
+   ${d.items.map((it, i) => `<div class="item"><div class="grow"><b>${esc(it.name || label[it.kind])}</b><br><small>${esc(label[it.kind] || it.kind)} · ${km(it.distance)}${it.opening_hours ? " · " + esc(it.opening_hours) : ""}</small></div>
+     ${it.phone ? `<a class="btn" href="tel:${esc(it.phone.split(";")[0].replace(/\s/g, ""))}">Call</a>` : ""}<button class="btn pri" data-w="${i}">Walk</button></div>`).join("") || (d.error ? "" : '<p class="note">Nothing mapped within 2 km.</p>')}
+   <p class="note"><a href="#" id="back">← Back</a></p>`);
+  $("sheetBody").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { const it = d.items[+b.dataset.w]; S.map.removePrefix("h-"); setPlace("to", { lat: it.lat, lng: it.lng, name: it.name || label[it.kind] }); });
+  $("back").onclick = e => { e.preventDefault(); S.map.removePrefix("h-"); home(); };
+}
+
+// ================================================================== community reports
+async function loadReports() {
+  if (!S.showReports || S.map.zoom() < 13) { S.map.removePrefix("rep-"); return; }
+  const b = S.map.bounds(); if (!b) return;
+  try {
+    const d = await (await fetch(`/api/reports?s=${b.s}&w=${b.w}&n=${b.n}&e=${b.e}`)).json();
+    S.map.removePrefix("rep-");
+    d.reports.forEach(r => { S.reports[r.id] = r; S.map.marker("rep-" + r.id, r, "report", { popup: reportPopup(r) }); });
+  } catch (e) {}
+}
+function reportPopup(r) {
+  return `<b>${esc(r.label)}</b><br><small>Unverified community report · ${ago(r.created)}${r.last_seen - r.created > 3600 ? ` · last confirmed ${ago(r.last_seen)}` : ""}</small>
+   ${r.note ? `<p style="margin:6px 0">“${esc(r.note)}”</p>` : ""}<small>${r.confirms} confirm · ${r.resolves} say it's fixed</small><br>
+   <button class="chip" data-vote="confirm" data-id="${r.id}" style="margin-top:6px">Still a problem</button> <button class="chip" data-vote="resolve" data-id="${r.id}">Fixed / not true</button>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-vote]"); if (!b) return;
+  try { const r = await (await fetch(`/api/reports/${b.dataset.id}/${b.dataset.vote}`, { method: "POST" })).json(); toast("Thanks, your vote is counted."); S.reports[r.id] = r; loadReports(); } catch (err) { toast("Could not send your vote."); }
+});
+function reportSheet() {
+  S.reporting = true; $("crosshair").classList.remove("hidden"); $("sheet").classList.remove("collapsed");
+  if (S.me) S.map.center(S.me, 17);
+  const cats = S.cfg.report_categories || {}; let cat = null;
+  sheet(`<h2>Report an unsafe spot</h2><p class="sub">Move the map so the cross marks the place. Reports are public, anonymous and labelled “unverified”.</p>
+   <div class="cat">${Object.entries(cats).map(([k, v]) => `<button data-c="${k}" aria-pressed="false">${esc(v)}</button>`).join("")}</div>
+   <textarea id="rNote" rows="2" maxlength="200" placeholder="Optional: what did you notice? (no names or phone numbers)"></textarea>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="rSend" disabled>Submit report</button><button class="btn" id="rNo">Cancel</button></div>
+   <p class="note">For crimes in progress call 112. Reports here do not reach the police.</p>`);
+  $("sheetBody").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { cat = b.dataset.c; $("sheetBody").querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", x === b)); $("rSend").disabled = false; });
+  const done = () => { S.reporting = false; $("crosshair").classList.add("hidden"); home(); };
+  $("rNo").onclick = done;
+  $("rSend").onclick = async () => {
+    const c = S.map.getCenter();
+    try { const r = await fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat: c.lat, lng: c.lng, category: cat, note: $("rNote").value }) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.detail); toast("Thank you. Your report is on the map as unverified."); done(); loadReports();
+    } catch (e) { toast(e.message || "Could not send the report."); }
+  };
+}
+function layers() {
+  overlay(`<h2>Map layers</h2>
+   <label class="item"><input type="checkbox" id="lRep" ${S.showReports ? "checked" : ""}> <span class="grow">Community reports <small>(unverified)</small></span></label>
+   <button class="btn block" id="lHelp" style="margin-top:10px">Show police &amp; hospitals here</button>
+   <button class="btn block" id="lAbout" style="margin-top:8px">About the data</button>
+   <button class="btn block" id="cl" style="margin-top:8px">Close</button>`);
+  $("lRep").onchange = e => { S.showReports = e.target.checked; loadReports(); };
+  $("lHelp").onclick = () => { closeOverlay(); helpSheet(S.map.getCenter()); };
+  $("lAbout").onclick = about; $("cl").onclick = closeOverlay;
+}
+
+// ================================================================== contacts & settings
+function contactsSheet() {
+  const list = S.contacts.map((c, i) => `<div class="item"><div class="grow"><b>${esc(c.name)}</b> ${c.primary ? "★" : ""}<br><small>+${phoneDigits(c.phone)}</small></div>
+    <button class="btn" data-p="${i}">${c.primary ? "Primary" : "Make primary"}</button><button class="btn" data-x="${i}" aria-label="Remove ${esc(c.name)}">✕</button></div>`).join("");
+  overlay(`<h2>Trusted contacts</h2><p class="sub">Stored only on this phone. SOS and live-sharing messages go to them via WhatsApp or SMS.</p>
+   ${list || '<p class="note">No contacts yet.</p>'}
+   <input class="field" id="cN" placeholder="Name" autocomplete="name"><input class="field" id="cP" placeholder="Mobile number (10 digits)" inputmode="tel" autocomplete="tel">
+   <button class="btn pri block" id="cAdd" style="margin-top:10px">Add contact</button>
+   <h3>Your name</h3><input class="field" id="me" value="${esc(S.settings.myName || "")}" placeholder="Shown to people following your live location">
+   <button class="btn block" id="cl" style="margin-top:12px">Done</button>`);
+  $("cAdd").onclick = () => { const n = $("cN").value.trim(), p = $("cP").value.trim(); if (!n || phoneDigits(p).length < 11) return toast("Enter a name and a valid mobile number.");
+    S.contacts.push({ name: n, phone: p, primary: !S.contacts.length }); store.set("contacts", S.contacts); contactsSheet(); };
+  $("ocard").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { S.contacts.forEach((c, i) => c.primary = i === +b.dataset.p); store.set("contacts", S.contacts); contactsSheet(); });
+  $("ocard").querySelectorAll("[data-x]").forEach(b => b.onclick = () => { S.contacts.splice(+b.dataset.x, 1); if (S.contacts.length && !S.contacts.some(c => c.primary)) S.contacts[0].primary = true; store.set("contacts", S.contacts); contactsSheet(); });
+  $("cl").onclick = () => { S.settings.myName = $("me").value.trim(); store.set("settings", S.settings); closeOverlay(); if (!S.nav) home(); };
+}
+function about() {
+  overlay(`<h2>How safety is measured</h2>
+   <p class="sub">PedSafe scores the walking environment, not crime. Bengaluru police do not publish incident records with locations and times, so PedSafe does not show any “crime incidents”.</p>
+   <h3>What goes into a route's score</h3>
+   <ul class="why"><li><b>Lighting</b>: street lamps and lit=yes/no tags mapped in OpenStreetMap.</li>
+   <li><b>Footpath</b>: mapped sidewalks and pedestrian ways; quiet residential streets.</li>
+   <li><b>People around</b>: shops, eateries, banks within 50 m; at night only places open now (from their opening hours).</li>
+   <li><b>Transit</b>: bus stops and metro entrances within 150 m.</li>
+   <li><b>Police</b>: a police station within 600 m.</li>
+   <li><b>Community reports</b>: unsafe spots marked by other users, always shown as unverified; they expire after 60 days unless confirmed.</li></ul>
+   <p class="note">These follow the factors of the Safetipin safety audit used by Indian cities (lighting, walk path, people, visibility, security, public transport).</p>
+   <h3>Honest limits</h3>
+   <ul class="why"><li>OpenStreetMap is volunteer-mapped: if lighting isn't mapped on a street, the app says “unknown” and scores it as neutral, never as safe.</li>
+   <li>A higher score is better conditions, not a guarantee. Stay alert and use SOS if needed.</li>
+   <li>Earlier versions of this project showed video-model “detections” placed on camera locations. They were not real Bengaluru events and are no longer shown.</li></ul>
+   <p class="note">Walking routes: FOSSGIS OSRM (OpenStreetMap). Map: ${S.map.engine === "google" ? "Google Maps" : "© OpenStreetMap contributors, © CARTO"}. Place search: Photon / Nominatim (OpenStreetMap).</p>
+   <button class="btn block" id="cl">Close</button>`);
+  $("cl").onclick = closeOverlay;
+}
+
+window.PedSafe = { setPlace, plan, sos };   // small hook for automated UI tests
+boot();
+})();
