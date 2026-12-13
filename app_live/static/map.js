@@ -87,7 +87,7 @@ window.PMap = (function () {
           properties: { i, c: st.color(it), r: st.radius(it) }, geometry: { type: "Point", coordinates: [it.lng, it.lat] } })) } });
         m.addLayer({ id: lid, type: "circle", source: lid, paint: { "circle-color": ["get", "c"], "circle-radius": ["get", "r"],
           "circle-opacity": st.opacity ?? 0.85, "circle-stroke-color": "#ffffff", "circle-stroke-width": st.stroke ?? 1.2 } },
-          order.length ? "pm-" + order[0].id : firstLabel());          // dots sit under the route lines
+          st.above || !order.length ? firstLabel() : "pm-" + order[0].id);   // dots sit under the route lines unless `above`
         dots[id] = { items, popup: st.popup };
       },
       move(id, ll) { if (markers[id]) markers[id].setLngLat([ll.lng, ll.lat]); },

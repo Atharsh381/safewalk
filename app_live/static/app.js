@@ -201,6 +201,7 @@ async function plan() {
   sheet(`<h2>Finding routes…</h2><p class="sub">Walking routes first, then street lighting, footpaths, open shops, CCTV${S.layers.demo ? " and incidents" : ""} along each.</p>
     <div style="height:6px;background:var(--soft);border-radius:3px;margin-top:16px;overflow:hidden"><i style="display:block;height:100%;width:40%;background:var(--brand);animation:ld 1.1s infinite ease-in-out"></i></div>`);
   S.map.marker("pFrom", from, "start"); S.map.marker("pTo", S.to, "end");
+  if (S.layers.demo) { S.audits = null; S.map.remove("demo-audits"); }    // re-placed along the routes below
   const base = { origin: from, destination: S.to, when: S.when, max_detour: 0.35, demo: !!S.layers.demo };
   const post = (q, body) => fetch("/api/route" + q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.detail || "Routing failed"); return d; });
@@ -213,9 +214,22 @@ async function plan() {
     if (S.layers.demo) { await ensureDataset(); sites = PedSafeAssign.alongRoutes(demoData.sites, q.routes, from, S.to); S.demoSites = sites; drawDemoSites(); }
   } catch (e) { /* fall through to the full request */ }
   try {                                                        // 2) full: scored and compared
-    const d = sites ? await post("", Object.assign({}, base, { incidents: sites })) : (fullFirst && await fullFirst) || await post("", base);
+    let d = sites ? await post("", Object.assign({}, base, { incidents: sites })) : (fullFirst && await fullFirst) || await post("", base);
     if (seq !== planSeq) return;
-    S.res = Object.assign(d, { from }); S.sel = 0; showResults(!shown);
+    S.res = Object.assign(d, { from, auditing: !!S.layers.demo }); S.sel = 0; showResults(!shown);
+    if (S.layers.demo) {                                       // 3) street-audit points (real ratings), placed knowing the safest route
+      try {
+        const ds = await ensureAudits();
+        for (let k = 0; k < 2; k++) {                          // re-place once if the recommended route changes
+          const audits = PedSafeAssign.auditsAlong(ds.audits, d.routes, d.routes[0], from, S.to);
+          const d2 = await post("", Object.assign({}, base, { incidents: sites, audits }));
+          if (seq !== planSeq) return;
+          S.audits = audits; const same = d2.routes[0].distance === d.routes[0].distance && d2.routes[0].coords.length === d.routes[0].coords.length; d = d2;
+          if (same) break;
+        }
+        drawAudits(); S.res = Object.assign(d, { from }); results(); drawRoutes(false);
+      } catch (e) { S.res.auditing = false; results(); }
+    }
   } catch (e) {
     if (seq !== planSeq) return;
     if (shown) { toast("Safety scoring is unavailable right now; routes are shown without scores."); return; }
@@ -251,6 +265,7 @@ function drawRoutes(fit) {
   if (r.safety && r.safety.unsafe_stretches) r.safety.unsafe_stretches.forEach((d, k) => S.map.marker("r-u" + k, d, "alert", { popup: `<b>Risky stretch</b><br>${d.length_m} m: underpass, isolated land after dark, or busy road without footpath.` }));
   if (r.safety && r.safety.hotspots) r.safety.hotspots.forEach((h, k) => S.map.marker("r-h" + k, h, "alert", { popup: `<b>${h.level === "high" ? "High-risk" : "Risk"} hotspot on this route</b><br>${h.reasons.map(esc).join("<br>")}` }));
   if (r.safety && r.safety.incidents && r.label && r.label.startsWith("Safest")) r.safety.incidents.sites.filter(q => q.level !== "low").forEach((q, k) => S.map.marker("r-i" + k, q, "alert", { popup: `<b>Unavoidable demo incident site</b><br>${q.n} simulated incident${q.n > 1 ? "s" : ""}: no street around it within the detour limit.` }));
+  if (S.audits) drawAudits();                                  // audit points stay visible on top of the route lines
   if (fit) S.map.fit(rs.flatMap(x => x.coords), padding());
 }
 function ring(score) {
@@ -266,6 +281,7 @@ function results() {
       if (s.unsafe_stretches && s.unsafe_stretches.length) tags.push(`<span class="tag bad">${s.unsafe_stretches.length} risky stretch${s.unsafe_stretches.length > 1 ? "es" : ""}</span>`);
       if (s.incidents && s.incidents.sites.length) tags.push(`<span class="tag bad">${s.incidents.sites.length} incident site${s.incidents.sites.length > 1 ? "s" : ""} · ${s.incidents.count} incidents</span>`);
       else if (s.incidents) tags.push(`<span class="tag">no incident sites</span>`);
+      if (s.audits && s.audits.points) tags.push(s.audits.poor ? `<span class="tag bad">${s.audits.poor} poor audit point${s.audits.poor > 1 ? "s" : ""}</span>` : `<span class="tag">${s.audits.points} audit points, none poor</span>`);
       if (s.hotspots && s.hotspots.length) tags.push(`<span class="tag bad">${s.hotspots.length} risk hotspot${s.hotspots.length > 1 ? "s" : ""}</span>`);
       else if (s.hotspots) tags.push(`<span class="tag">no risk hotspots</span>`);
       if (s.reports_on_route.length) tags.push(`<span class="tag bad">${s.reports_on_route.length} report${s.reports_on_route.length > 1 ? "s" : ""}</span>`); }
@@ -282,12 +298,12 @@ function results() {
   const warn = [];
   if (d.scoring_error) warn.push(esc(d.scoring_error));
   const sp = r.still_passes;
-  if (sp && (sp.incidents || sp.hotspots)) warn.push(`<b>No way around ${sp.incidents + sp.hotspots === 1 ? "one spot" : `${sp.incidents + sp.hotspots} spots`}.</b> Every street option within the detour limit passes ${[sp.incidents ? `${sp.incidents} incident site${sp.incidents > 1 ? "s" : ""}` : "", sp.hotspots ? `${sp.hotspots} high-risk hotspot${sp.hotspots > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and ")} (⚠ on the map). This route passes the fewest; stay alert there.`);
+  if (sp && (sp.incidents || sp.hotspots)) warn.push(`<b>No way around ${sp.incidents + sp.hotspots === 1 ? "one spot" : `${sp.incidents + sp.hotspots} spots`}.</b> Every street option within the detour limit passes ${[sp.incidents ? `${sp.incidents} incident site${sp.incidents > 1 ? "s" : ""}` : "", sp.hotspots ? `${sp.hotspots} risk hotspot${sp.hotspots > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and ")} (⚠ on the map). This route passes the fewest; stay alert there.`);
   else if (sp && r.label === "Safest" && d.routes.some(x => x.safety && ((x.safety.incidents && x.safety.incidents.high) || x.safety.hotspots_high))) warn.push(`<b>Goes around every high-risk spot</b> on the faster routes${d.rerouted_candidates ? ` (checked ${d.rerouted_candidates} extra go-around route${d.rerouted_candidates > 1 ? "s" : ""})` : ""}.`);
   if (s && s.coverage.light < 40) warn.push(`Lighting is mapped for only ${s.coverage.light}% of this route. Unknown stretches are scored as neutral, not safe.`);
   if (s && s.unsafe_stretches && s.unsafe_stretches.length) warn.push(`${s.unsafe_stretches.length} stretch${s.unsafe_stretches.length > 1 ? "es" : ""} through an underpass, isolated land after dark, or a busy road with no footpath.`);
   if (s && s.dark_stretches.length) warn.push(`${s.dark_stretches.length} stretch${s.dark_stretches.length > 1 ? "es" : ""} with no mapped lighting (red dots). Keep to the lit side, stay alert.`);
-  sheet(`${d.quick ? `<div class="warnbox" style="margin-top:0"><span class="spin"></span> Scoring safety along each route…</div>` : ""}<h2>To ${esc(S.to.name)}</h2>
+  sheet(`${d.quick ? `<div class="warnbox" style="margin-top:0"><span class="spin"></span> Scoring safety along each route…</div>` : d.auditing ? `<div class="warnbox" style="margin-top:0"><span class="spin"></span> Adding street-audit points (lighting, footpath, people)…</div>` : ""}<h2>To ${esc(S.to.name)}</h2>
     <p class="sub">${d.quick ? "Walking routes found." : (d.night ? "Night-time scoring: lighting and open shops weigh more." : "Daytime scoring: footpaths and activity weigh more.") + " " + new Date(d.when).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</p>
     ${demoCompare(d)}
     ${cards}
@@ -302,7 +318,7 @@ function results() {
       <p class="note">Data coverage: lighting known for ${s.coverage.light}% of the route, footpath for ${s.coverage.walk}%, road type for ${s.coverage.traffic}%. ${s.cctv_share}% of the route is within 40 m of a mapped CCTV camera.</p>` : ""}
     <p class="note"><a href="#" id="how2">How is this calculated?</a></p>
     <div class="legend">${d.routes.some(x => x.safety && x.safety.incidents)
-      ? `<span><i style="background:#16a34a"></i>Selected route</span><span><i style="background:#ef4444"></i>Passes more incidents</span><span><i style="background:#991b1b;border-radius:50%;width:10px;height:10px"></i>Incident site (demo)</span><span><i style="background:#8b95a3"></i>Other option</span>`
+      ? `<span><i style="background:#16a34a"></i>Selected route</span><span><i style="background:#ef4444"></i>Passes more incidents</span><span><i style="background:#991b1b;border-radius:50%;width:10px;height:10px"></i>Incident site (demo)</span><span><i style="background:#16a34a;border-radius:50%;width:8px;height:8px"></i><i style="background:#f59e0b;border-radius:50%;width:8px;height:8px"></i><i style="background:#dc2626;border-radius:50%;width:8px;height:8px"></i>Street audit good / fair / poor (demo)</span><span><i style="background:#8b95a3"></i>Other option</span>`
       : `<span><i style="background:${BAND.good}"></i>Better</span><span><i style="background:${BAND.ok}"></i>Mixed</span><span><i style="background:${BAND.poor}"></i>Poor</span><span><i style="background:#8b95a3"></i>Other option</span>`}</div>
     <details class="note"><summary>Where these numbers come from</summary>
       <p>Route: ${esc(d.provenance.router)}.<br>Safety: ${esc(d.provenance.features || "unavailable")}${d.provenance.feature_counts && d.provenance.feature_counts.lamps != null ? ` (${d.provenance.feature_counts.lamps} street lamps, ${d.provenance.feature_counts.pois} shops/eateries, ${d.provenance.feature_counts.transit} transit stops mapped near these routes)` : ""}.<br>
@@ -704,6 +720,19 @@ function drawDemoSites() {
       ${(s.incidents || []).length ? `<small>Top: ${s.incidents.slice(0, 2).map(i => `${esc(i.type)} (model confidence ${Math.round(i.confidence * 100)}%)`).join("; ")}</small><br>` : ""}
       <small><b>Simulated:</b> a record from the research dataset assigned to this street for the demo. Not a real event.</small></div>` });
 }
+let auditData = null;
+const ALEVEL = { good: "#16a34a", fair: "#f59e0b", poor: "#dc2626" };
+async function ensureAudits() { auditData = auditData || await (await fetch(new URL("static/demo_audits.json", document.baseURI))).json(); return auditData; }
+function drawAudits() {
+  if (!S.layers.demo || !S.audits) { S.map.remove("demo-audits"); return; }
+  const pct = v => v === null || v === undefined ? "–" : Math.round(v * 100);
+  S.map.dots("demo-audits", S.audits, { color: a => ALEVEL[a.level], radius: () => 5.5, opacity: 1, stroke: 2, above: true,
+    popup: a => `<div class="pop"><b style="color:${ALEVEL[a.level]}">Street audit · ${a.level} (demo)</b>
+      <small>Rated ${(1 + 4 * a.safety).toFixed(1)}/5 safe by ${a.raters} people</small>
+      <ul><li>Lighting ${pct(a.f.light)}</li><li>Footpath ${pct(a.f.walk)}</li><li>People around ${pct(a.f.people)}</li><li>Openness ${pct(a.f.open)}</li><li>Traffic safety ${pct(a.f.traffic)}</li></ul>
+      ${a.reasons && a.reasons.length ? `<small>“${esc(a.reasons[0])}”</small><br>` : ""}
+      <small><b>Simulated placement:</b> a real rating of a real street (Streetception dataset, Frankfurt) assigned here ${esc(a.where || "")} for the demo.</small></div>` });
+}
 async function assignAround(p) {
   if (!S.layers.demo) return;
   try {
@@ -711,19 +740,20 @@ async function assignAround(p) {
     const r = await fetch(`/api/streets?lat=${p.lat}&lng=${p.lng}&r=1000`), d = await r.json(); if (!r.ok) throw new Error(d.detail);
     if (!S.layers.demo || S.res) return;
     S.demoSites = PedSafeAssign.around(demoData.sites, p, d.points); drawDemoSites();
-    toast(`${S.demoSites.length} demo incident sites assigned to streets near here (simulated).`);
+    try { const au = await ensureAudits(); if (!S.res) { S.audits = PedSafeAssign.auditsAround(au.audits, p, d.points); drawAudits(); } } catch (e) {}
+    toast(`${S.demoSites.length} demo incident sites and ${S.audits ? S.audits.length : 0} street-audit points assigned near here (simulated).`);
   } catch (e) { toast("Couldn't load streets here to place demo incidents. Try again in a moment."); }
 }
 async function loadDemo(skipAround) {
   $("demoBanner").classList.toggle("hidden", !S.layers.demo);
   document.querySelectorAll('.lchip[data-l="demo"]').forEach(b => b.setAttribute("aria-pressed", !!S.layers.demo));
-  if (!S.layers.demo) { S.demoSites = null; S.map.remove("demo-sites"); return; }
-  if (S.demoSites) return drawDemoSites();
+  if (!S.layers.demo) { S.demoSites = null; S.audits = null; S.map.remove("demo-sites"); S.map.remove("demo-audits"); return; }
+  if (S.demoSites) { drawAudits(); return drawDemoSites(); }
   if (!skipAround && !S.res) assignAround(S.from || S.me || S.map.getCenter());
 }
 async function runDemo() {
   const btn = $("runDemo"); if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Starting demo…'; }
-  S.layers.demo = true; S.demoSites = null; S.res = null; await loadDemo(true);
+  S.layers.demo = true; S.demoSites = null; S.audits = null; S.map.remove("demo-audits"); S.res = null; await loadDemo(true);
   const d = new Date(); d.setHours(22, 0, 0, 0); const v = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   $("whenInput").value = v; S.when = v; $("whenLbl").textContent = "Leaving 10:00 PM (demo)"; $("whenBtn").classList.add("on");
   S.from = { lat: 12.96919, lng: 77.61826, name: "Demo start" }; $("from").value = S.from.name;
@@ -750,6 +780,10 @@ function howItWorks() {
    <li><b>Empirical Bayes incident risk.</b> The Highway Safety Manual method for hotspot identification (Hauer et al.; recent comparisons favour it, e.g. Khattak et al., Sustainability 2024): blends a site's own count with the mean of similar sites to correct regression to the mean.</li>
    <li><b>Segment scoring from street features.</b> Same idea as recent safe-walk work scoring each street segment from lighting, crime and OSM/Mapillary data (UCL, 2025) and micro-scale walkability routing (ISPRS Annals 2026); factors follow the Safetipin audit.</li>
    <li><b>Uncertainty shown, not hidden.</b> The range and confidence come from how much of the route has mapped data.</li></ul>
+   <h3>Demo street-audit data (lighting, footpath, people, openness, traffic)</h3>
+   <p class="sub">${auditData ? `${auditData.meta.n_locations} street locations` : "751 street locations"} rated for perceived safety by 403 people in the <b>Streetception</b> study (Milias et al., AGILE GIScience 2023; open data, MIT licence). Their written reasons (“street lamps”, “wide pavement”, “dark”, “no sidewalk”…) are coded into factor values with a fixed keyword codebook: value = (pos + 0.5) / (pos + neg + 1).
+   For the demo these real ratings are <b>assigned to streets</b> near the place you select and along your routes, every 80 m along the recommended route and about every 120 m elsewhere. Near an audit point (50 m), its observed values replace the map's guesses and its overall rating is blended in: s = ½·factors + ½·rating. Poor audits count as known risk evidence, so they form risk hotspots.
+   <b>Placement rule:</b> the recommended route gets well-rated audits only; poor audits are placed at least 90 m away from it, so they never create a hotspot on it. They are simulated placements: real streets in Frankfurt, not audits of these streets.</p>
    <h3>Demo incident data</h3>
    <p class="sub">${m ? `${m.n_detections.toLocaleString()} detections from the project's 3D-CNN on UCF-Crime test videos, grouped into ${m.n_incidents} incidents (${m.n_sites} site records).` : "Detections from the project's 3D-CNN on UCF-Crime test videos."}
    For the demo these records are <b>assigned to real streets near the place you select</b>: around a selected point, or along the route corridor once you plan a walk (denser near the direct line, never at your start or destination, at least 120 m apart, highest-risk records at the busiest spots, same layout every time for the same trip). They are <b>simulated</b>. Plug in real geocoded incident data and the same scoring works unchanged.</p>

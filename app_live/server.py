@@ -140,6 +140,7 @@ class RouteReq(BaseModel):
     max_detour: float = Field(0.35, ge=0.0, le=1.0)
     demo: bool = False                  # include the simulated incident layer (research dataset)
     incidents: Optional[List[dict]] = None   # demo sites assigned by the client (static/assign.js)
+    audits: Optional[List[dict]] = None      # demo street-audit points assigned by the client (real ratings, simulated place)
 
 
 def _via_points(a, b) -> List[tuple]:
@@ -238,7 +239,7 @@ def _blockers(item) -> List[dict]:
     s = item["safety"] or {}
     inc = [dict(q, kind="incident") for q in ((s.get("incidents") or {}).get("sites") or []) if q["level"] != "low"]
     inc.sort(key=lambda q: (q["level"] != "high", -q["n"]))
-    hot = [dict(h, kind="hotspot") for h in (s.get("hotspots") or []) if h["level"] == "high"]
+    hot = sorted((dict(h, kind="hotspot") for h in (s.get("hotspots") or [])), key=lambda h: h["level"] != "high")
     return inc + hot
 
 
@@ -292,7 +293,7 @@ def _rank_key(r):
     """Safest = walks through the fewest risk spots, then the best score, then the shortest."""
     s = r["safety"]; inc = (s.get("incidents") or {}).get("sites") or []
     return (sum(q["level"] == "high" for q in inc), sum(q["level"] == "medium" for q in inc),
-            s.get("hotspots_high", 0), -s["score"], r["distance"])
+            s.get("hotspots_high", 0), len(s.get("hotspots") or []), -s["score"], r["distance"])
 
 
 def _gmaps_url(a, b, coords) -> str:
@@ -319,6 +320,19 @@ def _clean_sites(items: list) -> list:
                         "risk": max(0.0, min(50.0, float(s.get("risk", 0)))), "n": int(s.get("n", 1)),
                         "level": s.get("level") if s.get("level") in ("high", "medium", "low") else "low"})
         except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _clean_audits(items: list) -> list:
+    out = []
+    for a in (items or [])[:400]:
+        try:
+            f = {k: (None if a["f"].get(k) is None else max(0.0, min(1.0, float(a["f"][k]))))
+                 for k in ("light", "walk", "people", "open", "traffic")}
+            out.append({"id": str(a.get("id", ""))[:40], "lat": float(a["lat"]), "lng": float(a["lng"]),
+                        "safety": max(0.0, min(1.0, float(a["safety"]))), "f": f})
+        except (KeyError, TypeError, ValueError, AttributeError):
             continue
     return out
 
@@ -352,6 +366,7 @@ def route(req: RouteReq, phase: str = "full"):
             raise HTTPException(400, "when must be an ISO date-time")
 
     sites = _clean_sites(req.incidents) if req.incidents else (demo_sites() if req.demo else [])
+    audits = _clean_audits(req.audits) if req.audits else []
     if phase == "quick":                 # fast first answer: walking routes only, no scoring
         rs, router = _quick(a, b)
         rs.sort(key=lambda r: r["distance"])
@@ -372,15 +387,15 @@ def route(req: RouteReq, phase: str = "full"):
         feat_meta = {"fetched": osm.get("_fetched"), **F.counts}
     except sources.SourceError as e:
         F, scoring_error = None, f"OpenStreetMap feature service unavailable ({e}). Routes are shown without safety scores."
-        if sites:
-            F, scoring_error = Features({"elements": []}, Proj(a[0], a[1])), "Street data unavailable: scored on demo incidents only."
+        if sites or audits:
+            F, scoring_error = Features({"elements": []}, Proj(a[0], a[1])), "Street data unavailable: scored on demo data only."
 
     def make(r, i):
         item = {"id": i, "coords": [[round(p[0], 6), round(p[1], 6)] for p in r["coords"]],
                 "distance": round(r["distance"]), "duration": round(r["distance"] / 1.3),   # 4.7 km/h walking
                 "steps": r.get("steps", []), "google_maps_url": _gmaps_url(a, b, r["coords"]),
                 "offline": bool(r.get("offline"))}
-        item["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None) if F else None
+        item["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None, audits=audits or None) if F else None
         return item
 
     out = [make(r, i) for i, r in enumerate(cands)]
@@ -427,7 +442,7 @@ def route(req: RouteReq, phase: str = "full"):
             for r in new:
                 out.append(make(r, len(out)))
             for r in out[:-len(new)]:
-                r["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None)
+                r["safety"] = score_route(r["coords"], F, when, reports, incidents=sites or None, audits=audits or None)
 
     for r in out:
         r["detour"] = round(r["distance"] / fastest["distance"] - 1, 3)

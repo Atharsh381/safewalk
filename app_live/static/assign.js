@@ -22,7 +22,7 @@ window.PedSafeAssign = (function () {
     return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   function proj(lat0, lng0) { const kx = Math.cos(rad(lat0)) * Math.PI * R / 180, ky = Math.PI * R / 180; return p => [(p[1] - lng0) * kx, (p[0] - lat0) * ky]; }
-  function thin(points, xy, cell = 40) {                  // one candidate per 40 m cell
+  function thin(points, xy, cell = 40) {                  // one candidate per cell (40 m default)
     const seen = new Set(), out = [];
     for (const p of points) { const [x, y] = xy(p), k = Math.round(x / cell) + "," + Math.round(y / cell); if (!seen.has(k)) { seen.add(k); out.push(p); } }
     return out;
@@ -70,6 +70,51 @@ window.PedSafeAssign = (function () {
     return build(dataset, cands, weights, Math.min(k, cands.length),
       `rt:${a.lat.toFixed(3)},${a.lng.toFixed(3)}>${b.lat.toFixed(3)},${b.lng.toFixed(3)}`, xy, "along the route corridor");
   }
-  return { around, alongRoutes, rng };
+  /* ---- street-audit points (REAL Streetception ratings, assigned to streets here for the demo) ----
+     auditsAround(dataset, center, points): a mixed sample on streets within ~700 m of the selected place.
+     auditsAlong(dataset, routes, safest, a, b): an audit every 80 m along the recommended route (every 120 m
+       elsewhere). Points ON the
+       recommended (safest) route get well-rated audits with no poor factor; POOR audits go only on streets at
+       least 90 m from it (more than the 50 m an audit covers), mostly on the fastest route. So a poor audit can
+       never create a risk hotspot on the recommended route. */
+  function segD(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
+    t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+  function lineDist(xy, line) { let d = Infinity; for (let i = 1; i < line.length; i++) d = Math.min(d, segD(xy[0], xy[1], line[i - 1][0], line[i - 1][1], line[i][0], line[i][1])); return d; }
+  const okFactors = a => Object.values(a.f).every(v => v === null || v > 0.35);
+  function pickAudits(pool, k, rand) { const p = pool.slice(), out = []; while (out.length < k && p.length) out.push(p.splice(Math.floor(rand() * p.length), 1)[0]); return out; }
+  function auditRec(rec, pt, i, where) { return { id: "S" + (i + 1), lat: +pt[0].toFixed(6), lng: +pt[1].toFixed(6), safety: rec.safety, f: rec.f, level: rec.level,
+    reasons: rec.reasons, raters: rec.raters, source_id: rec.id, where, assigned: true }; }
+  function every(coords, step) {                         // points at fixed distances along a polyline (step/2, 3step/2, ...)
+    const xy = proj(coords[0][0], coords[0][1]), P = coords.map(xy), out = []; let next = step / 2, acc = 0;
+    for (let i = 1; i < P.length; i++) { const L = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      while (L > 0 && acc + L >= next) { const t = (next - acc) / L; out.push([coords[i - 1][0] + t * (coords[i][0] - coords[i - 1][0]), coords[i - 1][1] + t * (coords[i][1] - coords[i - 1][1])]); next += step; }
+      acc += L; }
+    return out;
+  }
+  function spaced(points, xy, gap) { const out = []; for (const p of points) { const [x, y] = xy(p); if (out.every(q => Math.hypot(q[1] - x, q[2] - y) >= gap)) out.push([p, x, y]); } return out.map(q => q[0]); }
+  function auditsAround(dataset, center, points, k = 24, radius = 700) {
+    const xy = proj(center.lat, center.lng), rand = rng(`au:${center.lat.toFixed(3)},${center.lng.toFixed(3)}`);
+    const cands = spaced(thin(points, xy).filter(p => Math.hypot(...xy(p)) <= radius), xy, 110);
+    const pos = pickAudits(cands, Math.min(k, cands.length), rand), recs = pickAudits(dataset, pos.length, rand);
+    return pos.map((p, i) => auditRec(recs[i], p, i, "near the selected place"));
+  }
+  function auditsAlong(dataset, routes, safest, a, b) {
+    const xy = proj(a.lat, a.lng), rand = rng(`ar:${a.lat.toFixed(3)},${a.lng.toFixed(3)}>${b.lat.toFixed(3)},${b.lng.toFixed(3)}`);
+    const safeLine = safest.coords.map(xy), main = routes.reduce((x, y) => x.distance <= y.distance ? x : y);
+    const onSafe = every(safest.coords, 80);                              // every 80 m along it: with a 50 m reach, the whole route is covered
+    const off = spaced(thin([...main.coords, ...routes.filter(r => r !== main && r !== safest).flatMap(r => r.coords)], xy, 30)
+      .filter(p => lineDist(xy(p), safeLine) >= 90), xy, 120);
+    const good = dataset.filter(r => r.safety >= 0.6 && okFactors(r)), poor = dataset.filter(r => r.level === "poor"), fair = dataset.filter(r => r.level === "fair");
+    // recommended route: well-rated ("good") audits whose raters mention lighting positively; records are re-used
+    // when the route needs more points than the pool has (placements are simulated anyway)
+    const goodLit = good.filter(r => r.level === "good" && r.f.light !== null && r.f.light >= 0.6);
+    const safePool = goodLit.length >= 5 ? goodLit : good.filter(r => r.level === "good").length ? good.filter(r => r.level === "good") : good;
+    const out = [];
+    onSafe.forEach(pt => out.push(auditRec(safePool[Math.floor(rand() * safePool.length)], pt, out.length, "on the recommended route")));
+    const nPoor = Math.ceil(off.length * 0.6), mix = pickAudits(poor, nPoor, rand).concat(pickAudits(fair, off.length - nPoor, rand));
+    mix.forEach((r, i) => out.push(auditRec(r, off[i], out.length, "on another route")));
+    return out;
+  }
+  return { around, alongRoutes, auditsAround, auditsAlong, rng };
 })();
 if (typeof module !== "undefined") module.exports = window.PedSafeAssign;

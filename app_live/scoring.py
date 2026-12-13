@@ -301,7 +301,40 @@ def score_sample(s: dict, fill: float = 0.5) -> float:
     """Weighted factor sum; an unknown factor counts as `fill` (0.5 = neutral; 0.25 / 0.75 give the range)."""
     W = WEIGHTS_NIGHT if s["night"] else WEIGHTS_DAY
     tot = sum(W[k] * (s["f"][k] if s["f"][k] is not None else fill) for k in W)
+    if s.get("audit") is not None:          # an audit point here: blend in the auditors' own overall rating
+        tot = 0.5 * tot + 0.5 * s["audit"]
     return max(0.0, min(1.0, tot - s["report_penalty"]))
+
+
+AUDIT_R = 50.0    # an audit point describes the street within 50 m of it (Safetipin audits every 50 m)
+AUDIT_NEG = {"light": "Audit: poorly lit", "walk": "Audit: poor or no footpath", "people": "Audit: deserted",
+             "open": "Audit: hidden / enclosed spot", "traffic": "Audit: dangerous traffic"}
+
+
+def audit_index(audits: list, proj: Proj):
+    g = GridIndex(AUDIT_R)
+    for a in audits or []:
+        g.add_point(*proj.xy((a["lat"], a["lng"])), a)
+    return g
+
+
+def apply_audit(s: dict, g, x: float, y: float) -> None:
+    """Observed audit values replace the map-derived factor values near the audit point (real observation beats
+    inference); poor values become known negative evidence, so they can form risk hotspots."""
+    best, bd = None, AUDIT_R * AUDIT_R
+    for px, py, a in g.near(x, y, AUDIT_R):
+        d = (px - x) ** 2 + (py - y) ** 2
+        if d <= bd:
+            best, bd = a, d
+    if best is None:
+        return
+    for k, v in best["f"].items():
+        if v is None or k not in s["f"]:
+            continue
+        s["f"][k] = v
+        if v <= 0.3 and (k != "light" or s["night"]):
+            s["neg"].append(AUDIT_NEG[k])
+    s["audit"] = best["safety"]; s["audit_id"] = best["id"]
 
 
 CVAR_ALPHA = 0.20   # the worst 20% of the route's length
@@ -391,14 +424,17 @@ def incident_penalty(e: float) -> float:
 
 # ------------------------------------------------------------------------- route scoring
 def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: datetime, reports: list,
-                step: float = 20.0, incidents: Optional[list] = None) -> dict:
+                step: float = 20.0, incidents: Optional[list] = None, audits: Optional[list] = None) -> dict:
     pr = F.proj
     reps = [(*pr.xy((r["lat"], r["lng"])), r) for r in reports]
     E = incident_field(incidents, pr) if incidents else None
+    AG = audit_index(audits, pr) if audits else None
     rows = []
     for p, d, w in sample_path(coords, step):
         x, y = pr.xy(p)
         s = sample_factors(F, x, y, when, reps)
+        if AG is not None:
+            apply_audit(s, AG, x, y)
         s["inc"] = E(x, y) if E else 0.0
         s["base"] = score_sample(s)
         k = 1 - incident_penalty(s["inc"])
@@ -453,7 +489,13 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
                                "at_m": round(min(rows, key=lambda r: math.hypot(sx - pr.xy(r["p"])[0], sy - pr.xy(r["p"])[1]))["d"])})
         passed.sort(key=lambda q: q["at_m"])
     hot = route_hotspots(rows)
+    au = {}
+    for r in rows:
+        if r.get("audit_id"):
+            au[r["audit_id"]] = r["audit"]
     return {
+        "audits": {"points": len(au), "poor": sum(v < 0.45 for v in au.values()),
+                   "good": sum(v >= 0.7 for v in au.values())} if audits else None,
         **_score_block(rows, L),
         "hotspots": hot, "hotspots_high": sum(h["level"] == "high" for h in hot),
         "incidents": {"sites": passed, "count": sum(q["n"] for q in passed), "high": sum(q["level"] == "high" for q in passed),
@@ -462,8 +504,8 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
         "coverage": {k: round(100 * known(k)) for k in ("light", "walk", "traffic")},
         "dark_stretches": dark, "isolated_stretches": isolated, "unsafe_stretches": unsafe,
         "reports_on_route": sorted({i for r in rows for i in r["report_ids"]}),
-        "lit_share": share(lambda r: r["f"]["light"] == 1.0),
-        "footpath_share": share(lambda r: (r["f"]["walk"] or 0) >= 1.0),
+        "lit_share": share(lambda r: (r["f"]["light"] or 0) >= 0.75),
+        "footpath_share": share(lambda r: (r["f"]["walk"] or 0) >= 0.75),
         "busy_share": share(lambda r: r["f"]["people"] >= 0.5),
         "cctv_share": share(lambda r: r["f"]["cctv"] == 1.0),
         "pieces": [{"band": p["band"], "coords": [[round(a, 6), round(b, 6)] for a, b in p["coords"]]} for p in pieces],
@@ -479,7 +521,7 @@ def explain(best: dict, fastest: dict) -> List[str]:
         return ["The shortest route is also the best-scoring one we found."]
     b, f, out = best["safety"], fastest["safety"], []
     if b["lit_share"] > f["lit_share"] + 5:
-        out.append(f"{b['lit_share']}% of it runs past mapped street lighting vs {f['lit_share']}% on the shortest route.")
+        out.append(f"{b['lit_share']}% of it runs past good street lighting (mapped or audited) vs {f['lit_share']}% on the shortest route.")
     if b["busy_share"] > f["busy_share"] + 5:
         out.append(f"{b['busy_share']}% passes shops or busy roads (more people around) vs {f['busy_share']}%.")
     if b["footpath_share"] > f["footpath_share"] + 5:

@@ -31,15 +31,19 @@ def scene():
     incidents = [{"id": "s1", "lat": c[10][0] + 0.0004, "lng": c[10][1], "risk": 6.5, "n": 14, "level": "high"},
                  {"id": "s2", "lat": c[35][0], "lng": c[35][1], "risk": 0.9, "n": 3, "level": "medium"},
                  {"id": "s3", "lat": c[35][0] + 0.01, "lng": c[35][1], "risk": 3.0, "n": 9, "level": "high"}]
-    return c, osm, reports, incidents
+    audits = [{"id": "S1", "lat": c[30][0], "lng": c[30][1], "safety": 0.15,
+               "f": {"light": 0.1, "walk": 0.2, "people": None, "open": 0.25, "traffic": 0.5}},
+              {"id": "S2", "lat": c[5][0], "lng": c[5][1], "safety": 0.9,
+               "f": {"light": 0.9, "walk": 0.8, "people": 0.8, "open": None, "traffic": 0.7}}]
+    return c, osm, reports, incidents, audits
 
 
-def py_results(c, osm, reports, incidents):
-    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share", "cctv_share", "reports_on_route", "incidents", "hotspots", "hotspots_high", "score_mean", "score_worst20", "score_range", "confidence"]
+def py_results(c, osm, reports, incidents, audits):
+    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share", "cctv_share", "reports_on_route", "incidents", "hotspots", "hotspots_high", "score_mean", "score_worst20", "score_range", "confidence", "audits"]
     out = {}
     for name, w in (("night", datetime(2026, 12, 12, 22, 0)), ("day", datetime(2026, 12, 14, 11, 0))):
         F = Features(osm, Proj(12.97, 77.59))
-        s = score_route(c, F, w, reports, incidents=incidents)
+        s = score_route(c, F, w, reports, incidents=incidents, audits=audits)
         out[name] = {k: s[k] for k in keys} | {k: len(s[k]) for k in ("dark_stretches", "isolated_stretches", "unsafe_stretches")}
         out[name]["hot"] = [[h["lat"], h["lng"], h["score"], h["level"], h["reasons"]] for h in hotspots(F, (12.9700, 77.5895, 12.9710, 77.6020), w, reports)]
     return out
@@ -47,19 +51,20 @@ def py_results(c, osm, reports, incidents):
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 def test_js_matches_python():
-    c, osm, reports, incidents = scene()
-    py = py_results(c, osm, reports, incidents)
+    c, osm, reports, incidents, audits = scene()
+    py = py_results(c, osm, reports, incidents, audits)
+    assert py["night"]["audits"] == {"points": 2, "poor": 1, "good": 1}
     assert py["night"]["incidents"]["count"] == 17 and py["night"]["incidents"]["high"] == 1
     assert py["night"]["hot"], "the scene must contain hotspots at night"
     assert py["night"]["hotspots"], "the route walks through at least one hotspot at night"
     assert py["night"]["unsafe_stretches"] >= 1 and py["night"]["cctv_share"] > 0
     data = Path(tempfile.mkdtemp()) / "d.json"
-    data.write_text(json.dumps({"osm": osm, "coords": c, "reports": reports, "incidents": incidents}))
+    data.write_text(json.dumps({"osm": osm, "coords": c, "reports": reports, "incidents": incidents, "audits": audits}))
     script = f"""global.window={{fetch:()=>{{}}}};global.location={{href:"http://x/",origin:"http://x"}};
 require({json.dumps(str(JS))});const S=window.PedSafeStatic,d=require({json.dumps(str(data))});
 const W={{night:{{hour:22,wd:5,minute:1320}},day:{{hour:11,wd:0,minute:660}}}};const o={{}};
-const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route","incidents","hotspots","hotspots_high","score_mean","score_worst20","score_range","confidence"];
-for(const k in W){{const F=S.Features(d.osm,S.Proj(12.97,77.59));const s=S.scoreRoute(d.coords,F,W[k],d.reports,d.incidents);o[k]={{}};
+const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route","incidents","hotspots","hotspots_high","score_mean","score_worst20","score_range","confidence","audits"];
+for(const k in W){{const F=S.Features(d.osm,S.Proj(12.97,77.59));const s=S.scoreRoute(d.coords,F,W[k],d.reports,d.incidents,d.audits);o[k]={{}};
 for(const q of K)o[k][q]=s[q];for(const q of ["dark_stretches","isolated_stretches","unsafe_stretches"])o[k][q]=s[q].length;
 o[k].hot=S.hotspots(F,[12.9700,77.5895,12.9710,77.6020],W[k],d.reports).map(h=>[h.lat,h.lng,h.score,h.level,h.reasons]);}}
 console.log(JSON.stringify(o));"""

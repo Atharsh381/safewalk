@@ -1,6 +1,7 @@
+import pytest
 """Tests for PedSafe Live. Network services are replaced by small recorded/synthetic fixtures
 (test-only; the app itself never invents data)."""
-import json, os, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -10,7 +11,8 @@ os.environ["PEDSAFE_DATA_DIR"] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from app_live.scoring import open_at, Features, score_route  # noqa
-from app_live.geo import Proj, sample_path, path_length, overlap_ratio  # noqa
+from app_live.geo import Proj, sample_path, path_length, overlap_ratio, haversine  # noqa
+STATIC = Path(__file__).resolve().parents[1] / "static"
 from app_live.offline_router import graph  # noqa
 
 IST_NIGHT = datetime(2026, 12, 12, 22, 0)
@@ -224,3 +226,28 @@ def test_score_v2_risk_averse_and_range():
         assert s["score_range"][0] <= s["score"] <= s["score_range"][1]
         assert s["score_worst20"] <= s["score"] <= s["score_mean"]
         assert s["confidence"] in ("high", "medium", "low")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_audit_placement_never_puts_poor_audits_on_safest_route():
+    """Real Streetception audits: good ones on the recommended route, poor ones >= 90 m away, and the
+    recommended route then has no risk hotspot from audits."""
+    body = {"origin": {"lat": 12.9756, "lng": 77.6066}, "destination": {"lat": 12.9763, "lng": 77.5929}, "when": "2026-12-12T22:00:00"}
+    d = c.post("/api/route", json=body).json()
+    tmp = Path(tempfile.mkdtemp()) / "r.json"; tmp.write_text(json.dumps(d["routes"]))
+    js = f"""global.window={{}};const A=require({json.dumps(str(STATIC / 'assign.js'))});
+const ds=require({json.dumps(str(STATIC / 'demo_audits.json'))}).audits, rs=require({json.dumps(str(tmp))});
+console.log(JSON.stringify(A.auditsAlong(ds, rs, rs[0], {{lat:12.9756,lng:77.6066}}, {{lat:12.9763,lng:77.5929}})));"""
+    audits = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert any(a["level"] == "poor" for a in audits)
+    safe = d["routes"][0]["coords"]
+    for a in audits:
+        dmin = min(haversine((a["lat"], a["lng"]), tuple(p)) for p in safe)
+        if a["level"] == "poor":
+            assert dmin >= 85
+        if a["where"] == "on the recommended route":
+            assert a["safety"] >= 0.6 and all(v is None or v > 0.35 for v in a["f"].values())
+    d2 = c.post("/api/route", json=dict(body, audits=audits)).json()
+    best = d2["routes"][0]
+    assert best["safety"]["audits"]["poor"] == 0
+    assert not [h for h in best["safety"]["hotspots"] if any(r.startswith("Audit") for r in h["reasons"])]
