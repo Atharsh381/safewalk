@@ -35,7 +35,7 @@ def scene():
 
 
 def py_results(c, osm, reports, incidents):
-    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share", "cctv_share", "reports_on_route", "incidents", "hotspots", "hotspots_high"]
+    keys = ["score", "factors", "coverage", "lit_share", "footpath_share", "busy_share", "cctv_share", "reports_on_route", "incidents", "hotspots", "hotspots_high", "score_mean", "score_worst20", "score_range", "confidence"]
     out = {}
     for name, w in (("night", datetime(2026, 12, 12, 22, 0)), ("day", datetime(2026, 12, 14, 11, 0))):
         F = Features(osm, Proj(12.97, 77.59))
@@ -58,7 +58,7 @@ def test_js_matches_python():
     script = f"""global.window={{fetch:()=>{{}}}};global.location={{href:"http://x/",origin:"http://x"}};
 require({json.dumps(str(JS))});const S=window.PedSafeStatic,d=require({json.dumps(str(data))});
 const W={{night:{{hour:22,wd:5,minute:1320}},day:{{hour:11,wd:0,minute:660}}}};const o={{}};
-const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route","incidents","hotspots","hotspots_high"];
+const K=["score","factors","coverage","lit_share","footpath_share","busy_share","cctv_share","reports_on_route","incidents","hotspots","hotspots_high","score_mean","score_worst20","score_range","confidence"];
 for(const k in W){{const F=S.Features(d.osm,S.Proj(12.97,77.59));const s=S.scoreRoute(d.coords,F,W[k],d.reports,d.incidents);o[k]={{}};
 for(const q of K)o[k][q]=s[q];for(const q of ["dark_stretches","isolated_stretches","unsafe_stretches"])o[k][q]=s[q].length;
 o[k].hot=S.hotspots(F,[12.9700,77.5895,12.9710,77.6020],W[k],d.reports).map(h=>[h.lat,h.lng,h.score,h.level,h.reasons]);}}

@@ -144,3 +144,9 @@ textarea,.field{width:100%;border:1px solid var(--line);border-radius:12px;paddi
   #navTop{left:452px;top:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.conf{font-size:12px;font-weight:600}.conf.high{color:#15803d}.conf.medium{color:#b45309}.conf.low{color:#b91c1c}
+h3 .conf{margin-left:6px}
+.scorebox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.scorebox div{background:#f6f7f9;border-radius:12px;padding:10px;text-align:center}
+.scorebox b{display:block;font-size:20px}.scorebox small{color:#5b6472;font-size:11.5px;line-height:1.25;display:block}

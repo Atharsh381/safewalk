@@ -273,6 +273,7 @@ function results() {
     return `<button class="rcard" aria-pressed="${i === S.sel}" data-i="${i}">${s ? ring(s.score) : '<div class="ringS"><b>–</b></div>'}
       <div><div class="rtop"><b>${mins(x.duration)} · ${km(x.distance)}</b><span class="lab ${esc((x.label || "").split(" ")[0])}">${esc(x.label || "")}</span></div>
       <div class="sub">${extra > 0 ? `+${extra} min vs fastest` : "Quickest option"}${x.offline ? " · offline map" : ""}</div>
+      ${s && s.score_range ? `<div class="sub conf ${s.confidence}">Range ${s.score_range[0]}–${s.score_range[1]} · ${s.confidence} confidence</div>` : ""}
       <div class="tags">${tags.map(t => t.startsWith("<") ? t : `<span class="tag">${t}</span>`).join("")}</div></div></button>`;
   }).join("");
   const s = r.safety;
@@ -294,6 +295,9 @@ function results() {
     ${warn.map(w => `<div class="warnbox">${w}</div>`).join("")}
     <div class="row" style="margin-top:14px"><button class="btn pri" id="go">Start walking</button><a class="btn" href="${esc(r.google_maps_url)}" target="_blank" rel="noopener">Open in Google Maps</a></div>
     <button class="btn block" id="shareRoute" style="margin-top:8px">Send route to a contact</button>
+    ${s && s.score_range ? `<h3>Safety score ${s.score} <small class="conf ${s.confidence}">${s.confidence} confidence</small></h3>
+      <div class="scorebox"><div><b>${s.score_mean}</b><small>average along the route</small></div><div><b>${s.score_worst20}</b><small>worst 20% of the route</small></div><div><b>${s.score_range[0]}–${s.score_range[1]}</b><small>likely range (unmapped data)</small></div></div>
+      <p class="note">Score = ½ average + ½ worst 20%, so one dangerous stretch can't hide behind a long safe one. The range shows how much the score could move if the unmapped streets turn out better or worse.</p>` : ""}
     ${s ? `<h3>Safety factors (0–100)</h3><div class="bars">${bars}</div>
       <p class="note">Data coverage: lighting known for ${s.coverage.light}% of the route, footpath for ${s.coverage.walk}%, road type for ${s.coverage.traffic}%. ${s.cctv_share}% of the route is within 40 m of a mapped CCTV camera.</p>` : ""}
     <p class="note"><a href="#" id="how2">How is this calculated?</a></p>
@@ -740,7 +744,12 @@ function howItWorks() {
     <li><b>Go around risk spots.</b> If the best route still passes within 60 m of a high/medium incident site or through a high-risk hotspot, PedSafe asks the router for routes that pass 230 m and 450 m to either side of that spot, scores them, and repeats (up to 3 rounds).</li>
     <li><b>Choose and explain.</b> Within a detour budget (35% or 300 m, whichever is more; 50% or 1 km when incidents are on), the safest route is the one that walks through the fewest high-risk spots, then medium ones, then has the best score. If no street goes around a spot, the app says so and marks it ⚠. Hotspots on the map use the same evidence.</li>
    </ol>
-   <div class="formula">point safety  s = Σ wₖ·fₖ  (unknown fₖ = 0.5)<br>incident field E(p) = Σ riskᵢ · exp(−dᵢ² / 2σ²)<br>penalty       = 0.6 · (1 − e^(−E/2))<br>route score   = mean over route of (s − reports) · (1 − penalty)</div>
+   <div class="formula">point safety  s = Σ wₖ·fₖ  (unknown fₖ = 0.5)<br>incident field E(p) = Σ riskᵢ · exp(−dᵢ² / 2σ²)<br>penalty       = 0.6 · (1 − e^(−E/2))<br>point score   = (s − reports) · (1 − penalty)<br>route score   = ½ · mean + ½ · CVaR₂₀  (mean of the worst 20% of route length)<br>range         = same score with unknown fₖ = 0.25 … 0.75<br>incident risk = Empirical Bayes: n̂ = w·μ + (1−w)·n,  w = 1/(1+μ/φ)</div>
+   <h3>Research behind the score</h3>
+   <ul class="why"><li><b>Risk-averse scoring (CVaR).</b> From risk-averse shortest-path routing (Gavriel, Hanasusanto &amp; Kuhn, IEEE CDC 2012; CVaR routing, IJCAI 2026): a walk is taken once, so the worst stretches matter more than the average.</li>
+   <li><b>Empirical Bayes incident risk.</b> The Highway Safety Manual method for hotspot identification (Hauer et al.; recent comparisons favour it, e.g. Khattak et al., Sustainability 2024): blends a site's own count with the mean of similar sites to correct regression to the mean.</li>
+   <li><b>Segment scoring from street features.</b> Same idea as recent safe-walk work scoring each street segment from lighting, crime and OSM/Mapillary data (UCL, 2025) and micro-scale walkability routing (ISPRS Annals 2026); factors follow the Safetipin audit.</li>
+   <li><b>Uncertainty shown, not hidden.</b> The range and confidence come from how much of the route has mapped data.</li></ul>
    <h3>Demo incident data</h3>
    <p class="sub">${m ? `${m.n_detections.toLocaleString()} detections from the project's 3D-CNN on UCF-Crime test videos, grouped into ${m.n_incidents} incidents (${m.n_sites} site records).` : "Detections from the project's 3D-CNN on UCF-Crime test videos."}
    For the demo these records are <b>assigned to real streets near the place you select</b>: around a selected point, or along the route corridor once you plan a walk (denser near the direct line, never at your start or destination, at least 120 m apart, highest-risk records at the busiest spots, same layout every time for the same trip). They are <b>simulated</b>. Plug in real geocoded incident data and the same scoring works unchanged.</p>
@@ -780,6 +789,10 @@ function about() {
    <li><b>24×7 help</b>: a hospital or a place open 24/7 within 150 m.</li>
    <li><b>Community reports</b>: unsafe spots marked by other users, always shown as unverified; they expire after 60 days unless confirmed.</li></ul>
    <p class="note">These follow the factors of the Safetipin safety audit used by Indian cities (lighting, walk path, people, visibility, security, public transport).</p>
+   <h3>How the route score is built</h3>
+   <ul class="why"><li>Every 20 m along the route gets a score from the factors above.</li>
+   <li>The route score is half the average and half the <b>worst 20% of the route</b> (CVaR, a risk-averse measure from routing research), so a short dark or isolated stretch is not averaged away.</li>
+   <li>Each score comes with a <b>range and confidence</b>: high when most of the route has mapped lighting and footpaths, low when much of it is unmapped.</li></ul>
    <h3>Honest limits</h3>
    <ul class="why"><li>OpenStreetMap is volunteer-mapped: if lighting isn't mapped on a street, the app says “unknown” and scores it as neutral, never as safe.</li>
    <li>A higher score is better conditions, not a guarantee. Stay alert and use SOS if needed.</li>

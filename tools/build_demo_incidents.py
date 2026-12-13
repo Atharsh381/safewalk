@@ -63,6 +63,19 @@ def main() -> None:
         risk = sum(i["severity"] * i["confidence"] for i in inc)          # expected severity-weighted incidents
         out.append({"id": cam, "lat": lat, "lng": lng, "name": name, "n": len(inc), "risk": round(risk, 3),
                     "types": dict(sorted(by.items(), key=lambda kv: -kv[1])), "incidents": inc[:12]})
+    # Empirical Bayes (Highway Safety Manual method, Hauer et al.): a site's expected incident count is a
+    # weighted blend of its observed count and the mean of similar sites, which corrects regression-to-the-mean
+    # (a site with 1-2 detections is not as safe/unsafe as it looks; a site with 40 is trusted more).
+    #   mu = mean count, phi = NB dispersion from moments: var = mu + mu^2/phi
+    #   w  = 1 / (1 + mu/phi),  n_EB = w*mu + (1-w)*n,  risk_EB = n_EB * (risk / n)
+    ns = [s["n"] for s in out]
+    mu = sum(ns) / len(ns); var = sum((x - mu) ** 2 for x in ns) / (len(ns) - 1)
+    phi = mu * mu / (var - mu) if var > mu else 1e9
+    w = 1.0 / (1.0 + mu / phi)
+    for s in out:
+        n_eb = w * mu + (1 - w) * s["n"]
+        s["risk_raw"] = s["risk"]; s["n_eb"] = round(n_eb, 2)
+        s["risk"] = round(n_eb * s["risk_raw"] / s["n"], 3)
     out.sort(key=lambda s: -s["risk"])
     mx = max(s["risk"] for s in out)
     for s in out:
@@ -72,7 +85,9 @@ def main() -> None:
                     "camera positions for demonstration. Not real incidents.",
             "source": "PedSafe research dataset (data/cities/bengaluru.json), 3D-CNN R3D-18, confidence >= 0.6",
             "n_detections": len(dets), "n_incidents": sum(s["n"] for s in out), "n_sites": len(out),
-            "n_cameras": len(cams), "area": city["deployment"].get("area_label", ""), "sigma_m": 120}
+            "n_cameras": len(cams), "area": city["deployment"].get("area_label", ""), "sigma_m": 120,
+            "empirical_bayes": {"mu": round(mu, 3), "phi": round(phi, 3), "w": round(w, 3),
+                                "method": "HSM Empirical Bayes: n_EB = w*mu + (1-w)*n, w = 1/(1+mu/phi)"}}
     OUT.write_text(json.dumps({"meta": meta, "sites": out}, separators=(",", ":")))
     print(f"{meta['n_detections']} detections -> {meta['n_incidents']} incidents at {meta['n_sites']} sites "
           f"({sum(s['level'] == 'high' for s in out)} high) -> {OUT} ({OUT.stat().st_size // 1024} KB)")

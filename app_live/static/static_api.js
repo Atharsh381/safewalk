@@ -171,11 +171,20 @@
       return { lat: +r.p[0].toFixed(6), lng: +r.p[1].toFixed(6), at_m: Math.round(r.d), level: r.base < 0.35 ? "high" : "medium", reasons: rs.length ? rs : ["Community report (unverified)"] }; });
   }
   const incidentPenalty = e => 0.6 * (1 - Math.exp(-e / 2));
-  function scoreSample(s) { const W = s.night ? W_NIGHT : W_DAY; let t = 0; for (const k in W) t += W[k] * (s.f[k] !== null ? s.f[k] : 0.5); return Math.max(0, Math.min(1, t - s.report_penalty)); }
+  function scoreSample(s, fill = 0.5) { const W = s.night ? W_NIGHT : W_DAY; let t = 0; for (const k in W) t += W[k] * (s.f[k] !== null ? s.f[k] : fill); return Math.max(0, Math.min(1, t - s.report_penalty)); }
+  const CVAR_ALPHA = 0.2, CVAR_LAMBDA = 0.5;   // worst 20% of the route; score = (1-l)*mean + l*CVaR
+  function cvarLow(vals, ws, alpha = CVAR_ALPHA) { const L = ws.reduce((a, b) => a + b, 0) || 1, need = alpha * L, idx = vals.map((v, i) => i);
+    idx.sort((i, j) => vals[i] - vals[j] || ws[i] - ws[j]); let acc = 0, tot = 0;
+    for (const i of idx) { const take = Math.min(ws[i], need - acc); if (take <= 0) break; tot += vals[i] * take; acc += take; } return acc ? tot / acc : 0; }
+  function riskAverse(vals, ws) { const L = ws.reduce((a, b) => a + b, 0) || 1, mean = vals.reduce((a, v, i) => a + v * ws[i], 0) / L; return (1 - CVAR_LAMBDA) * mean + CVAR_LAMBDA * cvarLow(vals, ws); }
+  function scoreBlock(rows, L) { const ws = rows.map(r => r.w), sc = rows.map(r => r.score), lo = riskAverse(rows.map(r => r.lo), ws), hi = riskAverse(rows.map(r => r.hi), ws);
+    const width = Math.round(100 * hi) - Math.round(100 * lo);
+    return { score: Math.round(100 * riskAverse(sc, ws)), score_mean: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L), score_worst20: Math.round(100 * cvarLow(sc, ws)),
+      score_range: [Math.round(100 * lo), Math.round(100 * hi)], confidence: width <= 8 ? "high" : width <= 16 ? "medium" : "low" }; }
   function scoreRoute(coords, F, when, reports = [], incidents = null) {
     const reps = reports.map(r => [...F.pr.xy([r.lat, r.lng]), r]), E = incidents && incidents.length ? incidentField(incidents, F.pr) : null;
     const rows = samplePath(coords, 20).map(([p, d, w]) => { const [x, y] = F.pr.xy(p), s = sampleFactors(F, x, y, when, reps); s.inc = E ? E(x, y) : 0;
-      s.base = scoreSample(s); s.score = s.base * (1 - incidentPenalty(s.inc)); s.d = d; s.w = w; s.p = p; return s; });
+      s.base = scoreSample(s); const k = 1 - incidentPenalty(s.inc); s.score = s.base * k; s.lo = scoreSample(s, 0.25) * k; s.hi = scoreSample(s, 0.75) * k; s.d = d; s.w = w; s.p = p; return s; });
     const L = rows.reduce((a, r) => a + r.w, 0) || 1, avg = k => rows.reduce((a, r) => a + r.w * (r.f[k] !== null ? r.f[k] : 0), 0) / L;
     const known = k => rows.reduce((a, r) => a + (r.f[k] !== null ? r.w : 0), 0) / L, night = isNight(when.hour);
     const share = pred => Math.round(100 * rows.reduce((a, r) => a + (pred(r) ? r.w : 0), 0) / L);
@@ -196,7 +205,7 @@
       inc = { sites: passed, count: passed.reduce((a, q) => a + q.n, 0), high: passed.filter(q => q.level === "high").length,
         exposure: Math.round(rows.reduce((a, r) => a + r.w * r.inc, 0) / 1000 * 100) / 100 }; }
     const hot = routeHotspots(rows);
-    return { score: Math.round(100 * rows.reduce((a, r) => a + r.w * r.score, 0) / L), hotspots: hot, hotspots_high: hot.filter(h => h.level === "high").length, incidents: inc,
+    return { ...scoreBlock(rows, L), hotspots: hot, hotspots_high: hot.filter(h => h.level === "high").length, incidents: inc,
       factors: Object.fromEntries(FACTORS.map(k => [k, Math.round(100 * avg(k))])),
       coverage: { light: Math.round(100 * known("light")), walk: Math.round(100 * known("walk")), traffic: Math.round(100 * known("traffic")) },
       dark_stretches: dark, isolated_stretches: isolated, unsafe_stretches: unsafe, reports_on_route: [...new Set(rows.flatMap(r => r.report_ids))].sort((a, b) => a - b),

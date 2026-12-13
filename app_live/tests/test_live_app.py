@@ -208,3 +208,19 @@ def test_safest_route_goes_around_risk_spots():
     assert safest["safety"]["incidents"]["high"] < fastest["safety"]["incidents"]["high"]
     assert safest["still_passes"]["incidents"] == safest["safety"]["incidents"]["high"]
     assert safest["distance"] - fastest["distance"] <= 1000
+
+
+def test_score_v2_risk_averse_and_range():
+    """CVaR: a short very unsafe stretch pulls the route score below its plain average; range brackets the score."""
+    from app_live.scoring import cvar_low, risk_averse
+    vals, ws = [0.9] * 9 + [0.1], [1.0] * 10        # 10% of the route is very unsafe
+    mean = sum(vals) / 10
+    assert abs(cvar_low(vals, ws) - 0.5) < 1e-9       # worst 20% = half 0.1, half 0.9
+    assert risk_averse(vals, ws) < mean
+    assert abs(risk_averse([0.6] * 5, [1.0] * 5) - 0.6) < 1e-9   # uniform route: unchanged
+    body = {"origin": {"lat": 12.9756, "lng": 77.6066}, "destination": {"lat": 12.9763, "lng": 77.5929}, "when": "2026-12-12T22:00:00"}
+    for r in c.post("/api/route", json=body).json()["routes"]:
+        s = r["safety"]
+        assert s["score_range"][0] <= s["score"] <= s["score_range"][1]
+        assert s["score_worst20"] <= s["score"] <= s["score_mean"]
+        assert s["confidence"] in ("high", "medium", "low")

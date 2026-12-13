@@ -297,10 +297,35 @@ def sample_factors(F: Features, x: float, y: float, when: datetime, reports_xy: 
             "src": {"light": "lamps" if lamps else ("lit=" + lit if lit else "no lighting data")}}
 
 
-def score_sample(s: dict) -> float:
+def score_sample(s: dict, fill: float = 0.5) -> float:
+    """Weighted factor sum; an unknown factor counts as `fill` (0.5 = neutral; 0.25 / 0.75 give the range)."""
     W = WEIGHTS_NIGHT if s["night"] else WEIGHTS_DAY
-    tot = sum(W[k] * (s["f"][k] if s["f"][k] is not None else 0.5) for k in W)
+    tot = sum(W[k] * (s["f"][k] if s["f"][k] is not None else fill) for k in W)
     return max(0.0, min(1.0, tot - s["report_penalty"]))
+
+
+CVAR_ALPHA = 0.20   # the worst 20% of the route's length
+CVAR_LAMBDA = 0.5   # route score = (1 - lambda) * mean + lambda * CVaR
+
+
+def cvar_low(vals: list, weights: list, alpha: float = CVAR_ALPHA) -> float:
+    """Length-weighted mean of the worst `alpha` share of the route (lower tail CVaR of the safety score)."""
+    L = sum(weights) or 1.0
+    need, acc, tot = alpha * L, 0.0, 0.0
+    for v, w in sorted(zip(vals, weights)):
+        take = min(w, need - acc)
+        if take <= 0:
+            break
+        tot += v * take; acc += take
+    return tot / acc if acc else 0.0
+
+
+def risk_averse(vals: list, weights: list) -> float:
+    """Risk-averse route score: a short dangerous stretch cannot be averaged away by a long safe one
+    (CVaR, as in risk-averse shortest-path routing)."""
+    L = sum(weights) or 1.0
+    mean = sum(v * w for v, w in zip(vals, weights)) / L
+    return (1 - CVAR_LAMBDA) * mean + CVAR_LAMBDA * cvar_low(vals, weights)
 
 
 # ------------------------------------------------------------------------- demo incident field
@@ -329,6 +354,19 @@ def is_hot(s: dict) -> bool:
     """Same rule as the map's risk hotspots: low score AND known negative evidence (or a community report)."""
     strong = [r for r in s["neg"] if not r.startswith("No shops")]
     return bool(strong or s["report_ids"]) and s["base"] < 0.5
+
+
+def _score_block(rows: list, L: float) -> dict:
+    """Score v2: risk-averse (mean + worst-20% CVaR), with a range from unknown data and a confidence label."""
+    ws = [r["w"] for r in rows]
+    sc = risk_averse([r["score"] for r in rows], ws)
+    lo, hi = risk_averse([r["lo"] for r in rows], ws), risk_averse([r["hi"] for r in rows], ws)
+    width = round(100 * hi) - round(100 * lo)
+    return {"score": round(100 * sc),
+            "score_mean": round(100 * sum(r["w"] * r["score"] for r in rows) / L),
+            "score_worst20": round(100 * cvar_low([r["score"] for r in rows], ws)),
+            "score_range": [round(100 * lo), round(100 * hi)],
+            "confidence": "high" if width <= 8 else "medium" if width <= 16 else "low"}
 
 
 def route_hotspots(rows: list) -> list:
@@ -363,7 +401,9 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
         s = sample_factors(F, x, y, when, reps)
         s["inc"] = E(x, y) if E else 0.0
         s["base"] = score_sample(s)
-        s["score"] = s["base"] * (1 - incident_penalty(s["inc"])); s["d"], s["w"], s["p"] = d, w, p   # proportional: never floors at 0
+        k = 1 - incident_penalty(s["inc"])
+        s["score"] = s["base"] * k; s["d"], s["w"], s["p"] = d, w, p   # proportional: never floors at 0
+        s["lo"], s["hi"] = score_sample(s, 0.25) * k, score_sample(s, 0.75) * k
         rows.append(s)
     L = sum(r["w"] for r in rows) or 1.0
     avg = lambda k: sum(r["w"] * (r["f"][k] if r["f"][k] is not None else 0) for r in rows) / L
@@ -414,7 +454,7 @@ def score_route(coords: Sequence[Tuple[float, float]], F: Features, when: dateti
         passed.sort(key=lambda q: q["at_m"])
     hot = route_hotspots(rows)
     return {
-        "score": round(100 * sum(r["w"] * r["score"] for r in rows) / L),
+        **_score_block(rows, L),
         "hotspots": hot, "hotspots_high": sum(h["level"] == "high" for h in hot),
         "incidents": {"sites": passed, "count": sum(q["n"] for q in passed), "high": sum(q["level"] == "high" for q in passed),
                       "exposure": round(sum(r["w"] * r["inc"] for r in rows) / 1000, 2)} if incidents else None,

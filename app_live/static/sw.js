@@ -1,7 +1,7 @@
 /* PedSafe service worker: lets the app install on phones and open instantly / offline.
    App files: cache-first. API calls: always network (safety data must be fresh), never cached here.
    SOS calls (tel:) and the helplines work without internet anyway. */
-const CACHE = "pedsafe-v6";
+const CACHE = "pedsafe-v7";
 const SHELL = ["./", "static/styles.css", "static/app.js", "static/assign.js", "static/map.js", "static/icon.svg",
   "static/icon-192.png", "static/vendor/maplibre/maplibre-gl.js", "static/vendor/maplibre/maplibre-gl.css", "static/vendor/leaflet/leaflet.js", "static/vendor/leaflet/leaflet.css"];
 
